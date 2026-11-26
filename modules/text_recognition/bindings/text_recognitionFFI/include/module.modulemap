@@ -1,0 +1,4 @@
+module text_recognitionFFI {
+    header "text_recognitionFFI.h"
+    export *
+}

@@ -1,0 +1,26 @@
+[package]
+name = "app-logic"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "app_logic"
+# staticlib → iOS XCFramework, cdylib → Android .so + UniFFI metadata, lib → app-ui type checks and tests.
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[dependencies]
+uniffi = "=0.32.2"
+http = { path = "../../../modules/http" }
+storage = { path = "../../../modules/storage" }
+notifications = { path = "../../../modules/notifications" }
+# Localization: Locon (`locon::t!`) wired into the UI by `realnative_l10n::setup!`
+# (include_dir embeds locales/).
+locon = { path = "../../../../locon/locon-rs" }
+realnative-l10n = { path = "../../../crates/realnative-l10n" }
+# `notify_ui` + query cache.
+realnative-logic = { path = "../../../crates/realnative-logic" }
+include_dir = "0.7.4"
+
+[dev-dependencies]
+pollster = "0.4"

@@ -1,0 +1,178 @@
+// Built-in controls: drawn by RealNative (identical on both platforms) with full semantics:
+// role Button, merged label, disabled state, keyboard activation (spec §3.4). Touch areas are at
+// least 48 × 48 dp and can be larger / shaped (HitArea.kt).
+package dev.realnative.runtime
+
+import android.app.Activity
+import android.content.pm.ApplicationInfo
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import android.view.WindowManager
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+/** `button(label)`: primary button, min height 48, label centered. */
+@Composable
+fun RNButton(
+    title: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    hitSlop: Float = 0f,
+    hitShape: RNHitShape = RNHitShape.Rect,
+    pressedOpacity: Float = 0.7f,
+    onLongPress: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .rnPressSemantics(enabled, onClick, onLongPress)
+            .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
+            .alpha(if (enabled && pressed) pressedOpacity else 1f)
+            .heightIn(min = 48.dp)
+            .background(if (enabled) RNColor.primary else RNColor.disabled, RoundedCornerShape(10.dp))
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        RNText(title, RNTextStyle.BUTTON, if (enabled) RNColor.onPrimary else RNColor.onDisabled)
+    }
+}
+
+/** `pressable(content)`: any content as one accessible button, with `hit_slop` / `hit_shape`. */
+@Composable
+fun RNPressable(
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    hitSlop: Float = 0f,
+    hitShape: RNHitShape = RNHitShape.Rect,
+    pressedOpacity: Float = 0.7f,
+    onLongPress: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .rnPressSemantics(enabled, onClick, onLongPress)
+            .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
+            .alpha(if (!enabled) 0.4f else if (pressed) pressedOpacity else 1f),
+        propagateMinConstraints = true,
+    ) { content() }
+}
+
+/**
+ * One accessible button: role, merged label, click action for TalkBack/Switch Access, disabled
+ * state, keyboard focus and Enter/Space activation (touches are handled by [rnTap]).
+ */
+private fun Modifier.rnPressSemantics(enabled: Boolean, onClick: () -> Unit, onLongPress: (() -> Unit)? = null): Modifier =
+    this.semantics(mergeDescendants = true) {
+        role = Role.Button
+        onClick { if (enabled) onClick(); enabled }
+        if (onLongPress != null) onLongClick { if (enabled) onLongPress(); enabled }
+        if (!enabled) disabled()
+    }
+        .onKeyEvent { e ->
+            val activate = e.type == KeyEventType.KeyUp && (e.key == Key.Enter || e.key == Key.Spacebar || e.key == Key.NumPadEnter)
+            if (enabled && activate) onClick()
+            enabled && activate
+        }
+        .focusable(enabled)
+
+/**
+ * Root container of every generated screen: page background, safe areas (edge-to-edge is enforced
+ * from targetSdk 35), content at the top start and filling the width.
+ */
+@Composable
+fun RNRoot(backgroundImage: Int? = null, backgroundColor: androidx.compose.ui.graphics.Color? = null, content: @Composable () -> Unit) {
+    val debugWidth = rnDebugWidth()
+    // Light page → dark system bar icons and the reverse (edge-to-edge draws the bars over the page).
+    val view = LocalView.current
+    val activity = LocalContext.current.rnActivity()
+    if (activity != null && !view.isInEditMode) {
+        // Edge-to-edge on every API level (35+ enforces it anyway) with `adjustResize`: the window
+        // then reports the keyboard as an IME inset on API 24+ too, and `safeDrawingPadding` below
+        // keeps focused inputs and bottom content above the keyboard.
+        DisposableEffect(activity) {
+            (activity as? ComponentActivity)?.enableEdgeToEdge()
+            @Suppress("DEPRECATION")
+            activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            onDispose {}
+        }
+        SideEffect {
+            WindowCompat.getInsetsController(activity.window, view).apply {
+                isAppearanceLightStatusBars = !RNTheme.dark
+                isAppearanceLightNavigationBars = !RNTheme.dark
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().background(backgroundColor ?: RNColor.page)) {
+        // `ui.background_image(..)`: under the whole screen (system bars included), filling it.
+        if (backgroundImage != null && backgroundImage != 0) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(backgroundImage),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Box(if (debugWidth != null) Modifier.width(debugWidth.dp) else Modifier.fillMaxWidth(), propagateMinConstraints = true) {
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * Debuggable builds: intent extra `rn-width` (dp) fixes the content width, so screens can be compared
+ * with iOS on devices of different widths.
+ */
+@Composable
+private fun rnDebugWidth(): Float? {
+    val context = LocalContext.current
+    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
+    return context.rnActivity()?.intent?.getStringExtra("rn-width")?.toFloatOrNull()
+}
+
+/** The activity behind a (possibly wrapped) context. */
+fun android.content.Context.rnActivity(): Activity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}

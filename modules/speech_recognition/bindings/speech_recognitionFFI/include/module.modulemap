@@ -1,0 +1,4 @@
+module speech_recognitionFFI {
+    header "speech_recognitionFFI.h"
+    export *
+}

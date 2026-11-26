@@ -1,0 +1,3 @@
+name = "storage"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-storage`.
+ios_product = "Storage"

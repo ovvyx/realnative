@@ -1,0 +1,16 @@
+[package]
+name = "realnative-logic"
+description = "App-logic support for RealNative apps: UI change notifications and a query cache (stale-while-revalidate)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "realnative_logic"
+
+[dependencies]
+# Runs a fetch to completion on its own thread (fetches await native I/O; no async runtime needed).
+futures-lite = "2"

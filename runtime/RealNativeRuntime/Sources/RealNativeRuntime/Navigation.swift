@@ -1,0 +1,173 @@
+import SwiftUI
+
+/// Changes whenever app logic handled an event on any screen. A screen that did not send the event
+/// pulls its view model again when it becomes visible (ADR-0013): no FFI for screens nobody sees.
+@MainActor @Observable
+public final class RNRevision {
+    public static let shared = RNRevision()
+    public private(set) var value = 0
+    public func bump() -> Int {
+        value += 1
+        return value
+    }
+}
+
+/// Changes when app logic called `realnative_logic::notify_ui()` (data changed outside an event):
+/// the shown screens read their view models again, the others when they are shown.
+@MainActor @Observable
+public final class RNChanges {
+    public static let shared = RNChanges()
+    public private(set) var value = 0
+    public func bump() {
+        value += 1
+        _ = RNRevision.shared.bump()
+    }
+}
+
+/// One navigation stack (`NavigationStack(path:)`) and the sheet presented over it.
+@MainActor @Observable
+public final class RNNavigator<Route: Hashable> {
+    public var path: [Route] = []
+    public var sheet: RNSheetItem<Route>?
+    /// Closes the sheet that holds this stack; `nil` for a root stack.
+    @ObservationIgnored let close: (() -> Void)?
+    /// Bumped when the sheet over this stack was dismissed: the screen below re-checks its data.
+    public private(set) var sheetDismissals = 0
+
+    public init(close: (() -> Void)? = nil) { self.close = close }
+
+    public func push(_ route: Route) { path.append(route) }
+    public func pop() {
+        if !path.isEmpty { path.removeLast() } else { close?() }
+    }
+    public func popToRoot() { path.removeAll() }
+    public func present(_ route: Route) { sheet = RNSheetItem(route: route) }
+    public func dismiss() { close?() }
+    func sheetDismissed() { sheetDismissals += 1 }
+}
+
+/// Deep links (`.link(..)` in `#[rn::app]`): the generated root turns a URL into a tab and the
+/// screens above its root; the root stack of that tab shows them.
+@MainActor @Observable
+public final class RNLinks {
+    public static let shared = RNLinks()
+    public struct Request: Equatable {
+        public let id: Int
+        public let tab: Int
+        public let path: [AnyHashable]
+    }
+    public private(set) var request: Request?
+
+    public func open(tab: Int, path: [AnyHashable]) {
+        request = Request(id: (request?.id ?? 0) + 1, tab: tab, path: path)
+    }
+
+    /// `ui.select_tab(screen)`: the generated tab root shows the tab whose root route is `root`.
+    public struct TabRequest: Equatable {
+        public let id: Int
+        public let root: AnyHashable
+    }
+    public private(set) var tabRequest: TabRequest?
+
+    public func selectTab(_ root: AnyHashable) {
+        tabRequest = TabRequest(id: (tabRequest?.id ?? 0) + 1, root: root)
+    }
+}
+
+/// The path segments of a deep link: `myapp://projects/7` (custom scheme: host + path) or
+/// `https://example.com/projects/7` (a listed host); `nil` for other URLs.
+public func rnLinkSegments(_ url: URL, schemes: [String], hosts: [String]) -> [String]? {
+    let scheme = url.scheme?.lowercased() ?? ""
+    let path = url.pathComponents.filter { $0 != "/" }
+    if schemes.contains(scheme) {
+        return (url.host(percentEncoded: false).map { [$0] } ?? []) + path
+    }
+    if (scheme == "https" || scheme == "http"), let host = url.host(percentEncoded: false)?.lowercased(), hosts.contains(host) {
+        return path
+    }
+    return nil
+}
+
+public struct RNSheetItem<Route: Hashable>: Identifiable {
+    public let id = UUID()
+    public let route: Route
+}
+
+/// A navigation stack starting at `root`; `destination` builds the screen of a route.
+public struct RNStack<Route: Hashable, Screen: View>: View {
+    let root: Route
+    let destination: @MainActor (Route) -> Screen
+    /// The tab this root stack belongs to (deep links); `nil` for sheets.
+    let linkTab: Int?
+    @State private var nav: RNNavigator<Route>
+    @State private var handledLink = 0
+
+    public init(root: Route, close: (() -> Void)? = nil, linkTab: Int? = nil, @ViewBuilder destination: @escaping @MainActor (Route) -> Screen) {
+        self.root = root
+        self.destination = destination
+        self.linkTab = linkTab
+        _nav = State(initialValue: RNNavigator(close: close))
+    }
+
+    public var body: some View {
+        @Bindable var nav = nav
+        NavigationStack(path: $nav.path) {
+            destination(root)
+                .environment(\.rnStackRoot, true)
+                .navigationDestination(for: Route.self) { destination($0) }
+        }
+        .environment(nav)
+        .sheet(item: $nav.sheet, onDismiss: { nav.sheetDismissed() }) { item in
+            RNStack(root: item.route, close: { nav.sheet = nil }, destination: destination)
+        }
+        // On appear too: a link that arrived before this tab was first shown (cold start).
+        .task(id: RNLinks.shared.request?.id) {
+            guard let tab = linkTab, let r = RNLinks.shared.request, r.tab == tab, r.id != handledLink else { return }
+            handledLink = r.id
+            nav.sheet = nil
+            nav.path = r.path.compactMap { $0 as? Route }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// `true` for the first screen of a stack (it has no back button).
+    @Entry public var rnStackRoot = false
+}
+
+/// Navigation bar of a screen: the title (inline), or no bar on a stack's first
+/// screen without a title.
+struct RNScreenChrome: ViewModifier {
+    let title: String?
+    /// `ui.hide_tab_bar()`: the screen covers the tab bar.
+    let hidesTabBar: Bool
+    @Environment(\.rnStackRoot) private var isRoot
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(title == nil && isRoot ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(hidesTabBar ? .hidden : .automatic, for: .tabBar)
+    }
+}
+
+extension View {
+    public func rnScreen(title: String?, hidesTabBar: Bool = false) -> some View {
+        modifier(RNScreenChrome(title: title, hidesTabBar: hidesTabBar))
+    }
+
+    /// Pulls the view model again when the screen appears or a sheet over it closes, if app logic
+    /// handled events elsewhere since (`refresh` is called only then).
+    public func rnRefresh<Route: Hashable>(_ nav: RNNavigator<Route>?, refresh: @escaping () -> Void) -> some View {
+        self
+            .onAppear(perform: refresh)
+            .onChange(of: nav?.sheetDismissals ?? 0) { refresh() }
+            .onChange(of: RNChanges.shared.value) { refresh() }
+    }
+}
+
+/// Opens a link with the system; a malformed URL is ignored.
+@MainActor public func rnOpen(_ openURL: OpenURLAction, _ url: String) {
+    if let u = URL(string: url) { openURL(u) }
+}

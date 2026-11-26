@@ -1,0 +1,4 @@
+module speechFFI {
+    header "speechFFI.h"
+    export *
+}

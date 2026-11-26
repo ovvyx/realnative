@@ -1,0 +1,72 @@
+// SwiftUI wrapper: runs FlexCore inside SwiftUI's own layout pass. No Rust, no FFI.
+import SwiftUI
+
+struct FlexGrowKey: LayoutValueKey { static let defaultValue: Double = 0 }
+struct FlexFixedWidthKey: LayoutValueKey { static let defaultValue = false }
+struct FlexAlignSelfKey: LayoutValueKey { static let defaultValue: FlexAlign? = nil }
+
+public struct FlexLayout: Layout {
+    public var style: FlexStyle
+    /// The size along that axis is fixed or filled (generated from `width(..)` / stretch / `flex`): the
+    /// offered size is taken exactly, as Compose's fixed constraints, so children are justified and
+    /// aligned within it rather than within their own extent.
+    public var definiteWidth: Bool
+    public var definiteHeight: Bool
+    public init(_ style: FlexStyle, definiteWidth: Bool = false, definiteHeight: Bool = false) {
+        self.style = style; self.definiteWidth = definiteWidth; self.definiteHeight = definiteHeight
+    }
+
+    private func proposal(_ v: CGFloat?, definite: Bool = false) -> Proposal {
+        guard let v, v.isFinite else { return .ideal }
+        return definite ? .exactly(Double(v)) : .atMost(Double(v))
+    }
+
+    private func run(_ p: ProposedViewSize, _ subviews: Subviews) -> FlexResult {
+        run(proposal(p.width, definite: definiteWidth), proposal(p.height, definite: definiteHeight), subviews)
+    }
+
+    private func run(_ w: Proposal, _ h: Proposal, _ subviews: Subviews) -> FlexResult {
+        let column = style.direction == .column
+        let children = subviews.map { sv in
+            FlexChild(grow: sv[FlexGrowKey.self], fixedWidth: sv[FlexFixedWidthKey.self], alignSelf: sv[FlexAlignSelfKey.self]) { w, h in
+                func c(_ p: Proposal) -> CGFloat? { p.bound.map { CGFloat($0) } }
+                // A column measures its children at their own width when its width is not fixed
+                // ("at most"): children that fill their width (stretch) would otherwise report the
+                // whole bound. The placement pass then stretches them to the column (exact bounds).
+                // One measurement when the ideal width fits: every extra one multiplies down the tree.
+                if column, case .atMost(let bound) = w {
+                    let ideal = sv.sizeThatFits(ProposedViewSize(width: nil, height: c(h)))
+                    if ideal.width <= CGFloat(bound) { return (Double(ideal.width), Double(ideal.height)) }
+                    let s = sv.sizeThatFits(ProposedViewSize(width: CGFloat(bound), height: c(h)))
+                    return (Double(min(s.width, CGFloat(bound))), Double(s.height))
+                }
+                let s = sv.sizeThatFits(ProposedViewSize(width: c(w), height: c(h)))
+                return (Double(s.width), Double(s.height))
+            }
+        }
+        return flexLayout(style, children, width: w, height: h)
+    }
+
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let r = run(proposal, subviews)
+        return CGSize(width: r.w, height: r.h)
+    }
+
+    public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        // The bounds are the final size: lay out within them exactly (Compose: fixed constraints).
+        let r = run(.exactly(Double(bounds.width)), .exactly(Double(bounds.height)), subviews)
+        for (sv, f) in zip(subviews, r.frames) {
+            sv.place(at: CGPoint(x: bounds.minX + f.x, y: bounds.minY + f.y), anchor: .topLeading,
+                     proposal: ProposedViewSize(width: f.w, height: f.h))
+        }
+    }
+}
+
+public extension View {
+    /// `flex(n)` from Rust: grow factor read by the parent `FlexLayout`. Must be the outermost modifier.
+    func rnGrow(_ grow: Double) -> some View { layoutValue(key: FlexGrowKey.self, value: grow) }
+    /// The view has its own width (`width(..)`): a stretching column keeps it.
+    func rnFixedWidth() -> some View { layoutValue(key: FlexFixedWidthKey.self, value: true) }
+    /// `align_self(..)`: this view's alignment in its flex container.
+    func rnAlignSelf(_ align: FlexAlign) -> some View { layoutValue(key: FlexAlignSelfKey.self, value: align) }
+}

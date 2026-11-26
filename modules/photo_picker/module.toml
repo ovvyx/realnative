@@ -1,0 +1,3 @@
+name = "photo_picker"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-photo-picker`.
+ios_product = "PhotoPickerUI"

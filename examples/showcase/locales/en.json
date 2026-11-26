@@ -1,0 +1,14 @@
+{
+  "showcase.title": "Showcase",
+  "showcase.first": "First",
+  "showcase.last": "Last",
+  "showcase.lock": "Lock carousel",
+  "showcase.to_end": "To end",
+  "showcase.flash": "Flash",
+  "showcase.to_top": "To top",
+  "showcase.start_refresh": "Start refresh",
+  "showcase.finish_refresh": "Finish refresh",
+  "showcase.pull": "Pull to refresh",
+  "showcase.scroll_inset_start": "Inset to 0",
+  "showcase.scroll_inset_end": "Inset to end"
+}

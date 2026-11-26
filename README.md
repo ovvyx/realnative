@@ -1,0 +1,97 @@
+# RealNative
+
+**Write native iOS and Android apps once in Rust. Ship 100% native code.**
+
+RealNative is an open-source framework for building mobile apps with a single Rust codebase:
+
+- **UI is written in Rust** (a small, type-checked subset) and compiled at build time into **SwiftUI** and **Jetpack Compose** source code.
+- **All app logic lives in Rust** and is called from the generated UI through [UniFFI](https://github.com/mozilla/uniffi-rs) — one call per user action, never per frame.
+- **Native iOS/Android libraries are used directly**: a native module is an ordinary Swift package and Gradle module behind a small Rust contract.
+- **No runtime in between**: no JavaScript engine, no bridge, no WebView, no custom renderer. The app is a normal Xcode / Android Studio project.
+- **Runs on older phones too: iOS 18+ and Android 7.0+ (API 24).** Older and low-end Android phones run the app with nothing extra on top: no JavaScript engine to start, no bridge to cross on every tap or scroll. The UI is plain Jetpack Compose and SwiftUI, the logic is compiled Rust. Both minimum versions are covered by the test suite on every change.
+- **The same features on iOS and Android.** A UI property works on both platforms, including ones mobile frameworks often ship for one platform only (for example scroll content insets and centring). The rare exceptions, where one platform's native control has no equivalent, are marked in the docs. The same UI tests run on both platforms.
+
+> **Status: pre-alpha.** The end-to-end pipeline works (Rust UI → SwiftUI/Compose → app running on simulator/emulator), but APIs change daily and many components are missing. Not ready for production use.
+
+## What it looks like
+
+```rust
+// app-ui/src/lib.rs — checked by rustc, turned into SwiftUI and Compose by `realnative generate`
+use app_logic::{CounterEvent, CounterVm};
+use realnative::prelude::*;
+
+#[rn::screen(logic = Counter)]
+pub fn counter(vm: &CounterVm, ui: &Ui<CounterEvent>) -> View {
+    let details = ui.state(false);                        // purely visual state: no FFI
+    vstack![
+        text(&vm.greeting).style(TextStyle::Title).heading(),
+        text(&vm.label).style(TextStyle::Headline),        // display-ready text from the view model
+        hstack![
+            button(tr!("counter.increment")).on_press(ui.send(CounterEvent::Increment)).flex(1.0),
+            button(tr!("counter.reset")).enabled(vm.can_reset).on_press(ui.send(CounterEvent::Reset)).flex(1.0),
+        ]
+        .gap(8.0),
+        button(tr!("counter.details")).on_press(details.toggle()),
+        if details.get() { note(&vm.details) } else { empty() },
+    ]
+    .gap(16.0)
+    .padding(16.0)
+}
+
+#[rn::component]                                           // reusable UI, written once in Rust
+pub fn note(body: Str) -> View {
+    text(body).style(TextStyle::Caption).padding(12.0).background(rgb(0xF3F4F6)).corner_radius(8.0)
+}
+```
+
+```rust
+// app-logic/src/lib.rs — all state, decisions and formatting
+#[uniffi::export]
+impl Counter {
+    pub fn handle(&self, event: CounterEvent) -> CounterVm { /* ... */ }
+}
+```
+
+Logic in the UI (`format!`, method calls, arithmetic, closures) is a compile-time error pointing at the expression, with a hint to move it into app logic.
+
+Screens look the same on iOS and Android: layout is a flexbox subset (`gap`, `justify`, `align`, `wrap`, `flex`, `padding`) computed by the same algorithm on both platforms, text uses a bundled font with explicit line heights, and built-in components are drawn by RealNative instead of using platform defaults. Every built-in component is accessible (VoiceOver/TalkBack roles, states and labels) and follows the system text size.
+
+## Quick start
+
+Requirements (macOS): Rust (stable, via rustup), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`).
+
+```sh
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android
+cargo install --path crates/realnative-cli           # installs the `realnative` command
+
+realnative new my-app --name MyApp --bundle-id com.example.myapp
+cd my-app
+realnative run ios --screen counter                  # builds Rust + bindings, launches a simulator
+realnative run android --screen counter              # needs a running emulator
+```
+
+Other commands: `realnative check [--json]` (validate UI and localization), `realnative generate` (write SwiftUI/Compose into `generated/`), `realnative build ios|android [--release]`, `realnative add <module>` (how to use a framework module: HTTP, storage, notifications, text recognition, photo picker).
+
+The generated host projects in `native/ios` and `native/android` are yours: open them in Xcode / Android Studio and configure signing, capabilities and SDKs as usual. RealNative only writes into `generated/` and refuses to overwrite hand-edited generated files.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `crates/realnative` | UI authoring API (type-checked stubs) |
+| `crates/realnative-macros` | `#[rn::screen]`, `#[rn::platform]` (validation and contract glue; never write files) |
+| `crates/realnative-ir` | UI parser/validator shared by the macros and the CLI |
+| `crates/realnative-cli` | the `realnative` command and the SwiftUI/Compose generators |
+| `RealNative/` | the `RealNative` Swift package (links to the runtime and the modules' iOS sources) |
+| `runtime/` | support code used by generated screens (Swift sources of `RealNativeRuntime`, Android module), flex layout conformance cases, bundled Inter font (OFL) |
+| `templates/app` | template used by `realnative new` |
+| `modules/` | framework modules (Rust contract + iOS + Android adapters, shipped UniFFI bindings): `http`, `storage`, `notifications`, `text_recognition`, `photo_picker` |
+| `examples/counter` | minimal example app |
+| `examples/showcase` | playground for built-in views: a scrolling page with buttons, UI tests on both platforms |
+| `examples/scan` | photo → on-device text recognition → words, with end-to-end UI tests on both platforms |
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this project by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.

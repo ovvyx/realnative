@@ -1,0 +1,12 @@
+[package]
+name = "clipboard"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[lib]
+name = "clipboard"
+
+[dependencies]
+realnative = { path = "../../crates/realnative" }
+uniffi = "=0.32.2"

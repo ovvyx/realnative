@@ -1,0 +1,3 @@
+name = "text_recognition"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-text-recognition`.
+ios_product = "TextRecognition"

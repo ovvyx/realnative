@@ -1,0 +1,4 @@
+module photo_pickerFFI {
+    header "photo_pickerFFI.h"
+    export *
+}

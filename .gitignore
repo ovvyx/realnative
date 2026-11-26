@@ -1,0 +1,9 @@
+/docs
+/CLAUDE.md
+/.claude/
+/spikes/
+.DS_Store
+/target/
+.build/
+.swiftpm/
+*.code-workspace

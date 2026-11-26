@@ -1,0 +1,7 @@
+{
+  "scan.title": "Scan words from a photo",
+  "scan.hint": "Pick a photo with text. Recognition runs on this device.",
+  "scan.pick": "Choose photo",
+  "scan.working": "Scanning…",
+  "scan.clear": "Clear"
+}

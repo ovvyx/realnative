@@ -1,0 +1,17 @@
+# RealNative app configuration (user-owned).
+[app]
+name = "__APP_NAME__"
+bundle_id = "__BUNDLE_ID__"
+kotlin_package = "__KOTLIN_PACKAGE__"
+start_screen = "counter"
+source_language = "en"
+
+[ios]
+min_version = "18.0"
+
+[android]
+min_sdk = 24
+
+# Until the first crates.io / SwiftPM release, the app uses the framework from a local checkout.
+[framework]
+path = "__FRAMEWORK_PATH__"

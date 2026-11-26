@@ -1,0 +1,3 @@
+name = "http"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-http`.
+ios_product = "Http"

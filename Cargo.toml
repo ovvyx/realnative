@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+# crates/: the framework; modules/: platform modules apps depend on (Rust contract + iOS + Android).
+members = ["crates/*", "modules/*"]
+exclude = ["examples"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/ovvyx/realnative"
+rust-version = "1.85"
+publish = false
+
+[workspace.dependencies]
+syn = { version = "2", features = ["full", "extra-traits", "visit"] }
+quote = "1"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+realnative-ir = { path = "crates/realnative-ir" }
+realnative-macros = { path = "crates/realnative-macros" }

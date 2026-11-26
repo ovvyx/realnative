@@ -1,0 +1,4 @@
+module notificationsFFI {
+    header "notificationsFFI.h"
+    export *
+}

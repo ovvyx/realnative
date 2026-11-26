@@ -1,0 +1,33 @@
+[package]
+name = "realnative-cli"
+description = "The `realnative` command: create apps, check UI, generate SwiftUI/Compose, build and run."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "realnative"
+path = "src/main.rs"
+
+[dependencies]
+realnative-ir.workspace = true
+# Locon localization (crate `locon`, loconapp/locon-rs); local checkout until it is published.
+locon = { path = "../../../locon/locon-rs" }
+syn.workspace = true
+quote.workspace = true
+proc-macro2.workspace = true
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+include_dir = "0.7"
+camino = "1"
+# Must match the `uniffi` version the app depends on (checked at build time).
+uniffi_bindgen = "=0.32.2"
+
+[dev-dependencies]
+tempfile = "3"

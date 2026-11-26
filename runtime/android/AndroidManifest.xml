@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into every app: remote images and app-logic HTTP need the network. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <!-- Captures the application context before Application.onCreate (RNApp). -->
+        <provider
+            android:name="dev.realnative.runtime.RNAppInit"
+            android:authorities="${applicationId}.realnative-init"
+            android:exported="false"
+            android:initOrder="1000" />
+    </application>
+</manifest>

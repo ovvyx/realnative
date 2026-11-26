@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- `take_photo`: the system camera writes the photo into the app's cache through this provider. -->
+        <provider
+            android:name="dev.realnative.nm.photo_picker.CameraFileProvider"
+            android:authorities="${applicationId}.realnative.camera"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/realnative_camera_paths" />
+        </provider>
+    </application>
+</manifest>

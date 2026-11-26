@@ -1,0 +1,18 @@
+[package]
+name = "realnative-macros"
+description = "Attribute macros for RealNative UI: validation only, they never write files."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+realnative-ir.workspace = true
+syn.workspace = true
+quote.workspace = true
+proc-macro2.workspace = true

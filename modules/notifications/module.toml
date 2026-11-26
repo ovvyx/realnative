@@ -1,0 +1,7 @@
+name = "notifications"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-notifications`.
+ios_product = "NotificationsUI"
+
+# Android 13+: POST_NOTIFICATIONS in the app's manifest. iOS asks without an Info.plist text.
+[permissions]
+notifications = "Reminders and updates from the app."

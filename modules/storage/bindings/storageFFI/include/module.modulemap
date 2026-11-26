@@ -1,0 +1,4 @@
+module storageFFI {
+    header "storageFFI.h"
+    export *
+}

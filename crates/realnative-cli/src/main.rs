@@ -1,0 +1,238 @@
+//! `realnative`: create apps, check UI, generate SwiftUI/Compose, build and run.
+mod add;
+mod check;
+mod config;
+mod dev;
+mod generate;
+mod identity;
+mod kotlin;
+mod l10n;
+mod modules;
+mod native;
+mod new;
+mod swift;
+mod util;
+
+use anyhow::Result;
+use clap::{Parser, Subcommand, ValueEnum};
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(
+    name = "realnative",
+    version,
+    about = "Write native iOS/Android apps once in Rust."
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Cmd,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Platform {
+    Ios,
+    Android,
+}
+
+#[derive(Subcommand)]
+enum DevCmd {
+    /// Regenerate `modules/*/bindings` (UniFFI bindings shipped with the modules).
+    ModuleBindings {
+        /// Only compare with the shipped bindings; fail if they are out of date.
+        #[arg(long)]
+        check: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Framework maintenance (run in the framework checkout).
+    #[command(hide = true)]
+    Dev {
+        #[command(subcommand)]
+        what: DevCmd,
+    },
+    /// Create a new app (Rust crates + iOS and Android host projects).
+    New {
+        path: PathBuf,
+        /// PascalCase app name (default: from the directory name).
+        #[arg(long)]
+        name: Option<String>,
+        /// Bundle id / applicationId (default: com.example.<name>).
+        #[arg(long)]
+        bundle_id: Option<String>,
+        /// Local RealNative checkout (default: the one this CLI was built from).
+        #[arg(long)]
+        framework: Option<PathBuf>,
+    },
+    /// How to use a platform module of the framework (http, storage, ...): prints the dependency
+    /// line and the adapters to pass. Writes nothing.
+    Add {
+        /// Module name; omit to list the framework's modules.
+        module: Option<String>,
+    },
+    /// Validate UI, view-model types and localization keys.
+    Check {
+        /// Machine-readable diagnostics.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Generate SwiftUI/Compose sources and host hooks into generated/.
+    Generate {
+        /// Discard hand edits in generated files.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Build the Rust library and bindings for a platform (runs `generate` first).
+    Build {
+        platform: Platform,
+        #[arg(long)]
+        release: bool,
+        /// iOS: also build the device slice (always on with --release).
+        #[arg(long)]
+        device: bool,
+    },
+    /// Build, install and launch on a simulator/emulator; optionally open a screen directly.
+    Run {
+        platform: Platform,
+        #[arg(long)]
+        screen: Option<String>,
+        /// iOS simulator name or UDID (default: booted or newest iPhone).
+        #[arg(long)]
+        simulator: Option<String>,
+    },
+    /// Compare element frames dumped by the iOS and Android layout-identity UI tests.
+    Identity {
+        ios: PathBuf,
+        android: PathBuf,
+        /// Allowed difference in points (= dp). The default allows Compose's pixel grid: text heights are
+        /// rounded up to whole pixels and edges to the nearest one, up to 2 px between neighbours
+        /// (0.76 dp at 2.625x).
+        #[arg(long, default_value_t = 0.8)]
+        tolerance: f64,
+    },
+}
+
+fn main() {
+    if let Err(e) = real_main() {
+        eprintln!("error: {e:#}");
+        std::process::exit(1);
+    }
+}
+
+fn real_main() -> Result<()> {
+    let cli = Cli::parse();
+    let here = std::env::current_dir()?;
+    match cli.command {
+        Cmd::New {
+            path,
+            name,
+            bundle_id,
+            framework,
+        } => {
+            let name = name.unwrap_or_else(|| {
+                let base = path
+                    .file_name()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                util::pascal(&base.replace('-', "_"))
+            });
+            let bundle_id =
+                bundle_id.unwrap_or_else(|| format!("com.example.{}", name.to_lowercase()));
+            let framework = framework.unwrap_or_else(new::default_framework);
+            new::new_app(&new::NewOptions {
+                dest: path.clone(),
+                name: name.clone(),
+                bundle_id,
+                framework,
+            })?;
+            println!(
+                "created {name} in {}\nnext: cd {} && realnative run ios --screen counter",
+                path.display(),
+                path.display()
+            );
+        }
+        Cmd::Dev { what: DevCmd::ModuleBindings { check } } => {
+            dev::module_bindings(&new::default_framework().canonicalize()?, check)?
+        }
+        Cmd::Add { module } => match module {
+            None => println!(
+                "framework modules: {}",
+                add::list(&new::default_framework()).join(", ")
+            ),
+            Some(m) => {
+                let app = config::App::discover(&here)?;
+                println!("{}", add::add(&app, &m)?);
+            }
+        },
+        Cmd::Check { json } => {
+            let app = config::App::discover(&here)?;
+            let a = check::analyze(&app)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&a.diagnostics)?);
+            } else {
+                for d in &a.diagnostics {
+                    eprintln!("{d}");
+                }
+                if a.diagnostics.is_empty() {
+                    println!("ok: {} screen(s)", a.screens.len());
+                }
+            }
+            if !a.diagnostics.is_empty() {
+                std::process::exit(1);
+            }
+        }
+        Cmd::Generate { force } => {
+            let app = config::App::discover(&here)?;
+            let o = generate::generate(&app, force)?;
+            println!(
+                "generated: {} written, {} unchanged, {} removed",
+                o.written, o.unchanged, o.removed
+            );
+        }
+        Cmd::Build {
+            platform,
+            release,
+            device,
+        } => {
+            let app = config::App::discover(&here)?;
+            let before = native::swift_sources(&app);
+            generate::generate(&app, false)?;
+            let o = native::BuildOptions { release, device };
+            match platform {
+                Platform::Ios => native::build_ios(&app, &o)?,
+                Platform::Android => native::build_android(&app, &o)?,
+            }
+            if matches!(platform, Platform::Ios) {
+                native::mark_new_sources(&app, &before)?;
+            }
+            println!(
+                "built {} for {}",
+                app.config.app.name,
+                if matches!(platform, Platform::Ios) {
+                    "iOS"
+                } else {
+                    "Android"
+                }
+            );
+        }
+        Cmd::Run {
+            platform,
+            screen,
+            simulator,
+        } => {
+            let app = config::App::discover(&here)?;
+            generate::generate(&app, false)?;
+            match platform {
+                Platform::Ios => native::run_ios(&app, screen.as_deref(), simulator.as_deref())?,
+                Platform::Android => native::run_android(&app, screen.as_deref())?,
+            }
+        }
+        Cmd::Identity {
+            ios,
+            android,
+            tolerance,
+        } => identity::run(&ios, &android, tolerance)?,
+    }
+    Ok(())
+}

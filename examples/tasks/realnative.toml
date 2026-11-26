@@ -1,0 +1,22 @@
+# RealNative app configuration (user-owned).
+[app]
+name = "Tasks"
+bundle_id = "dev.realnative.examples.tasks"
+kotlin_package = "dev.realnative.examples.tasks"
+start_screen = "projects"
+source_language = "en"
+
+# Deep links (`.link(..)` in #[rn::app]).
+[links]
+schemes = ["tasks"]
+hosts = ["tasks.example.com"]
+
+[ios]
+min_version = "18.0"
+
+[android]
+min_sdk = 24
+
+# Until the first crates.io / SwiftPM release, the app uses the framework from a local checkout.
+[framework]
+path = "../.."

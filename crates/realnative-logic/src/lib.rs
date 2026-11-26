@@ -1,0 +1,441 @@
+//! App-logic support for RealNative apps.
+//!
+//! - [`notify_ui`]: app logic tells the UI that data changed outside an event (a background fetch
+//!   finished, a sync wrote to the database); visible screens read their view models again at once,
+//!   the others when they are shown. Wired by [`setup!`].
+//! - [`Query`]: a cache of fetched data shared by screens (stale-while-revalidate): cached
+//!   values, stale-while-revalidate, one request per key at a time, invalidation.
+use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Mutex;
+use std::task::{Context, Poll, Waker};
+use std::time::{Duration, Instant};
+
+// ---------------------------------------------------------------------------------------------
+// UI change notifications
+
+struct Changes {
+    revision: u64,
+    waiters: Vec<Waker>,
+}
+
+static CHANGES: Mutex<Changes> = Mutex::new(Changes {
+    revision: 0,
+    waiters: Vec::new(),
+});
+
+/// Data changed outside an event handler: visible screens call `view()` again now, hidden ones when
+/// they are shown. Cheap; call it after every such change. (After an event, screens refresh anyway.)
+pub fn notify_ui() {
+    let waiters = {
+        let mut c = CHANGES.lock().unwrap();
+        c.revision += 1;
+        std::mem::take(&mut c.waiters)
+    };
+    waiters.into_iter().for_each(Waker::wake);
+}
+
+/// Resolves when the change revision is past `after` (the runtime's listener, see [`setup!`]).
+#[doc(hidden)]
+pub fn __changes(after: u64) -> impl Future<Output = u64> + Send {
+    struct Wait(u64);
+    impl Future for Wait {
+        type Output = u64;
+        fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<u64> {
+            let mut c = CHANGES.lock().unwrap();
+            if c.revision > self.0 {
+                Poll::Ready(c.revision)
+            } else {
+                c.waiters.push(cx.waker().clone());
+                Poll::Pending
+            }
+        }
+    }
+    Wait(after)
+}
+
+/// Exports the function the generated UI listens on for [`notify_ui`] (once, in app logic).
+///
+/// ```ignore
+/// realnative_logic::setup!();
+/// ```
+#[macro_export]
+macro_rules! setup {
+    () => {
+        /// Completes when app logic called `notify_ui` after revision `after`; returns the new one.
+        #[uniffi::export]
+        pub async fn rn_changes(after: u64) -> u64 {
+            $crate::__changes(after).await
+        }
+
+        /// The app's version and build, passed by the generated root at start.
+        #[uniffi::export]
+        pub fn rn_set_app_info(version: String, build: String) {
+            $crate::__set_app_info(version, build)
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------------------------
+// App version
+
+/// The installed app's version (`1.4.2`) and build (`57`): iOS `CFBundleShortVersionString` /
+/// `CFBundleVersion`, Android `versionName` / `versionCode`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppVersion {
+    pub version: String,
+    pub build: String,
+}
+
+static APP_VERSION: std::sync::Mutex<Option<AppVersion>> = std::sync::Mutex::new(None);
+
+/// The app's version, once the UI started (`None` in unit tests).
+pub fn app_version() -> Option<AppVersion> {
+    APP_VERSION.lock().unwrap().clone()
+}
+
+#[doc(hidden)]
+pub fn __set_app_info(version: String, build: String) {
+    *APP_VERSION.lock().unwrap() = Some(AppVersion { version, build });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Timers
+
+/// Completes after `duration` (pauses inside an async `handle` or a background task: between spoken
+/// phrases, before a retry). Needs no async runtime: a timer thread wakes the task.
+pub fn sleep(duration: Duration) -> impl Future<Output = ()> + Send {
+    struct Sleep {
+        until: Instant,
+        started: bool,
+    }
+    impl Future for Sleep {
+        type Output = ();
+        fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+            let left = self.until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Poll::Ready(());
+            }
+            if !self.started {
+                self.started = true;
+                let waker = cx.waker().clone();
+                std::thread::Builder::new()
+                    .name("realnative-sleep".into())
+                    .spawn(move || {
+                        std::thread::sleep(left);
+                        waker.wake();
+                    })
+                    .expect("spawn a timer thread");
+            }
+            Poll::Pending
+        }
+    }
+    Sleep {
+        until: Instant::now() + duration,
+        started: false,
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Query cache
+
+/// What a screen shows for one query key.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QueryState<T> {
+    /// The last fetched value (kept while refetching and after an error).
+    pub data: Option<T>,
+    /// A fetch is running (first load or revalidation).
+    pub loading: bool,
+    /// The last fetch failed (cleared by the next success).
+    pub error: Option<String>,
+}
+
+impl<T> QueryState<T> {
+    /// Loading for the first time: nothing to show yet.
+    pub fn is_initial_load(&self) -> bool {
+        self.data.is_none() && self.loading
+    }
+}
+
+struct Entry<T> {
+    data: Option<T>,
+    error: Option<String>,
+    fetched: Option<Instant>,
+    loading: bool,
+    /// Invalidated: refetch on the next read even if fresh.
+    stale: bool,
+}
+
+impl<T> Default for Entry<T> {
+    fn default() -> Self {
+        Self {
+            data: None,
+            error: None,
+            fetched: None,
+            loading: false,
+            stale: false,
+        }
+    }
+}
+
+/// A cache of one kind of data by key (`"projects"`, `"project/7"`), shared by all screens:
+///
+/// ```ignore
+/// static PROJECTS: Query<Vec<Project>> = Query::new(Duration::from_secs(60));
+///
+/// pub fn view(&self) -> ProjectsVm {
+///     let q = PROJECTS.get("all", || async { API.get::<Vec<Project>>("projects").await });
+///     ProjectsVm { loading: q.is_initial_load(), items: q.data.unwrap_or_default(), .. }
+/// }
+/// // after a change: PROJECTS.invalidate("all");
+/// ```
+///
+/// `get` returns at once: the cached value, and starts a fetch in the background when there is none,
+/// when it is older than `stale_after`, or after [`Query::invalidate`]. Only one fetch per key runs;
+/// when it ends the visible screens read their view models again ([`notify_ui`]).
+pub struct Query<T> {
+    stale_after: Duration,
+    entries: Mutex<BTreeMap<String, Entry<T>>>,
+    /// Bumped by [`Query::clear`]: fetches started before it do not write their result.
+    generation: std::sync::atomic::AtomicU64,
+}
+
+impl<T: Clone + Send + 'static> Query<T> {
+    /// `stale_after`: how long a fetched value counts as fresh (`Duration::ZERO`: refetch on every
+    /// read, still showing the cached value meanwhile).
+    pub const fn new(stale_after: Duration) -> Self {
+        Self {
+            stale_after,
+            entries: Mutex::new(BTreeMap::new()),
+            generation: std::sync::atomic::AtomicU64::new(0),
+        }
+    }
+
+    /// The cached state of `key`; starts `fetch` in the background when needed (see the type docs).
+    pub fn get<F, Fut, E>(&'static self, key: &str, fetch: F) -> QueryState<T>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<T, E>> + Send + 'static,
+        E: std::fmt::Display,
+    {
+        let start = {
+            let mut entries = self.entries.lock().unwrap();
+            let e = entries.entry(key.to_string()).or_default();
+            let fresh = e.fetched.is_some_and(|t| t.elapsed() < self.stale_after) && !e.stale;
+            let start = !e.loading && !fresh && (e.error.is_none() || e.stale || e.data.is_some());
+            if start {
+                e.loading = true;
+                e.stale = false;
+            }
+            start
+        };
+        if start {
+            let fut = fetch();
+            let key = key.to_string();
+            let generation = self.generation();
+            let fut = async move {
+                let r = fut.await.map_err(|e| e.to_string());
+                self.finish(&key, r, generation);
+            };
+            std::thread::Builder::new()
+                .name("realnative-query".into())
+                .spawn(move || futures_lite::future::block_on(fut))
+                .expect("spawn a query thread");
+        }
+        self.peek(key)
+    }
+
+    /// Fetches now (waiting for the result), sharing the cache: for pull to refresh in an async
+    /// `handle`. A fetch already running for `key` is not repeated.
+    pub async fn refetch<Fut, E>(&self, key: &str, fetch: Fut) -> QueryState<T>
+    where
+        Fut: Future<Output = Result<T, E>>,
+        E: std::fmt::Display,
+    {
+        let running = {
+            let mut entries = self.entries.lock().unwrap();
+            let e = entries.entry(key.to_string()).or_default();
+            std::mem::replace(&mut e.loading, true)
+        };
+        if !running {
+            let generation = self.generation();
+            let r = fetch.await.map_err(|e| e.to_string());
+            self.finish(key, r, generation);
+        }
+        self.peek(key)
+    }
+
+    /// The cached state without fetching.
+    pub fn peek(&self, key: &str) -> QueryState<T> {
+        let entries = self.entries.lock().unwrap();
+        match entries.get(key) {
+            Some(e) => QueryState {
+                data: e.data.clone(),
+                loading: e.loading,
+                error: e.error.clone(),
+            },
+            None => QueryState {
+                data: None,
+                loading: false,
+                error: None,
+            },
+        }
+    }
+
+    /// Marks `key` stale: the next read fetches again (showing the cached value meanwhile).
+    pub fn invalidate(&self, key: &str) {
+        if let Some(e) = self.entries.lock().unwrap().get_mut(key) {
+            e.stale = true;
+        }
+        notify_ui();
+    }
+
+    /// [`Query::invalidate`] for every key.
+    pub fn invalidate_all(&self) {
+        self.entries
+            .lock()
+            .unwrap()
+            .values_mut()
+            .for_each(|e| e.stale = true);
+        notify_ui();
+    }
+
+    /// Replaces the cached value (an optimistic update, or data a mutation returned).
+    pub fn set(&self, key: &str, value: T) {
+        {
+            let mut entries = self.entries.lock().unwrap();
+            let e = entries.entry(key.to_string()).or_default();
+            e.data = Some(value);
+            e.error = None;
+            e.fetched = Some(Instant::now());
+        }
+        notify_ui();
+    }
+
+    /// Forgets `key` (sign out: no stale data of another user).
+    pub fn remove(&self, key: &str) {
+        self.entries.lock().unwrap().remove(key);
+        notify_ui();
+    }
+
+    /// Forgets every key, and the results of fetches still running (sign out, account switch:
+    /// nothing of the previous user is shown or written back).
+    pub fn clear(&self) {
+        let mut entries = self.entries.lock().unwrap();
+        self.generation
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        entries.clear();
+        drop(entries);
+        notify_ui();
+    }
+
+    fn generation(&self) -> u64 {
+        self.generation.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn finish(&self, key: &str, r: Result<T, String>, generation: u64) {
+        {
+            let mut entries = self.entries.lock().unwrap();
+            if generation != self.generation() {
+                return; // cleared while fetching
+            }
+            let e = entries.entry(key.to_string()).or_default();
+            e.loading = false;
+            match r {
+                Ok(v) => {
+                    e.data = Some(v);
+                    e.error = None;
+                    e.fetched = Some(Instant::now());
+                }
+                Err(m) => e.error = Some(m),
+            }
+        }
+        notify_ui();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    fn wait_until(mut f: impl FnMut() -> bool) {
+        for _ in 0..200 {
+            if f() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("condition not reached");
+    }
+
+    #[test]
+    fn sleep_waits_at_least_the_duration() {
+        let t = Instant::now();
+        futures_lite::future::block_on(sleep(Duration::from_millis(30)));
+        assert!(t.elapsed() >= Duration::from_millis(30));
+    }
+
+    #[test]
+    fn clear_forgets_values_and_drops_fetches_in_flight() {
+        static Q: Query<u32> = Query::new(Duration::from_secs(60));
+        Q.set("a", 1);
+        // A slow fetch of the previous user, still running when the cache is cleared.
+        Q.get("slow", || async {
+            std::thread::sleep(Duration::from_millis(50));
+            Ok::<_, String>(7)
+        });
+        Q.clear();
+        assert_eq!(Q.peek("a").data, None);
+        std::thread::sleep(Duration::from_millis(120));
+        assert_eq!(Q.peek("slow").data, None, "a result from before `clear` is not written");
+    }
+
+    #[test]
+    fn get_fetches_once_caches_and_revalidates_after_invalidate() {
+        static Q: Query<u32> = Query::new(Duration::from_secs(60));
+        static CALLS: AtomicU32 = AtomicU32::new(0);
+        let fetch = || async { Ok::<_, String>(CALLS.fetch_add(1, Ordering::SeqCst) + 1) };
+        let first = Q.get("k", fetch);
+        assert!(first.is_initial_load());
+        // A second read while loading does not start another fetch.
+        assert!(Q.get("k", fetch).loading);
+        wait_until(|| !Q.peek("k").loading);
+        assert_eq!(Q.get("k", fetch).data, Some(1));
+        assert_eq!(
+            CALLS.load(Ordering::SeqCst),
+            1,
+            "fresh: served from the cache"
+        );
+
+        Q.invalidate("k");
+        let s = Q.get("k", fetch);
+        assert_eq!(
+            (s.data, s.loading),
+            (Some(1), true),
+            "stale while revalidating"
+        );
+        wait_until(|| !Q.peek("k").loading);
+        assert_eq!(Q.peek("k").data, Some(2));
+    }
+
+    #[test]
+    fn errors_keep_the_last_value_and_do_not_loop() {
+        static Q: Query<u32> = Query::new(Duration::ZERO);
+        Q.set("k", 7);
+        Q.get("k", || async { Err::<u32, _>("offline") });
+        wait_until(|| !Q.peek("k").loading);
+        let s = Q.peek("k");
+        assert_eq!((s.data, s.error.as_deref()), (Some(7), Some("offline")));
+    }
+
+    #[test]
+    fn changes_wake_the_listener() {
+        let start = CHANGES.lock().unwrap().revision;
+        let t = std::thread::spawn(move || futures_lite::future::block_on(__changes(start)));
+        std::thread::sleep(Duration::from_millis(20));
+        notify_ui();
+        assert!(t.join().unwrap() > start);
+    }
+}

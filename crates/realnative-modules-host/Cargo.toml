@@ -1,0 +1,23 @@
+[package]
+name = "realnative-modules-host"
+description = "Links every framework module into one host library so their UniFFI bindings can be generated (`realnative dev module-bindings`); never shipped."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# Apps load their logic library as `app_logic`; the modules' Kotlin bindings name that library.
+name = "app_logic"
+crate-type = ["cdylib"]
+
+[dependencies]
+clipboard = { path = "../../modules/clipboard" }
+http = { path = "../../modules/http" }
+notifications = { path = "../../modules/notifications" }
+photo-picker = { path = "../../modules/photo_picker" }
+purchases = { path = "../../modules/purchases" }
+speech = { path = "../../modules/speech" }
+speech-recognition = { path = "../../modules/speech_recognition" }
+storage = { path = "../../modules/storage" }
+text-recognition = { path = "../../modules/text_recognition" }

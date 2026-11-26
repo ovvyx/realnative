@@ -1,0 +1,8 @@
+name = "speech_recognition"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-speech-recognition`.
+ios_product = "SpeechRecognitionUI"
+
+# Shown by the system when asking; an app can set its own text in its Info.plist.
+[permissions]
+microphone = "The microphone is used to turn your speech into text."
+speech_recognition = "Your speech is turned into text by the system's speech recognition."

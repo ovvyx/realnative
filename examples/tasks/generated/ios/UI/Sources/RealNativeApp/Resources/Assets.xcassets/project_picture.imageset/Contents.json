@@ -1,0 +1,7 @@
+{
+  "images" : [
+    { "filename" : "project_picture.png", "idiom" : "universal", "scale" : "3x" },
+    { "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ], "filename" : "project_picture.dark.png", "idiom" : "universal", "scale" : "3x" }
+  ],
+  "info" : { "author" : "realnative", "version" : 1 }
+}
