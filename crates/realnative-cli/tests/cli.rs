@@ -255,6 +255,7 @@ fn own_module(app: &Path, folder: &str, crate_name: &str) {
     std::fs::write(&cargo, read(&cargo).replace("../../crates/realnative", fw.to_str().unwrap())).unwrap();
     let p = app.join("app-logic/Cargo.toml");
     std::fs::write(&p, read(&p).replace("uniffi = \"=0.32.2\"", &format!("uniffi = \"=0.32.2\"\n{crate_name} = {{ path = \"../native_modules/{folder}\" }}"))).unwrap();
+    use_module(app, &crate_name.replace('-', "_"));
 }
 
 /// A framework module the app's logic depends on.
@@ -262,6 +263,27 @@ fn framework_module(app: &Path, folder: &str, crate_name: &str) {
     let path = framework().join("modules").join(folder);
     let p = app.join("app-logic/Cargo.toml");
     std::fs::write(&p, read(&p).replace("uniffi = \"=0.32.2\"", &format!("uniffi = \"=0.32.2\"\n{crate_name} = {{ path = \"{}\" }}", path.display()))).unwrap();
+    use_module(app, &crate_name.replace('-', "_"));
+}
+
+/// App logic names the module's crate (else `check` reports it unused).
+fn use_module(app: &Path, lib: &str) {
+    let p = app.join("app-logic/src/lib.rs");
+    std::fs::write(&p, read(&p) + &format!("\npub use {lib};\n")).unwrap();
+}
+
+#[test]
+fn a_module_app_logic_never_uses_is_reported() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let p = app.join("app-logic/Cargo.toml");
+    let path = framework().join("modules/clipboard");
+    std::fs::write(&p, read(&p).replace("uniffi = \"=0.32.2\"", &format!("uniffi = \"=0.32.2\"\nclipboard = {{ path = \"{}\" }}", path.display()))).unwrap();
+    let err = String::from_utf8_lossy(&rn(&app, &["check"]).stderr).to_string();
+    assert!(err.contains("module `clipboard` is a dependency of app-logic but app logic never uses it"), "{err}");
+    use_module(&app, "clipboard");
+    let out = rn(&app, &["check"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
 
 #[test]
@@ -289,6 +311,30 @@ fn framework_module_is_linked_from_the_realnative_package() {
     let settings = read(&app.join("generated/android/realnative-settings.gradle.kts"));
     assert!(settings.contains("rn(\":realnative-text-recognition\", \"") && settings.contains("/modules/text_recognition\")"), "{settings}");
     assert!(read(&app.join("generated/android/ui/build.gradle.kts")).contains("api(project(\":realnative-text-recognition\"))"));
+}
+
+#[test]
+fn a_module_with_its_own_package_and_background_modes_is_wired_in() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    framework_module(&app, "firebase_push", "firebase-push");
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let pkg = read(&app.join("generated/ios/Package.swift"));
+    assert!(
+        pkg.contains("/modules/firebase_push\")")
+            && pkg.contains(".product(name: \"FirebasePushUI\", package: \"firebase_push\")"),
+        "{pkg}"
+    );
+    let plist = read(&app.join("generated/ios/Info.plist"));
+    assert!(
+        plist.contains("<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>remote-notification</string>"),
+        "{plist}"
+    );
+    assert!(read(&app.join("generated/ios/RealNative.xcconfig"))
+        .contains("INFOPLIST_FILE = $(SRCROOT)/../../generated/ios/Info.plist"));
+    let manifest = read(&app.join("generated/android/ui/src/main/AndroidManifest.xml"));
+    assert!(manifest.contains("android.permission.POST_NOTIFICATIONS"), "{manifest}");
 }
 
 #[test]
@@ -961,7 +1007,7 @@ fn theme_is_installed_and_tokens_are_inlined() {
 }
 
 #[test]
-fn deep_links_are_checked_and_registered_on_both_platforms() {
+fn deep_links_are_checked_registered_and_opened_by_app_logic_on_both_platforms() {
     let tmp = tempfile::tempdir().unwrap();
     let app = new_app(tmp.path());
     let logic = app.join("app-logic/src/lib.rs");
@@ -1022,14 +1068,16 @@ impl Detail {
     assert!(
         swift.contains("if s.count == 3, s[0] == \"items\", let id = Optional(s[1]), let n = Int64(s[2]) { return (0, [RNRoute.detail(id, n)]) }")
             && swift.contains("if s.count == 0 { return (0, []) }")
-            && swift.contains(".onOpenURL"),
+            && swift.contains(".onOpenURL { url in openLink(url) }")
+            // `realnative_logic::open_link(..)` goes the same way.
+            && swift.contains("while let link = rnTakeLink() {"),
         "{swift}"
     );
-    let plist = read(&app.join("generated/ios/Links-Info.plist"));
+    let plist = read(&app.join("generated/ios/Info.plist"));
     assert!(plist.contains("<string>demo</string>"), "{plist}");
     assert!(
         read(&app.join("generated/ios/RealNative.xcconfig"))
-            .contains("INFOPLIST_FILE = $(SRCROOT)/../../generated/ios/Links-Info.plist")
+            .contains("INFOPLIST_FILE = $(SRCROOT)/../../generated/ios/Info.plist")
     );
     let manifest = read(&app.join("generated/android/ui/src/main/AndroidManifest.xml"));
     assert!(
@@ -1044,7 +1092,8 @@ impl Detail {
     );
     assert!(
         kt.contains("val n = s[2].toLongOrNull() ?: return@run")
-            && kt.contains("RNLinks.handle(activity?.intent, ::rnLink)"),
+            && kt.contains("RNLinks.handle(activity?.intent, ::rnLink)")
+            && kt.contains("while (true) RNLinks.open(rnTakeLink() ?: break, ::rnLink)"),
         "{kt}"
     );
 }
@@ -1112,7 +1161,7 @@ fn ios_and_android_ids_may_differ_and_must_match_the_host_projects() {
     std::fs::write(&toml, read(&toml) + "\n[links]\nschemes = [\"demo\"]\n").unwrap();
     let out = rn(&app, &["generate"]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    assert!(read(&app.join("generated/ios/Links-Info.plist")).contains("<string>com.example.demo.app</string>"));
+    assert!(read(&app.join("generated/ios/Info.plist")).contains("<string>com.example.demo.app</string>"));
 }
 
 #[test]

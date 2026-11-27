@@ -43,6 +43,7 @@ fun SettingsScreen(vm: SettingsVm, busy: Boolean, sendThen: (SettingsEvent, ((Se
                         RNButton(rnT("settings.remind"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.REMIND) }
                         RNText(vm.reminder, RNTextStyle.BODY, RNColor.text, Modifier.rnGrow(1.0))
                     }
+                    RNButton(rnT("settings.remind_weekly"), enabled = !busy, modifier = Modifier) { send(SettingsEvent.REMIND_WEEKLY) }
                     if (RNTheme.dark) {
                         RNText(rnT("settings.appearance_dark"), RNTextStyle.BODY, RNColor.text, Modifier)
                     } else {

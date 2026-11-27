@@ -11,9 +11,12 @@
     <string name="lang_de">Deutsch</string>
     <string name="lang_en">English</string>
     <string name="notify_body">Folien für Montag vorbereiten</string>
+    <string name="notify_failed">Planen fehlgeschlagen</string>
     <string name="notify_off">Benachrichtigungen sind aus</string>
+    <string name="notify_plan">Plane die Woche</string>
     <string name="notify_set">Erinnerung in 3 s</string>
     <string name="notify_title">Aufgaben</string>
+    <string name="notify_weekly">Jeden Montag um 09:00</string>
     <string name="project_add">Aufgabe hinzufügen</string>
     <string name="project_delete">Projekt löschen</string>
     <string name="project_delete_message">Seine Aufgaben werden ebenfalls gelöscht.</string>
@@ -42,6 +45,7 @@
     <string name="settings_not_checked">Nicht geprüft</string>
     <string name="settings_online">Online</string>
     <string name="settings_remind">Erinnern</string>
+    <string name="settings_remind_weekly">Jeden Montag</string>
     <string name="settings_sign_in">Anmelden</string>
     <string name="settings_sign_out">Abmelden</string>
     <string name="settings_system">System</string>

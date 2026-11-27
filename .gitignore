@@ -7,3 +7,4 @@
 .build/
 .swiftpm/
 *.code-workspace
+/modules/*/Package.resolved

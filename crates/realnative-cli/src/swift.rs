@@ -704,11 +704,15 @@ pub fn root(
         }
         o.push_str("            }\n    }\n\n");
     }
-    let open_url = if links.links.is_empty() {
-        ""
-    } else {
-        "\n            .onOpenURL { url in\n                if let l = rnLink(url) {\n                    tab = l.tab\n                    RNLinks.shared.open(tab: l.tab, path: l.path)\n                }\n            }"
+    let open_url = match (links.links.is_empty(), changes) {
+        (true, _) => "",
+        (false, false) => "\n            .onOpenURL { url in openLink(url) }",
+        // `realnative_logic::open_link(..)`: queued in app logic, announced like `notify_ui`.
+        (false, true) => "\n            .onOpenURL { url in openLink(url) }\n            .onChange(of: RNChanges.shared.value, initial: true) {\n                while let link = rnTakeLink() {\n                    if let url = URL(string: link) { openLink(url) }\n                }\n            }",
     };
+    if !links.links.is_empty() {
+        o.push_str("    private func openLink(_ url: URL) {\n        if let l = rnLink(url) {\n            tab = l.tab\n            RNLinks.shared.open(tab: l.tab, path: l.path)\n        }\n    }\n\n");
+    }
     let _ = write!(
         o,
         "    @ViewBuilder private var content: some View {{\n        Group {{ stacks }}.rnLocale(){open_url}\n    }}\n\n"

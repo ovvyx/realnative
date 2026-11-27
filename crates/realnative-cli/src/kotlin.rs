@@ -524,6 +524,10 @@ pub fn root(
     if !links.links.is_empty() {
         // Deep links: the launch intent once, then every new intent (`singleTask` activity).
         o.push_str("    val activity = androidx.compose.ui.platform.LocalContext.current.rnActivity() as? androidx.activity.ComponentActivity\n    androidx.compose.runtime.DisposableEffect(activity) {\n        RNLinks.handle(activity?.intent, ::rnLink)\n        val listener = androidx.core.util.Consumer<android.content.Intent> { RNLinks.handle(it, ::rnLink) }\n        activity?.addOnNewIntentListener(listener)\n        onDispose { activity?.removeOnNewIntentListener(listener) }\n    }\n");
+        if changes {
+            // `realnative_logic::open_link(..)`: queued in app logic, announced like `notify_ui`.
+            o.push_str("    androidx.compose.runtime.LaunchedEffect(RNRevision.value) {\n        while (true) RNLinks.open(rnTakeLink() ?: break, ::rnLink)\n    }\n");
+        }
     }
     o.push_str("    RNThemeRoot { RNLocale { RealNativeStacks(debug) } }\n}\n\n@Composable\nprivate fun RealNativeStacks(debug: RNRoute?) {\n    if (debug != null) {\n        RNStack(debug) { RNDestination(it) }\n        return\n    }\n");
     if let Some((g, _)) = gate {

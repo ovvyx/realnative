@@ -1,0 +1,4 @@
+module pushFFI {
+    header "pushFFI.h"
+    export *
+}

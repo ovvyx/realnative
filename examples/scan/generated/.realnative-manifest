@@ -11,6 +11,7 @@
   "ios/Package.swift": "25aeb6a9b3f940de",
   "ios/RealNative.xcconfig": "321fd59455546c81",
   "ios/UI/Sources/RealNativeApp/Components.swift": "4b12c6d9fbe83589",
+  "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "2bc383dc9a5e629b",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "2217d0d335d77ef0",
   "ios/UI/Sources/RealNativeApp/ScanScreen.swift": "71abc99626977891"

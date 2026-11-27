@@ -54,5 +54,9 @@
   "notify.title": "Tasks",
   "notify.body": "Prepare slides for Monday",
   "notify.set": "Reminder in 3 s",
-  "notify.off": "Notifications are off"
+  "notify.off": "Notifications are off",
+  "settings.remind_weekly": "Every Monday",
+  "notify.weekly": "Every Monday at 09:00",
+  "notify.failed": "Scheduling failed",
+  "notify.plan": "Plan the week"
 }

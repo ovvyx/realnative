@@ -27,6 +27,8 @@ let modules: [(product: String, dir: String, lib: String)] = [
     ("NotificationsUI", "notifications", "notifications"),
     ("PhotoPickerUI", "photo_picker", "photo_picker"),
     ("PurchasesUI", "purchases", "purchases"),
+    ("PushUI", "push", "push"),
+    ("ReviewUI", "review", "review"),
     // Not "Speech": that is Apple's speech recognition framework.
     ("TextToSpeech", "speech", "speech"),
     ("SpeechRecognitionUI", "speech_recognition", "speech_recognition"),

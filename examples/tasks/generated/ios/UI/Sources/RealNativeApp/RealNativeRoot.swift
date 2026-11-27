@@ -111,12 +111,19 @@ public struct RealNativeRoot: View {
             }
     }
 
+    private func openLink(_ url: URL) {
+        if let l = rnLink(url) {
+            tab = l.tab
+            RNLinks.shared.open(tab: l.tab, path: l.path)
+        }
+    }
+
     @ViewBuilder private var content: some View {
         Group { stacks }.rnLocale()
-            .onOpenURL { url in
-                if let l = rnLink(url) {
-                    tab = l.tab
-                    RNLinks.shared.open(tab: l.tab, path: l.path)
+            .onOpenURL { url in openLink(url) }
+            .onChange(of: RNChanges.shared.value, initial: true) {
+                while let link = rnTakeLink() {
+                    if let url = URL(string: link) { openLink(url) }
                 }
             }
     }

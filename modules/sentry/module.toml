@@ -1,0 +1,5 @@
+name = "sentry"
+# iOS: the module's own Swift package (it brings the Sentry SDK, only to apps that use it);
+# Android: Gradle module `:realnative-sentry`.
+ios_product = "SentryReports"
+ios_package = true

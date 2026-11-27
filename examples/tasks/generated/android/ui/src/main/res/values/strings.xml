@@ -11,9 +11,12 @@
     <string name="lang_de">Deutsch</string>
     <string name="lang_en">English</string>
     <string name="notify_body">Prepare slides for Monday</string>
+    <string name="notify_failed">Scheduling failed</string>
     <string name="notify_off">Notifications are off</string>
+    <string name="notify_plan">Plan the week</string>
     <string name="notify_set">Reminder in 3 s</string>
     <string name="notify_title">Tasks</string>
+    <string name="notify_weekly">Every Monday at 09:00</string>
     <string name="project_add">Add task</string>
     <string name="project_delete">Delete project</string>
     <string name="project_delete_message">Its tasks are deleted too.</string>
@@ -42,6 +45,7 @@
     <string name="settings_not_checked">Not checked</string>
     <string name="settings_online">Online</string>
     <string name="settings_remind">Remind me</string>
+    <string name="settings_remind_weekly">Every Monday</string>
     <string name="settings_sign_in">Sign in</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_system">System</string>

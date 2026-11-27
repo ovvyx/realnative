@@ -1,0 +1,10 @@
+name = "push"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-push`.
+ios_product = "PushUI"
+
+# Data pushes reach the app in the background (iOS `UIBackgroundModes`).
+ios_background_modes = ["remote-notification"]
+
+# Android 13+: POST_NOTIFICATIONS. iOS asks without an Info.plist text.
+[permissions]
+notifications = "Messages from the app."

@@ -101,6 +101,7 @@ pub fn analyze(app: &App) -> Result<Analysis> {
     }
 
     let modules = crate::modules::discover(app, &mut diagnostics)?;
+    unused_modules(app, &modules, &mut diagnostics);
     let strings = match locon::load_dir(app.root.join("locales")) {
         Ok(s) => s,
         Err(e) if app.root.join("locales").is_dir() => {
@@ -1110,5 +1111,41 @@ fn arg_mismatch(kind: realnative_ir::ParamKind, a: &realnative_ir::Arg) -> Optio
             Some("text, a number, a flag or a handler, not a view or a color")
         }
         _ => None,
+    }
+}
+
+/// A module crate app logic never names is left out of the logic library by Rust, while the
+/// generated UI calls into it: the iOS build would fail at link time with unknown `ffi_<module>_*`
+/// symbols. Said here instead.
+fn unused_modules(app: &App, modules: &[crate::modules::Module], diagnostics: &mut Vec<Diagnostic>) {
+    let mut sources = String::new();
+    let mut stack = vec![app.root.join("app-logic/src")];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                sources.push_str(&std::fs::read_to_string(&p).unwrap_or_default());
+            }
+        }
+    }
+    for m in modules {
+        let Some(lib) = &m.lib_name else { continue };
+        let used = sources.contains(&format!("{lib}::"))
+            || sources.contains(&format!("use {lib}"))
+            || sources.contains(&format!("extern crate {lib}"));
+        if !used {
+            diagnostics.push(Diagnostic {
+                file: "app-logic/Cargo.toml".into(),
+                line: 1,
+                column: 1,
+                message: format!(
+                    "module `{}` is a dependency of app-logic but app logic never uses it (Rust leaves it out and the app fails to link): call it, add `pub use {lib};` to app-logic/src/lib.rs, or remove the dependency",
+                    m.name
+                ),
+            });
+        }
     }
 }

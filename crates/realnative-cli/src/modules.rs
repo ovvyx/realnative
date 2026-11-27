@@ -18,6 +18,13 @@ struct ModuleToml {
     /// iOS library product (the framework's `RealNative` package, or the module's `Package.swift`).
     #[serde(default)]
     ios_product: Option<String>,
+    /// A framework module with its own `Package.swift` (it brings a dependency, e.g. a vendor SDK,
+    /// that apps not using the module should not resolve): added to an app's package only when used.
+    #[serde(default)]
+    ios_package: bool,
+    /// iOS `UIBackgroundModes` the module needs (`remote-notification` for data pushes).
+    #[serde(default)]
+    ios_background_modes: Vec<String>,
     #[serde(default)]
     permissions: BTreeMap<String, String>,
 }
@@ -32,11 +39,15 @@ pub struct Module {
     pub lib_name: Option<String>,
     /// Product name from the module's `Package.swift`, if it has an iOS side.
     pub ios_product: Option<String>,
+    /// A framework module with its own Swift package (`module.toml` `ios_package`).
+    pub own_package: bool,
     pub has_android: bool,
     pub contracts: Vec<Contract>,
     /// UI-scoped contract → Kotlin package of its `@Composable fun remember<Contract>()`.
     pub ui_factory_packages: BTreeMap<String, String>,
     pub permissions: BTreeMap<String, String>,
+    /// iOS `UIBackgroundModes` (`module.toml` `ios_background_modes`).
+    pub ios_background_modes: Vec<String>,
 }
 
 /// All files with `ext` under `dir`, sorted.
@@ -244,8 +255,10 @@ pub fn discover(app: &App, diags: &mut Vec<Diagnostic>) -> Result<Vec<Module>> {
             ui_factory_packages,
             lib_name,
             ios_product,
+            own_package: mt.ios_package,
             contracts,
             permissions: mt.permissions,
+            ios_background_modes: mt.ios_background_modes,
         });
     }
     Ok(out)

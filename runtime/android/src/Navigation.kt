@@ -112,6 +112,11 @@ object RNLinks {
         tabRequest = TabRequest((tabRequest?.id ?: 0) + 1, root)
     }
 
+    /** A link app logic opened (`realnative_logic::open_link`); `resolve` is the generated matcher. */
+    fun open(link: String, resolve: (android.net.Uri) -> Pair<Int, List<Any>>?) {
+        resolve(android.net.Uri.parse(link))?.let { (tab, path) -> open(tab, path) }
+    }
+
     /** The intent's link once (cold start, then every new intent); `resolve` is the generated matcher. */
     fun handle(intent: android.content.Intent?, resolve: (android.net.Uri) -> Pair<Int, List<Any>>?) {
         val uri = intent?.data ?: return

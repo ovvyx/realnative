@@ -245,13 +245,13 @@ typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureRes
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD0
-typedef void (*UniffiCallbackInterfaceNotificationsMethod0)(uint64_t, UniffiForeignFutureCompleteI8 _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+typedef void (*UniffiCallbackInterfaceNotificationsMethod0)(uint64_t, RustBuffer, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
     );
 
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD1
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD1
-typedef void (*UniffiCallbackInterfaceNotificationsMethod1)(uint64_t, RustBuffer, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+typedef void (*UniffiCallbackInterfaceNotificationsMethod1)(uint64_t, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
     );
 
 #endif
@@ -263,7 +263,61 @@ typedef void (*UniffiCallbackInterfaceNotificationsMethod2)(uint64_t, RustBuffer
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD3
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD3
-typedef void (*UniffiCallbackInterfaceNotificationsMethod3)(uint64_t, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+typedef void (*UniffiCallbackInterfaceNotificationsMethod3)(uint64_t, RustBuffer, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD4
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD4
+typedef void (*UniffiCallbackInterfaceNotificationsMethod4)(uint64_t, RustBuffer, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD5
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD5
+typedef void (*UniffiCallbackInterfaceNotificationsMethod5)(uint64_t, RustBuffer, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD6
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD6
+typedef void (*UniffiCallbackInterfaceNotificationsMethod6)(uint64_t, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD7
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD7
+typedef void (*UniffiCallbackInterfaceNotificationsMethod7)(uint64_t, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD8
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD8
+typedef void (*UniffiCallbackInterfaceNotificationsMethod8)(uint64_t, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD9
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD9
+typedef void (*UniffiCallbackInterfaceNotificationsMethod9)(uint64_t, RustBuffer, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD10
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD10
+typedef void (*UniffiCallbackInterfaceNotificationsMethod10)(uint64_t, uint32_t, UniffiForeignFutureCompleteVoid _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD11
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD11
+typedef void (*UniffiCallbackInterfaceNotificationsMethod11)(uint64_t, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD12
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NOTIFICATIONS_METHOD12
+typedef void (*UniffiCallbackInterfaceNotificationsMethod12)(uint64_t, UniffiForeignFutureCompleteRustBuffer _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
     );
 
 #endif
@@ -273,9 +327,18 @@ typedef struct UniffiVTableCallbackInterfaceNotifications {
     UniffiCallbackInterfaceFree _Nonnull uniffiFree;
     UniffiCallbackInterfaceClone _Nonnull uniffiClone;
     UniffiCallbackInterfaceNotificationsMethod0 _Nonnull requestPermission;
-    UniffiCallbackInterfaceNotificationsMethod1 _Nonnull schedule;
-    UniffiCallbackInterfaceNotificationsMethod2 _Nonnull cancel;
-    UniffiCallbackInterfaceNotificationsMethod3 _Nonnull pending;
+    UniffiCallbackInterfaceNotificationsMethod1 _Nonnull permission;
+    UniffiCallbackInterfaceNotificationsMethod2 _Nonnull setChannel;
+    UniffiCallbackInterfaceNotificationsMethod3 _Nonnull deleteChannel;
+    UniffiCallbackInterfaceNotificationsMethod4 _Nonnull schedule;
+    UniffiCallbackInterfaceNotificationsMethod5 _Nonnull cancel;
+    UniffiCallbackInterfaceNotificationsMethod6 _Nonnull cancelAll;
+    UniffiCallbackInterfaceNotificationsMethod7 _Nonnull pending;
+    UniffiCallbackInterfaceNotificationsMethod8 _Nonnull delivered;
+    UniffiCallbackInterfaceNotificationsMethod9 _Nonnull dismiss;
+    UniffiCallbackInterfaceNotificationsMethod10 _Nonnull setBadge;
+    UniffiCallbackInterfaceNotificationsMethod11 _Nonnull openedNotification;
+    UniffiCallbackInterfaceNotificationsMethod12 _Nonnull nextEvent;
 } UniffiVTableCallbackInterfaceNotifications;
 
 #endif
@@ -296,7 +359,22 @@ void uniffi_notifications_fn_init_callback_vtable_notifications(const UniffiVTab
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_REQUEST_PERMISSION
 #define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_REQUEST_PERMISSION
-uint64_t uniffi_notifications_fn_method_notifications_request_permission(uint64_t ptr
+uint64_t uniffi_notifications_fn_method_notifications_request_permission(uint64_t ptr, RustBuffer request
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_PERMISSION
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_PERMISSION
+uint64_t uniffi_notifications_fn_method_notifications_permission(uint64_t ptr
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_SET_CHANNEL
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_SET_CHANNEL
+uint64_t uniffi_notifications_fn_method_notifications_set_channel(uint64_t ptr, RustBuffer channel
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_DELETE_CHANNEL
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_DELETE_CHANNEL
+uint64_t uniffi_notifications_fn_method_notifications_delete_channel(uint64_t ptr, RustBuffer id
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_SCHEDULE
@@ -309,9 +387,39 @@ uint64_t uniffi_notifications_fn_method_notifications_schedule(uint64_t ptr, Rus
 uint64_t uniffi_notifications_fn_method_notifications_cancel(uint64_t ptr, RustBuffer id
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_CANCEL_ALL
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_CANCEL_ALL
+uint64_t uniffi_notifications_fn_method_notifications_cancel_all(uint64_t ptr
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_PENDING
 #define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_PENDING
 uint64_t uniffi_notifications_fn_method_notifications_pending(uint64_t ptr
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_DELIVERED
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_DELIVERED
+uint64_t uniffi_notifications_fn_method_notifications_delivered(uint64_t ptr
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_DISMISS
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_DISMISS
+uint64_t uniffi_notifications_fn_method_notifications_dismiss(uint64_t ptr, RustBuffer id
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_SET_BADGE
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_SET_BADGE
+uint64_t uniffi_notifications_fn_method_notifications_set_badge(uint64_t ptr, uint32_t count
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_OPENED_NOTIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_OPENED_NOTIFICATION
+uint64_t uniffi_notifications_fn_method_notifications_opened_notification(uint64_t ptr
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_NEXT_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_METHOD_NOTIFICATIONS_NEXT_EVENT
+uint64_t uniffi_notifications_fn_method_notifications_next_event(uint64_t ptr
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_FUNC_INSTALL_NOTIFICATIONS
@@ -323,6 +431,11 @@ void uniffi_notifications_fn_func_install_notifications(uint64_t implementation,
 #define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_FUNC_UNINSTALL_NOTIFICATIONS
 void uniffi_notifications_fn_func_uninstall_notifications(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_FUNC_VALIDATE_NOTIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_FN_FUNC_VALIDATE_NOTIFICATION
+void uniffi_notifications_fn_func_validate_notification(RustBuffer n, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_NOTIFICATIONS_RUSTBUFFER_ALLOC
@@ -597,9 +710,33 @@ uint16_t uniffi_notifications_checksum_func_uninstall_notifications(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_FUNC_VALIDATE_NOTIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_FUNC_VALIDATE_NOTIFICATION
+uint16_t uniffi_notifications_checksum_func_validate_notification(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_REQUEST_PERMISSION
 #define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_REQUEST_PERMISSION
 uint16_t uniffi_notifications_checksum_method_notifications_request_permission(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_PERMISSION
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_PERMISSION
+uint16_t uniffi_notifications_checksum_method_notifications_permission(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_SET_CHANNEL
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_SET_CHANNEL
+uint16_t uniffi_notifications_checksum_method_notifications_set_channel(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_DELETE_CHANNEL
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_DELETE_CHANNEL
+uint16_t uniffi_notifications_checksum_method_notifications_delete_channel(void
     
 );
 #endif
@@ -615,9 +752,45 @@ uint16_t uniffi_notifications_checksum_method_notifications_cancel(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_CANCEL_ALL
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_CANCEL_ALL
+uint16_t uniffi_notifications_checksum_method_notifications_cancel_all(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_PENDING
 #define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_PENDING
 uint16_t uniffi_notifications_checksum_method_notifications_pending(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_DELIVERED
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_DELIVERED
+uint16_t uniffi_notifications_checksum_method_notifications_delivered(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_DISMISS
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_DISMISS
+uint16_t uniffi_notifications_checksum_method_notifications_dismiss(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_SET_BADGE
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_SET_BADGE
+uint16_t uniffi_notifications_checksum_method_notifications_set_badge(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_OPENED_NOTIFICATION
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_OPENED_NOTIFICATION
+uint16_t uniffi_notifications_checksum_method_notifications_opened_notification(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_NEXT_EVENT
+#define UNIFFI_FFIDEF_UNIFFI_NOTIFICATIONS_CHECKSUM_METHOD_NOTIFICATIONS_NEXT_EVENT
+uint16_t uniffi_notifications_checksum_method_notifications_next_event(void
     
 );
 #endif

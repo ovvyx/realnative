@@ -69,6 +69,9 @@ fun RealNativeRoot(screen: String? = null) {
         activity?.addOnNewIntentListener(listener)
         onDispose { activity?.removeOnNewIntentListener(listener) }
     }
+    androidx.compose.runtime.LaunchedEffect(RNRevision.value) {
+        while (true) RNLinks.open(rnTakeLink() ?: break, ::rnLink)
+    }
     RNThemeRoot { RNLocale { RealNativeStacks(debug) } }
 }
 

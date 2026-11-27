@@ -1,10 +1,14 @@
 //! Host library for generating the framework modules' bindings: references every module so the
 //! linker keeps their UniFFI metadata.
 pub use clipboard;
+pub use firebase_push;
 pub use http;
 pub use notifications;
 pub use photo_picker;
 pub use purchases;
+pub use push;
+pub use review;
+pub use sentry;
 pub use speech;
 pub use speech_recognition;
 pub use storage;

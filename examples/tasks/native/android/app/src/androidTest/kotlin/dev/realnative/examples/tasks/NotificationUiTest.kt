@@ -41,4 +41,13 @@ class NotificationUiTest {
         posted.notification.contentIntent.send()
         shown("1 task")
     }
+
+    @Test fun weeklyReminderIsScheduledWithItsDataAndNextTime() {
+        shown("Settings")
+        rule.onNodeWithText("Settings").performClick()
+        shown("Every Monday")
+        rule.onNodeWithText("Every Monday").performScrollTo().performClick()
+        // App logic read it back from `pending()`: trigger, data, next showing within a week.
+        shown("Every Monday at 09:00")
+    }
 }

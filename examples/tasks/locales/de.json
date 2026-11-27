@@ -54,5 +54,9 @@
   "notify.title": "Aufgaben",
   "notify.body": "Folien für Montag vorbereiten",
   "notify.set": "Erinnerung in 3 s",
-  "notify.off": "Benachrichtigungen sind aus"
+  "notify.off": "Benachrichtigungen sind aus",
+  "settings.remind_weekly": "Jeden Montag",
+  "notify.weekly": "Jeden Montag um 09:00",
+  "notify.failed": "Planen fehlgeschlagen",
+  "notify.plan": "Plane die Woche"
 }

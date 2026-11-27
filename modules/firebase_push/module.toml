@@ -1,0 +1,12 @@
+name = "firebase_push"
+# iOS: the module's own Swift package (it brings the Firebase SDK, only to apps that use it);
+# Android: Gradle module `:realnative-firebase-push`.
+ios_product = "FirebasePushUI"
+ios_package = true
+
+# Data pushes reach the app in the background (iOS `UIBackgroundModes`).
+ios_background_modes = ["remote-notification"]
+
+# Android 13+: POST_NOTIFICATIONS. iOS asks without an Info.plist text.
+[permissions]
+notifications = "Messages from the app."

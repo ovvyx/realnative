@@ -3,6 +3,8 @@
 //! - [`notify_ui`]: app logic tells the UI that data changed outside an event (a background fetch
 //!   finished, a sync wrote to the database); visible screens read their view models again at once,
 //!   the others when they are shown. Wired by [`setup!`].
+//! - [`open_link`]: app logic opens a screen by one of the app's deep links (a tapped push, a
+//!   finished sign-in flow).
 //! - [`Query`]: a cache of fetched data shared by screens (stale-while-revalidate): cached
 //!   values, stale-while-revalidate, one request per key at a time, invalidation.
 use std::collections::BTreeMap;
@@ -36,6 +38,24 @@ pub fn notify_ui() {
     waiters.into_iter().for_each(Waker::wake);
 }
 
+static LINKS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Opens the screen of one of the app's deep links (`.link(..)` routes), as if the system had
+/// delivered it: `open_link("myapp://projects/7")`. Links that match no route are ignored. For
+/// navigation that app logic decides outside an event (a tapped push); after an event use
+/// `.then_if(..)` in the UI.
+pub fn open_link(url: impl Into<String>) {
+    LINKS.lock().unwrap().push(url.into());
+    notify_ui();
+}
+
+/// The next link [`open_link`] queued (the runtime's listener, see [`setup!`]).
+#[doc(hidden)]
+pub fn __take_link() -> Option<String> {
+    let mut l = LINKS.lock().unwrap();
+    (!l.is_empty()).then(|| l.remove(0))
+}
+
 /// Resolves when the change revision is past `after` (the runtime's listener, see [`setup!`]).
 #[doc(hidden)]
 pub fn __changes(after: u64) -> impl Future<Output = u64> + Send {
@@ -67,6 +87,12 @@ macro_rules! setup {
         #[uniffi::export]
         pub async fn rn_changes(after: u64) -> u64 {
             $crate::__changes(after).await
+        }
+
+        /// The next link app logic opened with `open_link`, if any.
+        #[uniffi::export]
+        pub fn rn_take_link() -> Option<String> {
+            $crate::__take_link()
         }
 
         /// The app's version and build, passed by the generated root at start.
@@ -368,6 +394,17 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         panic!("condition not reached");
+    }
+
+    #[test]
+    fn opened_links_reach_the_ui_in_order_and_wake_it() {
+        let before = CHANGES.lock().unwrap().revision;
+        open_link("app://a");
+        open_link("app://b");
+        assert!(CHANGES.lock().unwrap().revision >= before + 2);
+        assert_eq!(__take_link().as_deref(), Some("app://a"));
+        assert_eq!(__take_link().as_deref(), Some("app://b"));
+        assert_eq!(__take_link(), None);
     }
 
     #[test]

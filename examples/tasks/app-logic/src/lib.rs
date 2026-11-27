@@ -490,6 +490,8 @@ pub enum SettingsEvent {
     SystemLanguage,
     /// A local notification in 3 s; tapping it opens the Work project (a deep link).
     Remind,
+    /// A notification every Monday at 09:00, then read back from the scheduled ones.
+    RemindWeekly,
 }
 
 const PAGE: i64 = 30;
@@ -553,21 +555,28 @@ impl Settings {
         if let SettingsEvent::Remind = event {
             let status = match notifications::notifications() {
                 None => t!("Notifications are off"),
-                Some(n) => match n.request_permission().await {
-                    Ok(true) => {
-                        let r = n
-                            .schedule(notifications::Notification {
-                                id: "work".into(),
-                                title: t!("Tasks"),
-                                body: t!("Prepare slides for Monday"),
-                                delay_seconds: 3.0,
-                                link: Some("tasks://projects/work".into()),
-                            })
-                            .await;
+                Some(n) => match n.request_permission(Default::default()).await {
+                    Ok(notifications::PermissionStatus::Granted | notifications::PermissionStatus::Provisional) => {
+                        let mut reminder = notifications::Notification::new(
+                            "work",
+                            t!("Tasks"),
+                            t!("Prepare slides for Monday"),
+                            notifications::Trigger::After { seconds: 3.0, repeats: false },
+                        );
+                        reminder.link = Some("tasks://projects/work".into());
+                        let r = n.schedule(reminder).await;
                         if r.is_ok() { t!("Reminder in 3 s") } else { t!("Notifications are off") }
                     }
                     _ => t!("Notifications are off"),
                 },
+            };
+            *self.reminder.lock().unwrap() = status;
+            return self.view();
+        }
+        if let SettingsEvent::RemindWeekly = event {
+            let status = match notifications::notifications() {
+                None => t!("Notifications are off"),
+                Some(n) => weekly_reminder(n.as_ref()).await.unwrap_or_else(|| t!("Notifications are off")),
             };
             *self.reminder.lock().unwrap() = status;
             return self.view();
@@ -583,7 +592,7 @@ impl Settings {
             SettingsEvent::Refresh => *p = 1,
             SettingsEvent::About => *self.about.lock().unwrap() = true,
             SettingsEvent::AboutSeen => *self.about.lock().unwrap() = false,
-            SettingsEvent::CheckConnection | SettingsEvent::Remind => {}
+            SettingsEvent::CheckConnection | SettingsEvent::Remind | SettingsEvent::RemindWeekly => {}
             SettingsEvent::German => realnative_l10n::set_language(Some("de")),
             SettingsEvent::English => realnative_l10n::set_language(Some("en")),
             SettingsEvent::SystemLanguage => realnative_l10n::set_language(None),
@@ -634,4 +643,28 @@ mod tests {
         assert_eq!(pollster::block_on(s.handle(SettingsEvent::LoadMore)).activity.len(), 90);
         assert_eq!(pollster::block_on(s.handle(SettingsEvent::Refresh)).loaded, "Loaded 30");
     }
+}
+
+/// Schedules the weekly reminder and checks it is pending with its trigger, data and a next showing
+/// within a week.
+async fn weekly_reminder(n: &dyn notifications::Notifications) -> Option<String> {
+    use notifications::{PermissionStatus, Trigger};
+    let status = n.request_permission(Default::default()).await.ok()?;
+    if !matches!(status, PermissionStatus::Granted | PermissionStatus::Provisional) {
+        return None;
+    }
+    let trigger = Trigger::Weekly { weekday: 1, hour: 9, minute: 0 };
+    let mut reminder = notifications::Notification::new("weekly", t!("Tasks"), t!("Plan the week"), trigger.clone());
+    reminder.data.insert("kind".into(), "weekly".into());
+    n.schedule(reminder).await.ok()?;
+    let pending = n.pending().await.ok()?;
+    let s = pending.iter().find(|s| s.notification.id == "weekly")?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as i64;
+    let next = s.next_ms?;
+    let week = 7 * 24 * 3600 * 1000;
+    let ok = s.notification.trigger == trigger
+        && s.notification.data.get("kind").map(String::as_str) == Some("weekly")
+        && next > now
+        && next <= now + week;
+    Some(if ok { t!("Every Monday at 09:00") } else { t!("Scheduling failed") })
 }

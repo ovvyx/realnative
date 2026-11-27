@@ -11,7 +11,8 @@
   "ios/Package.swift": "fc2b11512c13aa70",
   "ios/RealNative.xcconfig": "321fd59455546c81",
   "ios/UI/Sources/RealNativeApp/Components.swift": "6a40b3ce6b03b513",
-  "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "2254eece55bdfb13",
+  "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "49214e057c4a3f3a",
+  "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "b395a347006f1de5",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "bf3d4ddd30f59d22"
 }

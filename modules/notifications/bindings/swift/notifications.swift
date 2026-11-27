@@ -471,6 +471,54 @@ private let UNIFFI_CALLBACK_UNEXPECTED_ERROR: Int32 = 2
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
+    typealias FfiType = UInt8
+    typealias SwiftType = UInt8
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
+    typealias FfiType = Int64
+    typealias SwiftType = Int64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int64, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
     typealias FfiType = Double
     typealias SwiftType = Double
@@ -558,30 +606,74 @@ fileprivate struct FfiConverterString: FfiConverter {
 
 
 /**
- * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert).
+ * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert). The tap that
+ * started the app is kept from launch (`opened_notification`).
  */
 public protocol Notifications: AnyObject, Sendable {
     
     /**
-     * Asks the user once (the system prompt); `true` when the app may show notifications.
+     * Asks the user (the system prompt the first time); the answer.
      */
-    func requestPermission() async throws  -> Bool
+    func requestPermission(request: PermissionRequest) async throws  -> PermissionStatus
+    
+    /**
+     * The current permission, without asking.
+     */
+    func permission() async throws  -> PermissionStatus
+    
+    /**
+     * Android: creates or updates a channel. iOS: nothing.
+     */
+    func setChannel(channel: Channel) async throws 
+    
+    func deleteChannel(id: String) async throws 
     
     func schedule(notification: Notification) async throws 
     
     /**
-     * Removes a scheduled or shown notification.
+     * Removes a scheduled notification and the shown one with that id.
      */
     func cancel(id: String) async throws 
     
     /**
-     * Ids of the notifications scheduled and not shown yet.
+     * Removes every scheduled notification of the app.
      */
-    func pending() async throws  -> [String]
+    func cancelAll() async throws 
+    
+    /**
+     * The notifications scheduled and not shown yet, by id.
+     */
+    func pending() async throws  -> [Scheduled]
+    
+    /**
+     * Ids of the notifications shown in the notification center.
+     */
+    func delivered() async throws  -> [String]
+    
+    /**
+     * Removes shown notifications: one, or all with `None`.
+     */
+    func dismiss(id: String?) async throws 
+    
+    /**
+     * The number on the app icon (0 clears it). Android: launchers show their own dot.
+     */
+    func setBadge(count: UInt32) async throws 
+    
+    /**
+     * The notification whose tap started the app, once.
+     */
+    func openedNotification() async throws  -> NotificationEvent?
+    
+    /**
+     * Waits for the next event. Call it in a loop while the UI exists.
+     */
+    func nextEvent() async throws  -> NotificationEvent
     
 }
 /**
- * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert).
+ * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert). The tap that
+ * started the app is kept from launch (`opened_notification`).
  */
 open class NotificationsImpl: Notifications, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -637,20 +729,74 @@ open class NotificationsImpl: Notifications, @unchecked Sendable {
 
     
     /**
-     * Asks the user once (the system prompt); `true` when the app may show notifications.
+     * Asks the user (the system prompt the first time); the answer.
      */
-open func requestPermission()async throws  -> Bool  {
+open func requestPermission(request: PermissionRequest)async throws  -> PermissionStatus  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
                 uniffi_notifications_fn_method_notifications_request_permission(
+                        self.uniffiCloneHandle(),FfiConverterTypePermissionRequest_lower(request)
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_rust_buffer,
+            completeFunc: ffi_notifications_rust_future_complete_rust_buffer,
+            freeFunc: ffi_notifications_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypePermissionStatus_lift,
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * The current permission, without asking.
+     */
+open func permission()async throws  -> PermissionStatus  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_permission(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_notifications_rust_future_poll_i8,
-            completeFunc: ffi_notifications_rust_future_complete_i8,
-            freeFunc: ffi_notifications_rust_future_free_i8,
-            liftFunc: FfiConverterBool.lift,
+            pollFunc: ffi_notifications_rust_future_poll_rust_buffer,
+            completeFunc: ffi_notifications_rust_future_complete_rust_buffer,
+            freeFunc: ffi_notifications_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypePermissionStatus_lift,
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * Android: creates or updates a channel. iOS: nothing.
+     */
+open func setChannel(channel: Channel)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_set_channel(
+                        self.uniffiCloneHandle(),FfiConverterTypeChannel_lower(channel)
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_void,
+            completeFunc: ffi_notifications_rust_future_complete_void,
+            freeFunc: ffi_notifications_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+open func deleteChannel(id: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_delete_channel(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id)
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_void,
+            completeFunc: ffi_notifications_rust_future_complete_void,
+            freeFunc: ffi_notifications_rust_future_free_void,
+            liftFunc: { $0 },
             errorHandler: FfiConverterTypeNotificationError_lift
         )
 }
@@ -672,7 +818,7 @@ open func schedule(notification: Notification)async throws   {
 }
     
     /**
-     * Removes a scheduled or shown notification.
+     * Removes a scheduled notification and the shown one with that id.
      */
 open func cancel(id: String)async throws   {
     return
@@ -691,9 +837,28 @@ open func cancel(id: String)async throws   {
 }
     
     /**
-     * Ids of the notifications scheduled and not shown yet.
+     * Removes every scheduled notification of the app.
      */
-open func pending()async throws  -> [String]  {
+open func cancelAll()async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_cancel_all(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_void,
+            completeFunc: ffi_notifications_rust_future_complete_void,
+            freeFunc: ffi_notifications_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * The notifications scheduled and not shown yet, by id.
+     */
+open func pending()async throws  -> [Scheduled]  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
@@ -704,7 +869,102 @@ open func pending()async throws  -> [String]  {
             pollFunc: ffi_notifications_rust_future_poll_rust_buffer,
             completeFunc: ffi_notifications_rust_future_complete_rust_buffer,
             freeFunc: ffi_notifications_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeScheduled.lift,
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * Ids of the notifications shown in the notification center.
+     */
+open func delivered()async throws  -> [String]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_delivered(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_rust_buffer,
+            completeFunc: ffi_notifications_rust_future_complete_rust_buffer,
+            freeFunc: ffi_notifications_rust_future_free_rust_buffer,
             liftFunc: FfiConverterSequenceString.lift,
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * Removes shown notifications: one, or all with `None`.
+     */
+open func dismiss(id: String?)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_dismiss(
+                        self.uniffiCloneHandle(),FfiConverterOptionString.lower(id)
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_void,
+            completeFunc: ffi_notifications_rust_future_complete_void,
+            freeFunc: ffi_notifications_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * The number on the app icon (0 clears it). Android: launchers show their own dot.
+     */
+open func setBadge(count: UInt32)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_set_badge(
+                        self.uniffiCloneHandle(),FfiConverterUInt32.lower(count)
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_void,
+            completeFunc: ffi_notifications_rust_future_complete_void,
+            freeFunc: ffi_notifications_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * The notification whose tap started the app, once.
+     */
+open func openedNotification()async throws  -> NotificationEvent?  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_opened_notification(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_rust_buffer,
+            completeFunc: ffi_notifications_rust_future_complete_rust_buffer,
+            freeFunc: ffi_notifications_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterOptionTypeNotificationEvent.lift,
+            errorHandler: FfiConverterTypeNotificationError_lift
+        )
+}
+    
+    /**
+     * Waits for the next event. Call it in a loop while the UI exists.
+     */
+open func nextEvent()async throws  -> NotificationEvent  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_notifications_fn_method_notifications_next_event(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_notifications_rust_future_poll_rust_buffer,
+            completeFunc: ffi_notifications_rust_future_complete_rust_buffer,
+            freeFunc: ffi_notifications_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeNotificationEvent_lift,
             errorHandler: FfiConverterTypeNotificationError_lift
         )
 }
@@ -739,24 +999,26 @@ fileprivate struct UniffiCallbackInterfaceNotifications {
         },
         requestPermission: { (
             uniffiHandle: UInt64,
-            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteI8,
+            request: RustBuffer,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
             uniffiCallbackData: UInt64,
             uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
         ) in
             let makeCall = {
-                () async throws -> Bool in
+                () async throws -> PermissionStatus in
                 guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
                     throw UniffiInternalError.unexpectedStaleHandle
                 }
                 return try await uniffiObj.requestPermission(
+                     request: try FfiConverterTypePermissionRequest_lift(request)
                 )
             }
 
-            let uniffiHandleSuccess = { (returnValue: Bool) in
+            let uniffiHandleSuccess = { (returnValue: PermissionStatus) in
                 uniffiFutureCallback(
                     uniffiCallbackData,
-                    UniffiForeignFutureResultI8(
-                        returnValue: FfiConverterBool.lower(returnValue),
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: FfiConverterTypePermissionStatus_lower(returnValue),
                         callStatus: RustCallStatus()
                     )
                 )
@@ -764,8 +1026,131 @@ fileprivate struct UniffiCallbackInterfaceNotifications {
             let uniffiHandleError = { (statusCode, errorBuf) in
                 uniffiFutureCallback(
                     uniffiCallbackData,
-                    UniffiForeignFutureResultI8(
-                        returnValue: 0,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: RustBuffer.empty(),
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        permission: { (
+            uniffiHandle: UInt64,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> PermissionStatus in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.permission(
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: PermissionStatus) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: FfiConverterTypePermissionStatus_lower(returnValue),
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: RustBuffer.empty(),
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        setChannel: { (
+            uniffiHandle: UInt64,
+            channel: RustBuffer,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteVoid,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.setChannel(
+                     channel: try FfiConverterTypeChannel_lift(channel)
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: ()) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        deleteChannel: { (
+            uniffiHandle: UInt64,
+            id: RustBuffer,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteVoid,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.deleteChannel(
+                     id: try FfiConverterString.lift(id)
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: ()) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
                         callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
                     )
                 )
@@ -860,7 +1245,87 @@ fileprivate struct UniffiCallbackInterfaceNotifications {
                 droppedCallback: uniffiOutDroppedCallback
             )
         },
+        cancelAll: { (
+            uniffiHandle: UInt64,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteVoid,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.cancelAll(
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: ()) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
         pending: { (
+            uniffiHandle: UInt64,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> [Scheduled] in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.pending(
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: [Scheduled]) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: FfiConverterSequenceTypeScheduled.lower(returnValue),
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: RustBuffer.empty(),
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        delivered: { (
             uniffiHandle: UInt64,
             uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
             uniffiCallbackData: UInt64,
@@ -871,7 +1336,7 @@ fileprivate struct UniffiCallbackInterfaceNotifications {
                 guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
                     throw UniffiInternalError.unexpectedStaleHandle
                 }
-                return try await uniffiObj.pending(
+                return try await uniffiObj.delivered(
                 )
             }
 
@@ -880,6 +1345,170 @@ fileprivate struct UniffiCallbackInterfaceNotifications {
                     uniffiCallbackData,
                     UniffiForeignFutureResultRustBuffer(
                         returnValue: FfiConverterSequenceString.lower(returnValue),
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: RustBuffer.empty(),
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        dismiss: { (
+            uniffiHandle: UInt64,
+            id: RustBuffer,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteVoid,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.dismiss(
+                     id: try FfiConverterOptionString.lift(id)
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: ()) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        setBadge: { (
+            uniffiHandle: UInt64,
+            count: UInt32,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteVoid,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.setBadge(
+                     count: try FfiConverterUInt32.lift(count)
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: ()) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid(
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        openedNotification: { (
+            uniffiHandle: UInt64,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> NotificationEvent? in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.openedNotification(
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: NotificationEvent?) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: FfiConverterOptionTypeNotificationEvent.lower(returnValue),
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: RustBuffer.empty(),
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeNotificationError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        nextEvent: { (
+            uniffiHandle: UInt64,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteRustBuffer,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> NotificationEvent in
+                guard let uniffiObj = try? FfiConverterTypeNotifications.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.nextEvent(
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: NotificationEvent) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer(
+                        returnValue: FfiConverterTypeNotificationEvent_lower(returnValue),
                         callStatus: RustCallStatus()
                     )
                 )
@@ -979,6 +1608,112 @@ public func FfiConverterTypeNotifications_lower(_ value: Notifications) -> UInt6
 
 
 /**
+ * An Android notification channel (users can change it in the system settings; the system keeps
+ * its importance once created). Ignored on iOS.
+ */
+public struct Channel: Equatable, Hashable {
+    public var id: String
+    /**
+     * Shown in the system settings; setting the channel again renames it (a language change).
+     */
+    public var name: String
+    public var description: String
+    public var importance: Importance
+    public var sound: Bool
+    /**
+     * Off and on durations in milliseconds (`[0, 500, 200, 500]`); empty: the default.
+     */
+    public var vibration: [Int64]
+    /**
+     * The notification light's color (`#769D72`), if any.
+     */
+    public var lightColor: String?
+    /**
+     * The content is shown on the lock screen.
+     */
+    public var showOnLockScreen: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * Shown in the system settings; setting the channel again renames it (a language change).
+         */name: String, description: String, importance: Importance, sound: Bool, 
+        /**
+         * Off and on durations in milliseconds (`[0, 500, 200, 500]`); empty: the default.
+         */vibration: [Int64], 
+        /**
+         * The notification light's color (`#769D72`), if any.
+         */lightColor: String?, 
+        /**
+         * The content is shown on the lock screen.
+         */showOnLockScreen: Bool) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.importance = importance
+        self.sound = sound
+        self.vibration = vibration
+        self.lightColor = lightColor
+        self.showOnLockScreen = showOnLockScreen
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Channel: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChannel: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Channel {
+        return
+            try Channel(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                importance: FfiConverterTypeImportance.read(from: &buf), 
+                sound: FfiConverterBool.read(from: &buf), 
+                vibration: FfiConverterSequenceInt64.read(from: &buf), 
+                lightColor: FfiConverterOptionString.read(from: &buf), 
+                showOnLockScreen: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Channel, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterTypeImportance.write(value.importance, into: &buf)
+        FfiConverterBool.write(value.sound, into: &buf)
+        FfiConverterSequenceInt64.write(value.vibration, into: &buf)
+        FfiConverterOptionString.write(value.lightColor, into: &buf)
+        FfiConverterBool.write(value.showOnLockScreen, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannel_lift(_ buf: RustBuffer) throws -> Channel {
+    return try FfiConverterTypeChannel.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChannel_lower(_ value: Channel) -> RustBuffer {
+    return FfiConverterTypeChannel.lower(value)
+}
+
+
+/**
  * One notification.
  */
 public struct Notification: Equatable, Hashable {
@@ -987,33 +1722,67 @@ public struct Notification: Equatable, Hashable {
      */
     public var id: String
     public var title: String
-    public var body: String
     /**
-     * Seconds from now (`0`: at once).
+     * iOS: a line under the title; Android: the sub text.
      */
-    public var delaySeconds: Double
+    public var subtitle: String
+    public var body: String
+    public var trigger: Trigger
     /**
-     * A deep link of the app opened when the user taps the notification (`myapp://projects/7`).
+     * Keys app logic gets back when the notification is shown or tapped.
+     */
+    public var data: [String: String]
+    /**
+     * A deep link of the app opened when the user taps it (`myapp://projects/7`).
      */
     public var link: String?
+    /**
+     * The system's notification sound.
+     */
+    public var sound: Bool
+    /**
+     * iOS: the number on the app icon when it is shown (`None`: unchanged).
+     */
+    public var badge: UInt32?
+    /**
+     * Android: the channel (`set_channel`); `None`: the module's default channel.
+     */
+    public var channel: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(
         /**
          * Scheduling the same id again replaces it; `cancel` takes it.
-         */id: String, title: String, body: String, 
+         */id: String, title: String, 
         /**
-         * Seconds from now (`0`: at once).
-         */delaySeconds: Double, 
+         * iOS: a line under the title; Android: the sub text.
+         */subtitle: String, body: String, trigger: Trigger, 
         /**
-         * A deep link of the app opened when the user taps the notification (`myapp://projects/7`).
-         */link: String?) {
+         * Keys app logic gets back when the notification is shown or tapped.
+         */data: [String: String], 
+        /**
+         * A deep link of the app opened when the user taps it (`myapp://projects/7`).
+         */link: String?, 
+        /**
+         * The system's notification sound.
+         */sound: Bool, 
+        /**
+         * iOS: the number on the app icon when it is shown (`None`: unchanged).
+         */badge: UInt32?, 
+        /**
+         * Android: the channel (`set_channel`); `None`: the module's default channel.
+         */channel: String?) {
         self.id = id
         self.title = title
+        self.subtitle = subtitle
         self.body = body
-        self.delaySeconds = delaySeconds
+        self.trigger = trigger
+        self.data = data
         self.link = link
+        self.sound = sound
+        self.badge = badge
+        self.channel = channel
     }
 
     
@@ -1034,18 +1803,28 @@ public struct FfiConverterTypeNotification: FfiConverterRustBuffer {
             try Notification(
                 id: FfiConverterString.read(from: &buf), 
                 title: FfiConverterString.read(from: &buf), 
+                subtitle: FfiConverterString.read(from: &buf), 
                 body: FfiConverterString.read(from: &buf), 
-                delaySeconds: FfiConverterDouble.read(from: &buf), 
-                link: FfiConverterOptionString.read(from: &buf)
+                trigger: FfiConverterTypeTrigger.read(from: &buf), 
+                data: FfiConverterDictionaryStringString.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf), 
+                sound: FfiConverterBool.read(from: &buf), 
+                badge: FfiConverterOptionUInt32.read(from: &buf), 
+                channel: FfiConverterOptionString.read(from: &buf)
         )
     }
 
     public static func write(_ value: Notification, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.subtitle, into: &buf)
         FfiConverterString.write(value.body, into: &buf)
-        FfiConverterDouble.write(value.delaySeconds, into: &buf)
+        FfiConverterTypeTrigger.write(value.trigger, into: &buf)
+        FfiConverterDictionaryStringString.write(value.data, into: &buf)
         FfiConverterOptionString.write(value.link, into: &buf)
+        FfiConverterBool.write(value.sound, into: &buf)
+        FfiConverterOptionUInt32.write(value.badge, into: &buf)
+        FfiConverterOptionString.write(value.channel, into: &buf)
     }
 }
 
@@ -1065,11 +1844,250 @@ public func FfiConverterTypeNotification_lower(_ value: Notification) -> RustBuf
 }
 
 
+/**
+ * What to ask for (iOS; Android has one permission).
+ */
+public struct PermissionRequest: Equatable, Hashable {
+    public var alert: Bool
+    public var sound: Bool
+    public var badge: Bool
+    /**
+     * iOS: no prompt; notifications go quietly to the notification center.
+     */
+    public var provisional: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(alert: Bool, sound: Bool, badge: Bool, 
+        /**
+         * iOS: no prompt; notifications go quietly to the notification center.
+         */provisional: Bool) {
+        self.alert = alert
+        self.sound = sound
+        self.badge = badge
+        self.provisional = provisional
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PermissionRequest: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePermissionRequest: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PermissionRequest {
+        return
+            try PermissionRequest(
+                alert: FfiConverterBool.read(from: &buf), 
+                sound: FfiConverterBool.read(from: &buf), 
+                badge: FfiConverterBool.read(from: &buf), 
+                provisional: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PermissionRequest, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.alert, into: &buf)
+        FfiConverterBool.write(value.sound, into: &buf)
+        FfiConverterBool.write(value.badge, into: &buf)
+        FfiConverterBool.write(value.provisional, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePermissionRequest_lift(_ buf: RustBuffer) throws -> PermissionRequest {
+    return try FfiConverterTypePermissionRequest.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePermissionRequest_lower(_ value: PermissionRequest) -> RustBuffer {
+    return FfiConverterTypePermissionRequest.lower(value)
+}
+
+
+/**
+ * A notification scheduled and not shown yet (repeating ones stay).
+ */
+public struct Scheduled: Equatable, Hashable {
+    public var notification: Notification
+    /**
+     * The next time it is shown (ms since 1970), if the system says.
+     */
+    public var nextMs: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(notification: Notification, 
+        /**
+         * The next time it is shown (ms since 1970), if the system says.
+         */nextMs: Int64?) {
+        self.notification = notification
+        self.nextMs = nextMs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Scheduled: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeScheduled: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Scheduled {
+        return
+            try Scheduled(
+                notification: FfiConverterTypeNotification.read(from: &buf), 
+                nextMs: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Scheduled, into buf: inout [UInt8]) {
+        FfiConverterTypeNotification.write(value.notification, into: &buf)
+        FfiConverterOptionInt64.write(value.nextMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduled_lift(_ buf: RustBuffer) throws -> Scheduled {
+    return try FfiConverterTypeScheduled.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduled_lower(_ value: Scheduled) -> RustBuffer {
+    return FfiConverterTypeScheduled.lower(value)
+}
+
+
+
+public enum Importance: Equatable, Hashable {
+    
+    /**
+     * No sound, not in the status bar.
+     */
+    case min
+    /**
+     * No sound.
+     */
+    case low
+    /**
+     * Sound.
+     */
+    case `default`
+    /**
+     * Sound and a heads-up banner.
+     */
+    case high
+    case max
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension Importance: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeImportance: FfiConverterRustBuffer {
+    typealias SwiftType = Importance
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Importance {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .min
+        
+        case 2: return .low
+        
+        case 3: return .`default`
+        
+        case 4: return .high
+        
+        case 5: return .max
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: Importance, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .min:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .low:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .`default`:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .high:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .max:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeImportance_lift(_ buf: RustBuffer) throws -> Importance {
+    return try FfiConverterTypeImportance.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeImportance_lower(_ value: Importance) -> RustBuffer {
+    return FfiConverterTypeImportance.lower(value)
+}
+
+
+
 public 
 enum NotificationError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
+    /**
+     * The notification cannot be scheduled as given (a repeating interval under 60 s on iOS, a
+     * date in the past, an hour over 23).
+     */
+    case Invalid(detail: String
+    )
     case Platform(detail: String
     )
 
@@ -1101,7 +2119,10 @@ public struct FfiConverterTypeNotificationError: FfiConverterRustBuffer {
         
 
         
-        case 1: return .Platform(
+        case 1: return .Invalid(
+            detail: try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .Platform(
             detail: try FfiConverterString.read(from: &buf)
             )
 
@@ -1116,8 +2137,13 @@ public struct FfiConverterTypeNotificationError: FfiConverterRustBuffer {
 
         
         
-        case let .Platform(detail):
+        case let .Invalid(detail):
             writeInt(&buf, Int32(1))
+            FfiConverterString.write(detail, into: &buf)
+            
+        
+        case let .Platform(detail):
+            writeInt(&buf, Int32(2))
             FfiConverterString.write(detail, into: &buf)
             
         }
@@ -1137,6 +2163,372 @@ public func FfiConverterTypeNotificationError_lift(_ buf: RustBuffer) throws -> 
 #endif
 public func FfiConverterTypeNotificationError_lower(_ value: NotificationError) -> RustBuffer {
     return FfiConverterTypeNotificationError.lower(value)
+}
+
+
+
+public enum NotificationEvent: Equatable, Hashable {
+    
+    /**
+     * Shown while the app is open.
+     */
+    case shown(id: String, data: [String: String]
+    )
+    /**
+     * The user tapped it (its link, if any, is opened as well).
+     */
+    case opened(id: String, data: [String: String]
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NotificationEvent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNotificationEvent: FfiConverterRustBuffer {
+    typealias SwiftType = NotificationEvent
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NotificationEvent {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .shown(id: try FfiConverterString.read(from: &buf), data: try FfiConverterDictionaryStringString.read(from: &buf)
+        )
+        
+        case 2: return .opened(id: try FfiConverterString.read(from: &buf), data: try FfiConverterDictionaryStringString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NotificationEvent, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .shown(id,data):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterDictionaryStringString.write(data, into: &buf)
+            
+        
+        case let .opened(id,data):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterDictionaryStringString.write(data, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotificationEvent_lift(_ buf: RustBuffer) throws -> NotificationEvent {
+    return try FfiConverterTypeNotificationEvent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNotificationEvent_lower(_ value: NotificationEvent) -> RustBuffer {
+    return FfiConverterTypeNotificationEvent.lower(value)
+}
+
+
+
+
+public enum PermissionStatus: Equatable, Hashable {
+    
+    case granted
+    /**
+     * iOS: delivered quietly to the notification center until the user decides.
+     */
+    case provisional
+    case denied
+    /**
+     * Not asked yet.
+     */
+    case undetermined
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PermissionStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePermissionStatus: FfiConverterRustBuffer {
+    typealias SwiftType = PermissionStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PermissionStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .granted
+        
+        case 2: return .provisional
+        
+        case 3: return .denied
+        
+        case 4: return .undetermined
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PermissionStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .granted:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .provisional:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .denied:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .undetermined:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePermissionStatus_lift(_ buf: RustBuffer) throws -> PermissionStatus {
+    return try FfiConverterTypePermissionStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePermissionStatus_lower(_ value: PermissionStatus) -> RustBuffer {
+    return FfiConverterTypePermissionStatus.lower(value)
+}
+
+
+
+/**
+ * When a notification is shown. Times are the device's local time.
+ */
+
+public enum Trigger: Equatable, Hashable {
+    
+    /**
+     * At once.
+     */
+    case now
+    /**
+     * After `seconds`; with `repeats`, again every `seconds` (at least 60 on iOS).
+     */
+    case after(seconds: Double, repeats: Bool
+    )
+    /**
+     * At a moment (milliseconds since 1970).
+     */
+    case date(epochMs: Int64
+    )
+    /**
+     * Every day at `hour:minute`.
+     */
+    case daily(hour: UInt8, minute: UInt8
+    )
+    /**
+     * Every week on `weekday` (1 Monday … 7 Sunday) at `hour:minute`.
+     */
+    case weekly(weekday: UInt8, hour: UInt8, minute: UInt8
+    )
+    /**
+     * Every month on `day` (1 … 31; months without it are skipped) at `hour:minute`.
+     */
+    case monthly(day: UInt8, hour: UInt8, minute: UInt8
+    )
+    /**
+     * Every year on `month` (1 … 12) `day` at `hour:minute`.
+     */
+    case yearly(month: UInt8, day: UInt8, hour: UInt8, minute: UInt8
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension Trigger: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrigger: FfiConverterRustBuffer {
+    typealias SwiftType = Trigger
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Trigger {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .now
+        
+        case 2: return .after(seconds: try FfiConverterDouble.read(from: &buf), repeats: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .date(epochMs: try FfiConverterInt64.read(from: &buf)
+        )
+        
+        case 4: return .daily(hour: try FfiConverterUInt8.read(from: &buf), minute: try FfiConverterUInt8.read(from: &buf)
+        )
+        
+        case 5: return .weekly(weekday: try FfiConverterUInt8.read(from: &buf), hour: try FfiConverterUInt8.read(from: &buf), minute: try FfiConverterUInt8.read(from: &buf)
+        )
+        
+        case 6: return .monthly(day: try FfiConverterUInt8.read(from: &buf), hour: try FfiConverterUInt8.read(from: &buf), minute: try FfiConverterUInt8.read(from: &buf)
+        )
+        
+        case 7: return .yearly(month: try FfiConverterUInt8.read(from: &buf), day: try FfiConverterUInt8.read(from: &buf), hour: try FfiConverterUInt8.read(from: &buf), minute: try FfiConverterUInt8.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: Trigger, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .now:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .after(seconds,repeats):
+            writeInt(&buf, Int32(2))
+            FfiConverterDouble.write(seconds, into: &buf)
+            FfiConverterBool.write(repeats, into: &buf)
+            
+        
+        case let .date(epochMs):
+            writeInt(&buf, Int32(3))
+            FfiConverterInt64.write(epochMs, into: &buf)
+            
+        
+        case let .daily(hour,minute):
+            writeInt(&buf, Int32(4))
+            FfiConverterUInt8.write(hour, into: &buf)
+            FfiConverterUInt8.write(minute, into: &buf)
+            
+        
+        case let .weekly(weekday,hour,minute):
+            writeInt(&buf, Int32(5))
+            FfiConverterUInt8.write(weekday, into: &buf)
+            FfiConverterUInt8.write(hour, into: &buf)
+            FfiConverterUInt8.write(minute, into: &buf)
+            
+        
+        case let .monthly(day,hour,minute):
+            writeInt(&buf, Int32(6))
+            FfiConverterUInt8.write(day, into: &buf)
+            FfiConverterUInt8.write(hour, into: &buf)
+            FfiConverterUInt8.write(minute, into: &buf)
+            
+        
+        case let .yearly(month,day,hour,minute):
+            writeInt(&buf, Int32(7))
+            FfiConverterUInt8.write(month, into: &buf)
+            FfiConverterUInt8.write(day, into: &buf)
+            FfiConverterUInt8.write(hour, into: &buf)
+            FfiConverterUInt8.write(minute, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrigger_lift(_ buf: RustBuffer) throws -> Trigger {
+    return try FfiConverterTypeTrigger.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrigger_lower(_ value: Trigger) -> RustBuffer {
+    return FfiConverterTypeTrigger.lower(value)
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = UInt32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionInt64: FfiConverterRustBuffer {
+    typealias SwiftType = Int64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
 }
 
 #if swift(>=5.8)
@@ -1166,6 +2558,55 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeNotificationEvent: FfiConverterRustBuffer {
+    typealias SwiftType = NotificationEvent?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeNotificationEvent.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeNotificationEvent.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceInt64: FfiConverterRustBuffer {
+    typealias SwiftType = [Int64]
+
+    public static func write(_ value: [Int64], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterInt64.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Int64] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Int64]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterInt64.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -1185,6 +2626,57 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
             seq.append(try FfiConverterString.read(from: &buf))
         }
         return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeScheduled: FfiConverterRustBuffer {
+    typealias SwiftType = [Scheduled]
+
+    public static func write(_ value: [Scheduled], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeScheduled.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Scheduled] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Scheduled]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeScheduled.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
+    public static func write(_ value: [String: String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for (key, value) in value {
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterString.write(value, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String: String] {
+        let len: Int32 = try readInt(&buf)
+        var dict = [String: String]()
+        dict.reserveCapacity(Int(len))
+        for _ in 0..<len {
+            let key = try FfiConverterString.read(from: &buf)
+            let value = try FfiConverterString.read(from: &buf)
+            dict[key] = value
+        }
+        return dict
     }
 }
 private let UNIFFI_RUST_FUTURE_POLL_READY: Int8 = 0
@@ -1344,6 +2836,17 @@ public func uninstallNotifications()  {try! rustCall() {
     )
 }
 }
+/**
+ * Checks the fields both platforms need, before they get them (`Invalid` with the reason). The
+ * adapters call it before scheduling.
+ */
+public func validateNotification(n: Notification)throws   {try rustCallWithError(FfiConverterTypeNotificationError_lift) {
+        uniffiCallStatus in
+    uniffi_notifications_fn_func_validate_notification(
+        FfiConverterTypeNotification_lower(n),uniffiCallStatus
+    )
+}
+}
 
 private enum InitializationResult {
     case ok
@@ -1366,16 +2869,46 @@ private let initializationResult: InitializationResult = {
     if (uniffi_notifications_checksum_func_uninstall_notifications() != 23753) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_notifications_checksum_method_notifications_request_permission() != 24250) {
+    if (uniffi_notifications_checksum_func_validate_notification() != 24671) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_notifications_checksum_method_notifications_schedule() != 50031) {
+    if (uniffi_notifications_checksum_method_notifications_request_permission() != 30862) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_notifications_checksum_method_notifications_cancel() != 43240) {
+    if (uniffi_notifications_checksum_method_notifications_permission() != 46003) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_notifications_checksum_method_notifications_pending() != 19554) {
+    if (uniffi_notifications_checksum_method_notifications_set_channel() != 23315) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_delete_channel() != 38767) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_schedule() != 25417) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_cancel() != 26161) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_cancel_all() != 8194) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_pending() != 11710) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_delivered() != 9624) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_dismiss() != 12289) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_set_badge() != 21635) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_opened_notification() != 12358) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_notifications_checksum_method_notifications_next_event() != 20429) {
         return InitializationResult.apiChecksumMismatch
     }
 

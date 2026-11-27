@@ -23,4 +23,18 @@ final class NotificationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5), "the tap opened tasks://projects/work")
         XCTAssertTrue(app.staticTexts["1 task"].exists)
     }
+
+    func testWeeklyReminderIsScheduledWithItsDataAndNextTime() throws {
+        let app = XCUIApplication()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+        let weekly = app.buttons["Every Monday"]
+        if !weekly.waitForExistence(timeout: 3) { app.swipeUp() }
+        weekly.tap()
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        // App logic read it back from `pending()`: trigger, data, next showing within a week.
+        XCTAssertTrue(app.staticTexts["Every Monday at 09:00"].waitForExistence(timeout: 5))
+    }
 }

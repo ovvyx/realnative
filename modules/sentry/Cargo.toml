@@ -1,0 +1,12 @@
+[package]
+name = "sentry"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[lib]
+name = "sentry"
+
+[dependencies]
+realnative = { path = "../../crates/realnative" }
+uniffi = "=0.32.2"

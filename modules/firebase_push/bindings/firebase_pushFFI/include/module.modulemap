@@ -1,0 +1,4 @@
+module firebase_pushFFI {
+    header "firebase_pushFFI.h"
+    export *
+}

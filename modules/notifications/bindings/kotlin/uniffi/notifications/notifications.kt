@@ -658,42 +658,96 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
     fun callback(`callbackData`: Long,`result`: UniffiForeignFutureResultVoid.UniffiByValue,)
 }
 internal interface UniffiCallbackInterfaceNotificationsMethod0 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteI8,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+    fun callback(`uniffiHandle`: Long,`request`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
 }
 internal interface UniffiCallbackInterfaceNotificationsMethod1 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`notification`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
-}
-internal interface UniffiCallbackInterfaceNotificationsMethod2 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
-}
-internal interface UniffiCallbackInterfaceNotificationsMethod3 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "requestPermission", "schedule", "cancel", "pending")
+internal interface UniffiCallbackInterfaceNotificationsMethod2 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`channel`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod3 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod4 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`notification`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod5 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod6 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod7 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod8 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod9 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod10 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`count`: Int,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod11 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceNotificationsMethod12 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "requestPermission", "permission", "setChannel", "deleteChannel", "schedule", "cancel", "cancelAll", "pending", "delivered", "dismiss", "setBadge", "openedNotification", "nextEvent")
 internal open class UniffiVTableCallbackInterfaceNotifications(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
     @JvmField internal var `requestPermission`: UniffiCallbackInterfaceNotificationsMethod0? = null,
-    @JvmField internal var `schedule`: UniffiCallbackInterfaceNotificationsMethod1? = null,
-    @JvmField internal var `cancel`: UniffiCallbackInterfaceNotificationsMethod2? = null,
-    @JvmField internal var `pending`: UniffiCallbackInterfaceNotificationsMethod3? = null,
+    @JvmField internal var `permission`: UniffiCallbackInterfaceNotificationsMethod1? = null,
+    @JvmField internal var `setChannel`: UniffiCallbackInterfaceNotificationsMethod2? = null,
+    @JvmField internal var `deleteChannel`: UniffiCallbackInterfaceNotificationsMethod3? = null,
+    @JvmField internal var `schedule`: UniffiCallbackInterfaceNotificationsMethod4? = null,
+    @JvmField internal var `cancel`: UniffiCallbackInterfaceNotificationsMethod5? = null,
+    @JvmField internal var `cancelAll`: UniffiCallbackInterfaceNotificationsMethod6? = null,
+    @JvmField internal var `pending`: UniffiCallbackInterfaceNotificationsMethod7? = null,
+    @JvmField internal var `delivered`: UniffiCallbackInterfaceNotificationsMethod8? = null,
+    @JvmField internal var `dismiss`: UniffiCallbackInterfaceNotificationsMethod9? = null,
+    @JvmField internal var `setBadge`: UniffiCallbackInterfaceNotificationsMethod10? = null,
+    @JvmField internal var `openedNotification`: UniffiCallbackInterfaceNotificationsMethod11? = null,
+    @JvmField internal var `nextEvent`: UniffiCallbackInterfaceNotificationsMethod12? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
         `uniffiClone`: UniffiCallbackInterfaceClone? = null,
         `requestPermission`: UniffiCallbackInterfaceNotificationsMethod0? = null,
-        `schedule`: UniffiCallbackInterfaceNotificationsMethod1? = null,
-        `cancel`: UniffiCallbackInterfaceNotificationsMethod2? = null,
-        `pending`: UniffiCallbackInterfaceNotificationsMethod3? = null,
-    ): UniffiVTableCallbackInterfaceNotifications(`uniffiFree`,`uniffiClone`,`requestPermission`,`schedule`,`cancel`,`pending`,), Structure.ByValue
+        `permission`: UniffiCallbackInterfaceNotificationsMethod1? = null,
+        `setChannel`: UniffiCallbackInterfaceNotificationsMethod2? = null,
+        `deleteChannel`: UniffiCallbackInterfaceNotificationsMethod3? = null,
+        `schedule`: UniffiCallbackInterfaceNotificationsMethod4? = null,
+        `cancel`: UniffiCallbackInterfaceNotificationsMethod5? = null,
+        `cancelAll`: UniffiCallbackInterfaceNotificationsMethod6? = null,
+        `pending`: UniffiCallbackInterfaceNotificationsMethod7? = null,
+        `delivered`: UniffiCallbackInterfaceNotificationsMethod8? = null,
+        `dismiss`: UniffiCallbackInterfaceNotificationsMethod9? = null,
+        `setBadge`: UniffiCallbackInterfaceNotificationsMethod10? = null,
+        `openedNotification`: UniffiCallbackInterfaceNotificationsMethod11? = null,
+        `nextEvent`: UniffiCallbackInterfaceNotificationsMethod12? = null,
+    ): UniffiVTableCallbackInterfaceNotifications(`uniffiFree`,`uniffiClone`,`requestPermission`,`permission`,`setChannel`,`deleteChannel`,`schedule`,`cancel`,`cancelAll`,`pending`,`delivered`,`dismiss`,`setBadge`,`openedNotification`,`nextEvent`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceNotifications) {
         `uniffiFree` = other.`uniffiFree`
         `uniffiClone` = other.`uniffiClone`
         `requestPermission` = other.`requestPermission`
+        `permission` = other.`permission`
+        `setChannel` = other.`setChannel`
+        `deleteChannel` = other.`deleteChannel`
         `schedule` = other.`schedule`
         `cancel` = other.`cancel`
+        `cancelAll` = other.`cancelAll`
         `pending` = other.`pending`
+        `delivered` = other.`delivered`
+        `dismiss` = other.`dismiss`
+        `setBadge` = other.`setBadge`
+        `openedNotification` = other.`openedNotification`
+        `nextEvent` = other.`nextEvent`
     }
 
 }
@@ -726,13 +780,33 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_notifications_checksum_func_uninstall_notifications(
     ): Int
+    external fun uniffi_notifications_checksum_func_validate_notification(
+    ): Int
     external fun uniffi_notifications_checksum_method_notifications_request_permission(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_permission(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_set_channel(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_delete_channel(
     ): Int
     external fun uniffi_notifications_checksum_method_notifications_schedule(
     ): Int
     external fun uniffi_notifications_checksum_method_notifications_cancel(
     ): Int
+    external fun uniffi_notifications_checksum_method_notifications_cancel_all(
+    ): Int
     external fun uniffi_notifications_checksum_method_notifications_pending(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_delivered(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_dismiss(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_set_badge(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_opened_notification(
+    ): Int
+    external fun uniffi_notifications_checksum_method_notifications_next_event(
     ): Int
     external fun ffi_notifications_uniffi_contract_version(
     ): Int
@@ -761,17 +835,37 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_notifications_fn_init_callback_vtable_notifications(`vtable`: UniffiVTableCallbackInterfaceNotifications,
     ): Unit
-    external fun uniffi_notifications_fn_method_notifications_request_permission(`ptr`: Long,
+    external fun uniffi_notifications_fn_method_notifications_request_permission(`ptr`: Long,`request`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_permission(`ptr`: Long,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_set_channel(`ptr`: Long,`channel`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_delete_channel(`ptr`: Long,`id`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_notifications_fn_method_notifications_schedule(`ptr`: Long,`notification`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_notifications_fn_method_notifications_cancel(`ptr`: Long,`id`: RustBuffer.ByValue,
     ): Long
+    external fun uniffi_notifications_fn_method_notifications_cancel_all(`ptr`: Long,
+    ): Long
     external fun uniffi_notifications_fn_method_notifications_pending(`ptr`: Long,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_delivered(`ptr`: Long,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_dismiss(`ptr`: Long,`id`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_set_badge(`ptr`: Long,`count`: Int,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_opened_notification(`ptr`: Long,
+    ): Long
+    external fun uniffi_notifications_fn_method_notifications_next_event(`ptr`: Long,
     ): Long
     external fun uniffi_notifications_fn_func_install_notifications(`implementation`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_notifications_fn_func_uninstall_notifications(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_notifications_fn_func_validate_notification(`n`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun ffi_notifications_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -898,16 +992,46 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_notifications_checksum_func_uninstall_notifications() and 0xFFFF) != 23753) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_notifications_checksum_method_notifications_request_permission() and 0xFFFF) != 24250) {
+    if ((lib.uniffi_notifications_checksum_func_validate_notification() and 0xFFFF) != 24671) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_notifications_checksum_method_notifications_schedule() and 0xFFFF) != 50031) {
+    if ((lib.uniffi_notifications_checksum_method_notifications_request_permission() and 0xFFFF) != 30862) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_notifications_checksum_method_notifications_cancel() and 0xFFFF) != 43240) {
+    if ((lib.uniffi_notifications_checksum_method_notifications_permission() and 0xFFFF) != 46003) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_notifications_checksum_method_notifications_pending() and 0xFFFF) != 19554) {
+    if ((lib.uniffi_notifications_checksum_method_notifications_set_channel() and 0xFFFF) != 23315) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_delete_channel() and 0xFFFF) != 38767) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_schedule() and 0xFFFF) != 25417) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_cancel() and 0xFFFF) != 26161) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_cancel_all() and 0xFFFF) != 8194) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_pending() and 0xFFFF) != 11710) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_delivered() and 0xFFFF) != 9624) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_dismiss() and 0xFFFF) != 12289) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_set_badge() and 0xFFFF) != 21635) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_opened_notification() and 0xFFFF) != 12358) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_notifications_checksum_method_notifications_next_event() and 0xFFFF) != 20429) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1230,6 +1354,79 @@ private class JavaLangRefCleanable(
 /**
  * @suppress
  */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    fun lift(value: Int): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterUInt: FfiConverter<UInt, Int> {
+    override fun lift(value: Int): UInt {
+        return value.toUInt()
+    }
+
+    override fun read(buf: ByteBuffer): UInt {
+        return lift(buf.getInt())
+    }
+
+    override fun lower(value: UInt): Int {
+        return value.toInt()
+    }
+
+    override fun allocationSize(value: UInt) = 4UL
+
+    override fun write(value: UInt, buf: ByteBuffer) {
+        buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterLong: FfiConverter<Long, Long> {
+    override fun lift(value: Long): Long {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Long {
+        return buf.getLong()
+    }
+
+    override fun lower(value: Long): Long {
+        return value
+    }
+
+    override fun allocationSize(value: Long) = 8UL
+
+    override fun write(value: Long, buf: ByteBuffer) {
+        buf.putLong(value)
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterDouble: FfiConverter<Double, Double> {
     override fun lift(value: Double): Double {
         return value
@@ -1427,32 +1624,76 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
 
 
 /**
- * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert).
+ * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert). The tap that
+ * started the app is kept from launch (`opened_notification`).
  */
 public interface Notifications {
     
     /**
-     * Asks the user once (the system prompt); `true` when the app may show notifications.
+     * Asks the user (the system prompt the first time); the answer.
      */
-    suspend fun `requestPermission`(): kotlin.Boolean
+    suspend fun `requestPermission`(`request`: PermissionRequest): PermissionStatus
+    
+    /**
+     * The current permission, without asking.
+     */
+    suspend fun `permission`(): PermissionStatus
+    
+    /**
+     * Android: creates or updates a channel. iOS: nothing.
+     */
+    suspend fun `setChannel`(`channel`: Channel)
+    
+    suspend fun `deleteChannel`(`id`: kotlin.String)
     
     suspend fun `schedule`(`notification`: Notification)
     
     /**
-     * Removes a scheduled or shown notification.
+     * Removes a scheduled notification and the shown one with that id.
      */
     suspend fun `cancel`(`id`: kotlin.String)
     
     /**
-     * Ids of the notifications scheduled and not shown yet.
+     * Removes every scheduled notification of the app.
      */
-    suspend fun `pending`(): List<kotlin.String>
+    suspend fun `cancelAll`()
+    
+    /**
+     * The notifications scheduled and not shown yet, by id.
+     */
+    suspend fun `pending`(): List<Scheduled>
+    
+    /**
+     * Ids of the notifications shown in the notification center.
+     */
+    suspend fun `delivered`(): List<kotlin.String>
+    
+    /**
+     * Removes shown notifications: one, or all with `None`.
+     */
+    suspend fun `dismiss`(`id`: kotlin.String?)
+    
+    /**
+     * The number on the app icon (0 clears it). Android: launchers show their own dot.
+     */
+    suspend fun `setBadge`(`count`: kotlin.UInt)
+    
+    /**
+     * The notification whose tap started the app, once.
+     */
+    suspend fun `openedNotification`(): NotificationEvent?
+    
+    /**
+     * Waits for the next event. Call it in a loop while the UI exists.
+     */
+    suspend fun `nextEvent`(): NotificationEvent
     
     companion object
 }
 
 /**
- * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert).
+ * UI-scoped: asking for permission needs the visible UI (Android activity, iOS alert). The tap that
+ * started the app is kept from launch (`opened_notification`).
  */
 open class NotificationsImpl: Disposable, AutoCloseable, Notifications
 {
@@ -1557,23 +1798,97 @@ open class NotificationsImpl: Disposable, AutoCloseable, Notifications
 
     
     /**
-     * Asks the user once (the system prompt); `true` when the app may show notifications.
+     * Asks the user (the system prompt the first time); the answer.
      */
     @Throws(NotificationException::class)
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
-    override suspend fun `requestPermission`() : kotlin.Boolean {
+    override suspend fun `requestPermission`(`request`: PermissionRequest) : PermissionStatus {
         return uniffiRustCallAsync(
         callWithHandle { uniffiHandle ->
             UniffiLib.uniffi_notifications_fn_method_notifications_request_permission(
                 uniffiHandle,
                 
+        FfiConverterTypePermissionRequest.lower(`request`),
             )
         },
-        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_i8(future, callback, continuation) },
-        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_i8(future, continuation) },
-        { future -> UniffiLib.ffi_notifications_rust_future_free_i8(future) },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_rust_buffer(future) },
         // lift function
-        { FfiConverterBoolean.lift(it) },
+        { FfiConverterTypePermissionStatus.lift(it) },
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * The current permission, without asking.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `permission`() : PermissionStatus {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_permission(
+                uniffiHandle,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePermissionStatus.lift(it) },
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * Android: creates or updates a channel. iOS: nothing.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `setChannel`(`channel`: Channel) {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_set_channel(
+                uniffiHandle,
+                
+        FfiConverterTypeChannel.lower(`channel`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_void(future) },
+        // lift function
+        { },
+        
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `deleteChannel`(`id`: kotlin.String) {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_delete_channel(
+                uniffiHandle,
+                
+        FfiConverterString.lower(`id`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_void(future) },
+        // lift function
+        { },
+        
         // Error FFI converter
         NotificationException.ErrorHandler,
     )
@@ -1604,7 +1919,7 @@ open class NotificationsImpl: Disposable, AutoCloseable, Notifications
 
     
     /**
-     * Removes a scheduled or shown notification.
+     * Removes a scheduled notification and the shown one with that id.
      */
     @Throws(NotificationException::class)
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
@@ -1630,11 +1945,36 @@ open class NotificationsImpl: Disposable, AutoCloseable, Notifications
 
     
     /**
-     * Ids of the notifications scheduled and not shown yet.
+     * Removes every scheduled notification of the app.
      */
     @Throws(NotificationException::class)
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
-    override suspend fun `pending`() : List<kotlin.String> {
+    override suspend fun `cancelAll`() {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_cancel_all(
+                uniffiHandle,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_void(future) },
+        // lift function
+        { },
+        
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * The notifications scheduled and not shown yet, by id.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `pending`() : List<Scheduled> {
         return uniffiRustCallAsync(
         callWithHandle { uniffiHandle ->
             UniffiLib.uniffi_notifications_fn_method_notifications_pending(
@@ -1646,7 +1986,131 @@ open class NotificationsImpl: Disposable, AutoCloseable, Notifications
         { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_rust_buffer(future, continuation) },
         { future -> UniffiLib.ffi_notifications_rust_future_free_rust_buffer(future) },
         // lift function
+        { FfiConverterSequenceTypeScheduled.lift(it) },
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * Ids of the notifications shown in the notification center.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `delivered`() : List<kotlin.String> {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_delivered(
+                uniffiHandle,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_rust_buffer(future) },
+        // lift function
         { FfiConverterSequenceString.lift(it) },
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * Removes shown notifications: one, or all with `None`.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `dismiss`(`id`: kotlin.String?) {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_dismiss(
+                uniffiHandle,
+                
+        FfiConverterOptionalString.lower(`id`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_void(future) },
+        // lift function
+        { },
+        
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * The number on the app icon (0 clears it). Android: launchers show their own dot.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `setBadge`(`count`: kotlin.UInt) {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_set_badge(
+                uniffiHandle,
+                
+        FfiConverterUInt.lower(`count`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_void(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_void(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_void(future) },
+        // lift function
+        { },
+        
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * The notification whose tap started the app, once.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `openedNotification`() : NotificationEvent? {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_opened_notification(
+                uniffiHandle,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterOptionalTypeNotificationEvent.lift(it) },
+        // Error FFI converter
+        NotificationException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * Waits for the next event. Call it in a loop while the UI exists.
+     */
+    @Throws(NotificationException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `nextEvent`() : NotificationEvent {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_notifications_fn_method_notifications_next_event(
+                uniffiHandle,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_notifications_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_notifications_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_notifications_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeNotificationEvent.lift(it) },
         // Error FFI converter
         NotificationException.ErrorHandler,
     )
@@ -1671,15 +2135,16 @@ open class NotificationsImpl: Disposable, AutoCloseable, Notifications
 // Put the implementation in an object so we don't pollute the top-level namespace
 internal object uniffiCallbackInterfaceNotifications {
     internal object `requestPermission`: UniffiCallbackInterfaceNotificationsMethod0 {
-        override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteI8,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+        override fun callback(`uniffiHandle`: Long,`request`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
             val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
             val makeCall = suspend { ->
                 uniffiObj.`requestPermission`(
+                    FfiConverterTypePermissionRequest.lift(`request`),
                 )
             }
-            val uniffiHandleSuccess = { returnValue: kotlin.Boolean ->
-                val uniffiResult = UniffiForeignFutureResultI8.UniffiByValue(
-                    FfiConverterBoolean.lower(returnValue),
+            val uniffiHandleSuccess = { returnValue: PermissionStatus ->
+                val uniffiResult = UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                    FfiConverterTypePermissionStatus.lower(returnValue),
                     UniffiRustCallStatus.ByValue()
                 )
                 uniffiResult.write()
@@ -1688,8 +2153,8 @@ internal object uniffiCallbackInterfaceNotifications {
             val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
                 uniffiFutureCallback.callback(
                     uniffiCallbackData,
-                    UniffiForeignFutureResultI8.UniffiByValue(
-                        0.toByte(),
+                    UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                        RustBuffer.ByValue(),
                         callStatus,
                     ),
                 )
@@ -1703,7 +2168,104 @@ internal object uniffiCallbackInterfaceNotifications {
             )
         }
     }
-    internal object `schedule`: UniffiCallbackInterfaceNotificationsMethod1 {
+    internal object `permission`: UniffiCallbackInterfaceNotificationsMethod1 {
+        override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`permission`(
+                )
+            }
+            val uniffiHandleSuccess = { returnValue: PermissionStatus ->
+                val uniffiResult = UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                    FfiConverterTypePermissionStatus.lower(returnValue),
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                        RustBuffer.ByValue(),
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `setChannel`: UniffiCallbackInterfaceNotificationsMethod2 {
+        override fun callback(`uniffiHandle`: Long,`channel`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`setChannel`(
+                    FfiConverterTypeChannel.lift(`channel`),
+                )
+            }
+            val uniffiHandleSuccess = { _: Unit ->
+                val uniffiResult = UniffiForeignFutureResultVoid.UniffiByValue(
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid.UniffiByValue(
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `deleteChannel`: UniffiCallbackInterfaceNotificationsMethod3 {
+        override fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`deleteChannel`(
+                    FfiConverterString.lift(`id`),
+                )
+            }
+            val uniffiHandleSuccess = { _: Unit ->
+                val uniffiResult = UniffiForeignFutureResultVoid.UniffiByValue(
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid.UniffiByValue(
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `schedule`: UniffiCallbackInterfaceNotificationsMethod4 {
         override fun callback(`uniffiHandle`: Long,`notification`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
             val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
             val makeCall = suspend { ->
@@ -1735,7 +2297,7 @@ internal object uniffiCallbackInterfaceNotifications {
             )
         }
     }
-    internal object `cancel`: UniffiCallbackInterfaceNotificationsMethod2 {
+    internal object `cancel`: UniffiCallbackInterfaceNotificationsMethod5 {
         override fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
             val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
             val makeCall = suspend { ->
@@ -1767,16 +2329,210 @@ internal object uniffiCallbackInterfaceNotifications {
             )
         }
     }
-    internal object `pending`: UniffiCallbackInterfaceNotificationsMethod3 {
+    internal object `cancelAll`: UniffiCallbackInterfaceNotificationsMethod6 {
+        override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`cancelAll`(
+                )
+            }
+            val uniffiHandleSuccess = { _: Unit ->
+                val uniffiResult = UniffiForeignFutureResultVoid.UniffiByValue(
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid.UniffiByValue(
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `pending`: UniffiCallbackInterfaceNotificationsMethod7 {
         override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
             val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
             val makeCall = suspend { ->
                 uniffiObj.`pending`(
                 )
             }
+            val uniffiHandleSuccess = { returnValue: List<Scheduled> ->
+                val uniffiResult = UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                    FfiConverterSequenceTypeScheduled.lower(returnValue),
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                        RustBuffer.ByValue(),
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `delivered`: UniffiCallbackInterfaceNotificationsMethod8 {
+        override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`delivered`(
+                )
+            }
             val uniffiHandleSuccess = { returnValue: List<kotlin.String> ->
                 val uniffiResult = UniffiForeignFutureResultRustBuffer.UniffiByValue(
                     FfiConverterSequenceString.lower(returnValue),
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                        RustBuffer.ByValue(),
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `dismiss`: UniffiCallbackInterfaceNotificationsMethod9 {
+        override fun callback(`uniffiHandle`: Long,`id`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`dismiss`(
+                    FfiConverterOptionalString.lift(`id`),
+                )
+            }
+            val uniffiHandleSuccess = { _: Unit ->
+                val uniffiResult = UniffiForeignFutureResultVoid.UniffiByValue(
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid.UniffiByValue(
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `setBadge`: UniffiCallbackInterfaceNotificationsMethod10 {
+        override fun callback(`uniffiHandle`: Long,`count`: Int,`uniffiFutureCallback`: UniffiForeignFutureCompleteVoid,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`setBadge`(
+                    FfiConverterUInt.lift(`count`),
+                )
+            }
+            val uniffiHandleSuccess = { _: Unit ->
+                val uniffiResult = UniffiForeignFutureResultVoid.UniffiByValue(
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultVoid.UniffiByValue(
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `openedNotification`: UniffiCallbackInterfaceNotificationsMethod11 {
+        override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`openedNotification`(
+                )
+            }
+            val uniffiHandleSuccess = { returnValue: NotificationEvent? ->
+                val uniffiResult = UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                    FfiConverterOptionalTypeNotificationEvent.lower(returnValue),
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                        RustBuffer.ByValue(),
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: NotificationException -> FfiConverterTypeNotificationError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `nextEvent`: UniffiCallbackInterfaceNotificationsMethod12 {
+        override fun callback(`uniffiHandle`: Long,`uniffiFutureCallback`: UniffiForeignFutureCompleteRustBuffer,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeNotifications.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`nextEvent`(
+                )
+            }
+            val uniffiHandleSuccess = { returnValue: NotificationEvent ->
+                val uniffiResult = UniffiForeignFutureResultRustBuffer.UniffiByValue(
+                    FfiConverterTypeNotificationEvent.lower(returnValue),
                     UniffiRustCallStatus.ByValue()
                 )
                 uniffiResult.write()
@@ -1817,9 +2573,18 @@ internal object uniffiCallbackInterfaceNotifications {
         uniffiFree,
         uniffiClone,
         `requestPermission`,
+        `permission`,
+        `setChannel`,
+        `deleteChannel`,
         `schedule`,
         `cancel`,
+        `cancelAll`,
         `pending`,
+        `delivered`,
+        `dismiss`,
+        `setBadge`,
+        `openedNotification`,
+        `nextEvent`,
     )
 
     // Registers the foreign callback with the Rust side.
@@ -1870,6 +2635,90 @@ public object FfiConverterTypeNotifications: FfiConverter<Notifications, Long> {
 
 
 /**
+ * An Android notification channel (users can change it in the system settings; the system keeps
+ * its importance once created). Ignored on iOS.
+ */
+data class Channel (
+    var `id`: kotlin.String
+    , 
+    /**
+     * Shown in the system settings; setting the channel again renames it (a language change).
+     */
+    var `name`: kotlin.String
+    , 
+    var `description`: kotlin.String
+    , 
+    var `importance`: Importance
+    , 
+    var `sound`: kotlin.Boolean
+    , 
+    /**
+     * Off and on durations in milliseconds (`[0, 500, 200, 500]`); empty: the default.
+     */
+    var `vibration`: List<kotlin.Long>
+    , 
+    /**
+     * The notification light's color (`#769D72`), if any.
+     */
+    var `lightColor`: kotlin.String?
+    , 
+    /**
+     * The content is shown on the lock screen.
+     */
+    var `showOnLockScreen`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeChannel: FfiConverterRustBuffer<Channel> {
+    override fun read(buf: ByteBuffer): Channel {
+        return Channel(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeImportance.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceLong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Channel) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterTypeImportance.allocationSize(value.`importance`) +
+            FfiConverterBoolean.allocationSize(value.`sound`) +
+            FfiConverterSequenceLong.allocationSize(value.`vibration`) +
+            FfiConverterOptionalString.allocationSize(value.`lightColor`) +
+            FfiConverterBoolean.allocationSize(value.`showOnLockScreen`)
+    )
+
+    override fun write(value: Channel, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterTypeImportance.write(value.`importance`, buf)
+            FfiConverterBoolean.write(value.`sound`, buf)
+            FfiConverterSequenceLong.write(value.`vibration`, buf)
+            FfiConverterOptionalString.write(value.`lightColor`, buf)
+            FfiConverterBoolean.write(value.`showOnLockScreen`, buf)
+    }
+}
+
+
+
+/**
  * One notification.
  */
 data class Notification (
@@ -1880,17 +2729,39 @@ data class Notification (
     , 
     var `title`: kotlin.String
     , 
+    /**
+     * iOS: a line under the title; Android: the sub text.
+     */
+    var `subtitle`: kotlin.String
+    , 
     var `body`: kotlin.String
     , 
-    /**
-     * Seconds from now (`0`: at once).
-     */
-    var `delaySeconds`: kotlin.Double
+    var `trigger`: Trigger
     , 
     /**
-     * A deep link of the app opened when the user taps the notification (`myapp://projects/7`).
+     * Keys app logic gets back when the notification is shown or tapped.
+     */
+    var `data`: Map<kotlin.String, kotlin.String>
+    , 
+    /**
+     * A deep link of the app opened when the user taps it (`myapp://projects/7`).
      */
     var `link`: kotlin.String?
+    , 
+    /**
+     * The system's notification sound.
+     */
+    var `sound`: kotlin.Boolean
+    , 
+    /**
+     * iOS: the number on the app icon when it is shown (`None`: unchanged).
+     */
+    var `badge`: kotlin.UInt?
+    , 
+    /**
+     * Android: the channel (`set_channel`); `None`: the module's default channel.
+     */
+    var `channel`: kotlin.String?
     
 ){
     
@@ -1910,7 +2781,12 @@ public object FfiConverterTypeNotification: FfiConverterRustBuffer<Notification>
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
-            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeTrigger.read(buf),
+            FfiConverterMapStringString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalUInt.read(buf),
             FfiConverterOptionalString.read(buf),
         )
     }
@@ -1918,17 +2794,172 @@ public object FfiConverterTypeNotification: FfiConverterRustBuffer<Notification>
     override fun allocationSize(value: Notification) = (
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`subtitle`) +
             FfiConverterString.allocationSize(value.`body`) +
-            FfiConverterDouble.allocationSize(value.`delaySeconds`) +
-            FfiConverterOptionalString.allocationSize(value.`link`)
+            FfiConverterTypeTrigger.allocationSize(value.`trigger`) +
+            FfiConverterMapStringString.allocationSize(value.`data`) +
+            FfiConverterOptionalString.allocationSize(value.`link`) +
+            FfiConverterBoolean.allocationSize(value.`sound`) +
+            FfiConverterOptionalUInt.allocationSize(value.`badge`) +
+            FfiConverterOptionalString.allocationSize(value.`channel`)
     )
 
     override fun write(value: Notification, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`subtitle`, buf)
             FfiConverterString.write(value.`body`, buf)
-            FfiConverterDouble.write(value.`delaySeconds`, buf)
+            FfiConverterTypeTrigger.write(value.`trigger`, buf)
+            FfiConverterMapStringString.write(value.`data`, buf)
             FfiConverterOptionalString.write(value.`link`, buf)
+            FfiConverterBoolean.write(value.`sound`, buf)
+            FfiConverterOptionalUInt.write(value.`badge`, buf)
+            FfiConverterOptionalString.write(value.`channel`, buf)
+    }
+}
+
+
+
+/**
+ * What to ask for (iOS; Android has one permission).
+ */
+data class PermissionRequest (
+    var `alert`: kotlin.Boolean
+    , 
+    var `sound`: kotlin.Boolean
+    , 
+    var `badge`: kotlin.Boolean
+    , 
+    /**
+     * iOS: no prompt; notifications go quietly to the notification center.
+     */
+    var `provisional`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePermissionRequest: FfiConverterRustBuffer<PermissionRequest> {
+    override fun read(buf: ByteBuffer): PermissionRequest {
+        return PermissionRequest(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PermissionRequest) = (
+            FfiConverterBoolean.allocationSize(value.`alert`) +
+            FfiConverterBoolean.allocationSize(value.`sound`) +
+            FfiConverterBoolean.allocationSize(value.`badge`) +
+            FfiConverterBoolean.allocationSize(value.`provisional`)
+    )
+
+    override fun write(value: PermissionRequest, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`alert`, buf)
+            FfiConverterBoolean.write(value.`sound`, buf)
+            FfiConverterBoolean.write(value.`badge`, buf)
+            FfiConverterBoolean.write(value.`provisional`, buf)
+    }
+}
+
+
+
+/**
+ * A notification scheduled and not shown yet (repeating ones stay).
+ */
+data class Scheduled (
+    var `notification`: Notification
+    , 
+    /**
+     * The next time it is shown (ms since 1970), if the system says.
+     */
+    var `nextMs`: kotlin.Long?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeScheduled: FfiConverterRustBuffer<Scheduled> {
+    override fun read(buf: ByteBuffer): Scheduled {
+        return Scheduled(
+            FfiConverterTypeNotification.read(buf),
+            FfiConverterOptionalLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Scheduled) = (
+            FfiConverterTypeNotification.allocationSize(value.`notification`) +
+            FfiConverterOptionalLong.allocationSize(value.`nextMs`)
+    )
+
+    override fun write(value: Scheduled, buf: ByteBuffer) {
+            FfiConverterTypeNotification.write(value.`notification`, buf)
+            FfiConverterOptionalLong.write(value.`nextMs`, buf)
+    }
+}
+
+
+
+
+enum class Importance {
+    
+    /**
+     * No sound, not in the status bar.
+     */
+    MIN,
+    /**
+     * No sound.
+     */
+    LOW,
+    /**
+     * Sound.
+     */
+    DEFAULT,
+    /**
+     * Sound and a heads-up banner.
+     */
+    HIGH,
+    MAX;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeImportance: FfiConverterRustBuffer<Importance> {
+    override fun read(buf: ByteBuffer) = try {
+        Importance.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Importance) = 4UL
+
+    override fun write(value: Importance, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -1936,7 +2967,21 @@ public object FfiConverterTypeNotification: FfiConverterRustBuffer<Notification>
 
 
 
+
+
 sealed class NotificationException: kotlin.Exception() {
+    
+    /**
+     * The notification cannot be scheduled as given (a repeating interval under 60 s on iOS, a
+     * date in the past, an hour over 23).
+     */
+    class Invalid(
+        
+        val `detail`: kotlin.String
+        ) : NotificationException() {
+        override val message
+            get() = "detail=${ `detail` }"
+    }
     
     class Platform(
         
@@ -1965,7 +3010,10 @@ public object FfiConverterTypeNotificationError : FfiConverterRustBuffer<Notific
         
 
         return when(buf.getInt()) {
-            1 -> NotificationException.Platform(
+            1 -> NotificationException.Invalid(
+                FfiConverterString.read(buf),
+                )
+            2 -> NotificationException.Platform(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
@@ -1974,6 +3022,11 @@ public object FfiConverterTypeNotificationError : FfiConverterRustBuffer<Notific
 
     override fun allocationSize(value: NotificationException): ULong {
         return when(value) {
+            is NotificationException.Invalid -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
             is NotificationException.Platform -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
@@ -1984,14 +3037,475 @@ public object FfiConverterTypeNotificationError : FfiConverterRustBuffer<Notific
 
     override fun write(value: NotificationException, buf: ByteBuffer) {
         when(value) {
-            is NotificationException.Platform -> {
+            is NotificationException.Invalid -> {
                 buf.putInt(1)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is NotificationException.Platform -> {
+                buf.putInt(2)
                 FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 
+}
+
+
+
+sealed class NotificationEvent {
+    
+    /**
+     * Shown while the app is open.
+     */
+    data class Shown(
+        val `id`: kotlin.String, 
+        val `data`: Map<kotlin.String, kotlin.String>) : NotificationEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * The user tapped it (its link, if any, is opened as well).
+     */
+    data class Opened(
+        val `id`: kotlin.String, 
+        val `data`: Map<kotlin.String, kotlin.String>) : NotificationEvent()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeNotificationEvent : FfiConverterRustBuffer<NotificationEvent>{
+    override fun read(buf: ByteBuffer): NotificationEvent {
+        return when(buf.getInt()) {
+            1 -> NotificationEvent.Shown(
+                FfiConverterString.read(buf),
+                FfiConverterMapStringString.read(buf),
+                )
+            2 -> NotificationEvent.Opened(
+                FfiConverterString.read(buf),
+                FfiConverterMapStringString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: NotificationEvent): ULong = when(value) {
+        is NotificationEvent.Shown -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterMapStringString.allocationSize(value.`data`)
+            )
+        }
+        is NotificationEvent.Opened -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterMapStringString.allocationSize(value.`data`)
+            )
+        }
+    }
+
+    override fun write(value: NotificationEvent, buf: ByteBuffer) {
+        when(value) {
+            is NotificationEvent.Shown -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterMapStringString.write(value.`data`, buf)
+                Unit
+            }
+            is NotificationEvent.Opened -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterMapStringString.write(value.`data`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class PermissionStatus {
+    
+    GRANTED,
+    /**
+     * iOS: delivered quietly to the notification center until the user decides.
+     */
+    PROVISIONAL,
+    DENIED,
+    /**
+     * Not asked yet.
+     */
+    UNDETERMINED;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePermissionStatus: FfiConverterRustBuffer<PermissionStatus> {
+    override fun read(buf: ByteBuffer) = try {
+        PermissionStatus.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PermissionStatus) = 4UL
+
+    override fun write(value: PermissionStatus, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * When a notification is shown. Times are the device's local time.
+ */
+sealed class Trigger {
+    
+    /**
+     * At once.
+     */
+    object Now : Trigger()
+    
+    
+    /**
+     * After `seconds`; with `repeats`, again every `seconds` (at least 60 on iOS).
+     */
+    data class After(
+        val `seconds`: kotlin.Double, 
+        val `repeats`: kotlin.Boolean) : Trigger()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * At a moment (milliseconds since 1970).
+     */
+    data class Date(
+        val `epochMs`: kotlin.Long) : Trigger()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Every day at `hour:minute`.
+     */
+    data class Daily(
+        val `hour`: kotlin.UByte, 
+        val `minute`: kotlin.UByte) : Trigger()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Every week on `weekday` (1 Monday … 7 Sunday) at `hour:minute`.
+     */
+    data class Weekly(
+        val `weekday`: kotlin.UByte, 
+        val `hour`: kotlin.UByte, 
+        val `minute`: kotlin.UByte) : Trigger()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Every month on `day` (1 … 31; months without it are skipped) at `hour:minute`.
+     */
+    data class Monthly(
+        val `day`: kotlin.UByte, 
+        val `hour`: kotlin.UByte, 
+        val `minute`: kotlin.UByte) : Trigger()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Every year on `month` (1 … 12) `day` at `hour:minute`.
+     */
+    data class Yearly(
+        val `month`: kotlin.UByte, 
+        val `day`: kotlin.UByte, 
+        val `hour`: kotlin.UByte, 
+        val `minute`: kotlin.UByte) : Trigger()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrigger : FfiConverterRustBuffer<Trigger>{
+    override fun read(buf: ByteBuffer): Trigger {
+        return when(buf.getInt()) {
+            1 -> Trigger.Now
+            2 -> Trigger.After(
+                FfiConverterDouble.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            3 -> Trigger.Date(
+                FfiConverterLong.read(buf),
+                )
+            4 -> Trigger.Daily(
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                )
+            5 -> Trigger.Weekly(
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                )
+            6 -> Trigger.Monthly(
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                )
+            7 -> Trigger.Yearly(
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                FfiConverterUByte.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: Trigger): ULong = when(value) {
+        is Trigger.Now -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is Trigger.After -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterDouble.allocationSize(value.`seconds`)
+                + FfiConverterBoolean.allocationSize(value.`repeats`)
+            )
+        }
+        is Trigger.Date -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterLong.allocationSize(value.`epochMs`)
+            )
+        }
+        is Trigger.Daily -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUByte.allocationSize(value.`hour`)
+                + FfiConverterUByte.allocationSize(value.`minute`)
+            )
+        }
+        is Trigger.Weekly -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUByte.allocationSize(value.`weekday`)
+                + FfiConverterUByte.allocationSize(value.`hour`)
+                + FfiConverterUByte.allocationSize(value.`minute`)
+            )
+        }
+        is Trigger.Monthly -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUByte.allocationSize(value.`day`)
+                + FfiConverterUByte.allocationSize(value.`hour`)
+                + FfiConverterUByte.allocationSize(value.`minute`)
+            )
+        }
+        is Trigger.Yearly -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUByte.allocationSize(value.`month`)
+                + FfiConverterUByte.allocationSize(value.`day`)
+                + FfiConverterUByte.allocationSize(value.`hour`)
+                + FfiConverterUByte.allocationSize(value.`minute`)
+            )
+        }
+    }
+
+    override fun write(value: Trigger, buf: ByteBuffer) {
+        when(value) {
+            is Trigger.Now -> {
+                buf.putInt(1)
+                Unit
+            }
+            is Trigger.After -> {
+                buf.putInt(2)
+                FfiConverterDouble.write(value.`seconds`, buf)
+                FfiConverterBoolean.write(value.`repeats`, buf)
+                Unit
+            }
+            is Trigger.Date -> {
+                buf.putInt(3)
+                FfiConverterLong.write(value.`epochMs`, buf)
+                Unit
+            }
+            is Trigger.Daily -> {
+                buf.putInt(4)
+                FfiConverterUByte.write(value.`hour`, buf)
+                FfiConverterUByte.write(value.`minute`, buf)
+                Unit
+            }
+            is Trigger.Weekly -> {
+                buf.putInt(5)
+                FfiConverterUByte.write(value.`weekday`, buf)
+                FfiConverterUByte.write(value.`hour`, buf)
+                FfiConverterUByte.write(value.`minute`, buf)
+                Unit
+            }
+            is Trigger.Monthly -> {
+                buf.putInt(6)
+                FfiConverterUByte.write(value.`day`, buf)
+                FfiConverterUByte.write(value.`hour`, buf)
+                FfiConverterUByte.write(value.`minute`, buf)
+                Unit
+            }
+            is Trigger.Yearly -> {
+                buf.putInt(7)
+                FfiConverterUByte.write(value.`month`, buf)
+                FfiConverterUByte.write(value.`day`, buf)
+                FfiConverterUByte.write(value.`hour`, buf)
+                FfiConverterUByte.write(value.`minute`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalLong: FfiConverterRustBuffer<kotlin.Long?> {
+    override fun read(buf: ByteBuffer): kotlin.Long? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterLong.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Long?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterLong.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Long?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterLong.write(value, buf)
+        }
+    }
 }
 
 
@@ -2032,6 +3546,66 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeNotificationEvent: FfiConverterRustBuffer<NotificationEvent?> {
+    override fun read(buf: ByteBuffer): NotificationEvent? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeNotificationEvent.read(buf)
+    }
+
+    override fun allocationSize(value: NotificationEvent?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeNotificationEvent.allocationSize(value)
+        }
+    }
+
+    override fun write(value: NotificationEvent?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeNotificationEvent.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceLong: FfiConverterRustBuffer<List<kotlin.Long>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Long> {
+        val len = buf.getInt()
+        return List<kotlin.Long>(len) {
+            FfiConverterLong.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Long>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterLong.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Long>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterLong.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -2050,6 +3624,73 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeScheduled: FfiConverterRustBuffer<List<Scheduled>> {
+    override fun read(buf: ByteBuffer): List<Scheduled> {
+        val len = buf.getInt()
+        return List<Scheduled>(len) {
+            FfiConverterTypeScheduled.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Scheduled>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeScheduled.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Scheduled>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeScheduled.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.String, kotlin.String>> {
+    override fun read(buf: ByteBuffer): Map<kotlin.String, kotlin.String> {
+        val len = buf.getInt()
+        return buildMap<kotlin.String, kotlin.String>(len) {
+            repeat(len) {
+                val k = FfiConverterString.read(buf)
+                val v = FfiConverterString.read(buf)
+                this[k] = v
+            }
+        }
+    }
+
+    override fun allocationSize(value: Map<kotlin.String, kotlin.String>): ULong {
+        val spaceForMapSize = 4UL
+        val spaceForChildren = value.map { (k, v) ->
+            FfiConverterString.allocationSize(k) +
+            FfiConverterString.allocationSize(v)
+        }.sum()
+        return spaceForMapSize + spaceForChildren
+    }
+
+    override fun write(value: Map<kotlin.String, kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        // The parens on `(k, v)` here ensure we're calling the right method,
+        // which is important for compatibility with older android devices.
+        // Ref https://blog.danlew.net/2017/03/16/kotlin-puzzler-whose-line-is-it-anyways/
+        value.forEach { (k, v) ->
+            FfiConverterString.write(k, buf)
+            FfiConverterString.write(v, buf)
         }
     }
 }
@@ -2082,6 +3723,21 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
     UniffiLib.uniffi_notifications_fn_func_uninstall_notifications(
     
         _status)
+}
+    
+    
+
+        /**
+         * Checks the fields both platforms need, before they get them (`Invalid` with the reason). The
+         * adapters call it before scheduling.
+         */
+    @Throws(NotificationException::class) fun `validateNotification`(`n`: Notification)
+        = 
+    uniffiRustCallWithError(NotificationException) { _status ->
+    UniffiLib.uniffi_notifications_fn_func_validate_notification(
+    
+        
+        FfiConverterTypeNotification.lower(`n`),_status)
 }
     
     

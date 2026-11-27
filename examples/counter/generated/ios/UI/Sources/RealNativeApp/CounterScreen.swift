@@ -26,11 +26,13 @@ public struct CounterScreen: View {
                         .rnBox(fillWidth: true)
                         .rnGrow(1)
                     RNPressable(hitSlop: 8, hitShape: .circle, action: { details.toggle() }) {
-                        FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .center, align: .center, wrap: false), definiteWidth: true, definiteHeight: true) {
-                            RNText("i", style: .headline, color: Color(rgb: 0xFFFFFF))
+                        RNDeferred {
+                            FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .center, align: .center, wrap: false), definiteWidth: true, definiteHeight: true) {
+                                RNText("i", style: .headline, color: Color(rgb: 0xFFFFFF))
+                            }
+                                .rnBox(width: 32, height: 32, background: 0x2563EB, cornerRadius: 16)
+                                .rnFixedWidth()
                         }
-                            .rnBox(width: 32, height: 32, background: 0x2563EB, cornerRadius: 16)
-                            .rnFixedWidth()
                     }
                         .rnAccessibility(label: RNStrings.shared.t("counter.details"))
                 }

@@ -64,6 +64,8 @@ public struct SettingsScreen: View {
                             .rnGrow(1)
                     }
                         .rnBox(fillWidth: true)
+                    RNButton(RNStrings.shared.t("settings.remind_weekly"), enabled: !busy, fill: true) { send(.remindWeekly) }
+                        .rnBox(fillWidth: true)
                     if (colorScheme == .dark) {
                         RNText(RNStrings.shared.t("settings.appearance_dark"), style: .body)
                             .rnBox(fillWidth: true)

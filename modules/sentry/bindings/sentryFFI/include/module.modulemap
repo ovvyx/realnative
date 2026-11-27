@@ -1,0 +1,4 @@
+module sentryFFI {
+    header "sentryFFI.h"
+    export *
+}

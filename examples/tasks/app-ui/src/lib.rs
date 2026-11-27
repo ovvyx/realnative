@@ -179,6 +179,7 @@ pub fn settings(vm: &SettingsVm, ui: &Ui<SettingsEvent>) -> View {
                 ]
                 .gap(8.0)
                 .align(Align::Center),
+                button(tr!("settings.remind_weekly")).enabled(!ui.busy()).on_press(ui.send(SettingsEvent::RemindWeekly)),
                 // For what color tokens cannot express.
                 if ui.dark_mode() { text(tr!("settings.appearance_dark")) } else { text(tr!("settings.appearance_light")) },
                 // The app's own color scheme, kept across launches.
