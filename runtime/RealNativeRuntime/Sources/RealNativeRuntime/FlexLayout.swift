@@ -12,8 +12,14 @@ public struct FlexLayout: Layout {
     /// aligned within it rather than within their own extent.
     public var definiteWidth: Bool
     public var definiteHeight: Bool
-    public init(_ style: FlexStyle, definiteWidth: Bool = false, definiteHeight: Bool = false) {
+    /// `min_width` / `min_height` of the box, less its padding: the container is at least this big, so
+    /// its children are justified and aligned within it (Compose: `widthIn` / `heightIn` constraints).
+    public var minWidth: CGFloat?
+    public var minHeight: CGFloat?
+    public init(_ style: FlexStyle, definiteWidth: Bool = false, definiteHeight: Bool = false,
+                minWidth: CGFloat? = nil, minHeight: CGFloat? = nil) {
         self.style = style; self.definiteWidth = definiteWidth; self.definiteHeight = definiteHeight
+        self.minWidth = minWidth; self.minHeight = minHeight
     }
 
     private func proposal(_ v: CGFloat?, definite: Bool = false) -> Proposal {
@@ -49,7 +55,7 @@ public struct FlexLayout: Layout {
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let r = run(proposal, subviews)
-        return CGSize(width: r.w, height: r.h)
+        return CGSize(width: max(CGFloat(r.w), minWidth ?? 0), height: max(CGFloat(r.h), minHeight ?? 0))
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

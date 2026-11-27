@@ -941,6 +941,13 @@ impl Gen<'_> {
                 if let Some(e) = definite(&fill.h, mods.height.is_some()) {
                     extra.push_str(&format!(", definiteHeight: {e}"));
                 }
+                // The box's minimum, inside its padding (the padding is outside this layout).
+                if let Some(m) = mods.min_width.filter(|_| mods.width.is_none()) {
+                    extra.push_str(&format!(", minWidth: {}", num((m - 2.0 * mods.padding_h).max(0.0))));
+                }
+                if let Some(m) = mods.min_height.filter(|_| mods.height.is_none()) {
+                    extra.push_str(&format!(", minHeight: {}", num((m - 2.0 * mods.padding_v).max(0.0))));
+                }
                 let _ = writeln!(
                     o,
                     "{i}FlexLayout(FlexStyle(direction: .{dir}, gap: {}, justify: .{}, align: .{}, wrap: {wrap}){extra}) {{",
@@ -1385,8 +1392,8 @@ impl Gen<'_> {
                     let v = match arg {
                         Arg::View(n) => {
                             let mut body = String::new();
-                            // Slot content fills the space the native view gives it.
-                            self.node(&mut body, n, d + 3, &Fill { h: "true".into(), ..Fill::width() });
+                            // Slot content keeps its own size (as on Android); the native view places it.
+                            self.node(&mut body, n, d + 3, &Fill::none());
                             format!("{{ RNDeferred {{\n{body}{i}    }} }}")
                         }
                         other => self.arg(other),

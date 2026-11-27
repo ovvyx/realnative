@@ -1291,6 +1291,23 @@ fn a_screen_can_have_a_background_image() {
 }
 
 #[test]
+fn a_box_with_a_minimum_height_justifies_its_children_within_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let ui = app.join("app-ui/src/lib.rs");
+    let src = read(&ui).replace(
+        "        text(&vm.greeting).style(TextStyle::Title).heading(),\n",
+        "        text(&vm.greeting).style(TextStyle::Title).heading(),\n        vstack![text(\"Go\")].min_height(52.0).padding_v(8.0).justify(Justify::Center),\n",
+    );
+    std::fs::write(&ui, src).unwrap();
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    // iOS: the layout is at least 52 − 2 × 8 tall itself (Compose: the heightIn constraint).
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    assert!(swift.contains("justify: .center, align: .stretch, wrap: false), definiteWidth: true, minHeight: 36)"), "{swift}");
+}
+
+#[test]
 fn a_screen_can_put_a_control_in_its_navigation_bar() {
     let tmp = tempfile::tempdir().unwrap();
     let app = new_app(tmp.path());
