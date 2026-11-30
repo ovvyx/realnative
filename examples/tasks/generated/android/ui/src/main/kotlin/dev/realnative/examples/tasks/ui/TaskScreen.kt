@@ -30,6 +30,18 @@ fun TaskScreen(vm: TaskVm, sendThen: (TaskEvent, ((TaskVm) -> Unit)?) -> Unit) {
                 }
             }
             RNButton(rnT("task.toggle_note"), modifier = Modifier) { send(TaskEvent.TOGGLE_NOTE) }
+            RNPressable(onClick = { send(TaskEvent.TOGGLE_NOTE) }, modifier = Modifier.rnAccessibility(label = rnT("task.note_card"))) {
+                FlexBox(FlexDirection.COLUMN, Modifier, gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+                    RNScroll(Modifier.rnBox(height = 88f)) {
+                        FlexBox(FlexDirection.COLUMN, Modifier, gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+                            RNText(vm.position, RNTextStyle.BODY, RNColor.text, Modifier)
+                        }
+                    }
+                    RNPressable(onClick = { send(TaskEvent.TOGGLE_NOTE) }, modifier = Modifier) {
+                        RNText(vm.position, RNTextStyle.BODY, RNColor.text, Modifier)
+                    }
+                }
+            }
             RNButton(rnT("task.next"), enabled = vm.hasNext, modifier = Modifier) { nav?.push(RNRoute.Task(vm.projectId, vm.nextIndex)) }
             RNButton(rnT("task.to_projects"), modifier = Modifier) { nav?.popToRoot() }
         }

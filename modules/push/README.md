@@ -24,7 +24,9 @@ loop {
 Host setup:
 
 - iOS: `@UIApplicationDelegateAdaptor(RNPushAppDelegate.self) private var push` in the `App`, and the
-  Push Notifications capability. `UIBackgroundModes: remote-notification` is added for you.
+  Push Notifications capability. `UIBackgroundModes: remote-notification` is added for you. The capability is the `aps-environment` entitlement in the target's
+  `.entitlements` file; without it iOS gives no push token and no push arrives, so `realnative check`
+  reports it missing.
 - Android: `google-services.json` in `native/android/app` and the `com.google.gms.google-services`
   Gradle plugin. `POST_NOTIFICATIONS` is added for you.
 

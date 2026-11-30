@@ -675,6 +675,7 @@ pub fn analyze(app: &App) -> Result<Analysis> {
         }
     }
     check_app_ids(app, &mut diagnostics);
+    check_entitlements(app, &modules, &mut diagnostics);
     realnative_ir::set_theme(None);
     Ok(Analysis {
         theme,
@@ -1087,6 +1088,60 @@ fn check_app_ids(app: &App, out: &mut Vec<Diagnostic>) {
             });
         }
     }
+}
+
+/// Each entitlement a module needs (`ios_entitlements`) must be in the app's `.entitlements` file
+/// (`CODE_SIGN_ENTITLEMENTS` of the Xcode project): the build signs fine without it, and only at run
+/// time does iOS refuse, e.g. no push token, so no pushes.
+fn check_entitlements(app: &App, modules: &[crate::modules::Module], out: &mut Vec<Diagnostic>) {
+    let ios = app.root.join("native/ios");
+    let Ok(pbx) = std::fs::read_to_string(ios.join("App.xcodeproj/project.pbxproj")) else { return };
+    let mut needed: Vec<(&str, &str)> = modules
+        .iter()
+        .flat_map(|m| m.ios_entitlements.iter().map(move |k| (k.as_str(), m.name.as_str())))
+        .collect();
+    needed.sort();
+    needed.dedup_by(|a, b| a.0 == b.0);
+    if needed.is_empty() {
+        return;
+    }
+    let files: std::collections::BTreeSet<String> = pbx
+        .lines()
+        .filter_map(|l| {
+            let v = l.trim().strip_prefix("CODE_SIGN_ENTITLEMENTS")?.trim_start().strip_prefix('=')?;
+            Some(v.trim().trim_end_matches(';').trim().trim_matches('"').to_string())
+        })
+        .filter(|v| !v.is_empty())
+        .collect();
+    let example = |k: &str| match k {
+        "aps-environment" => "`<key>aps-environment</key><string>development</string>` (an App Store export makes it `production`)".to_string(),
+        _ => format!("`<key>{k}</key>`"),
+    };
+    if files.is_empty() {
+        for (k, m) in needed {
+            out.push(d_at(
+                "native/ios/App.xcodeproj/project.pbxproj",
+                format!("module `{m}` needs the iOS entitlement `{k}`: add an `.entitlements` file to the app target (CODE_SIGN_ENTITLEMENTS) with {}", example(k)),
+            ));
+        }
+        return;
+    }
+    for f in files {
+        let rel = f.replace("$(SRCROOT)/", "");
+        let text = std::fs::read_to_string(ios.join(&rel)).unwrap_or_default();
+        for (k, m) in &needed {
+            if !text.contains(&format!("<key>{k}</key>")) {
+                out.push(d_at(
+                    &format!("native/ios/{rel}"),
+                    format!("module `{m}` needs the iOS entitlement `{k}`, missing here: add {}", example(k)),
+                ));
+            }
+        }
+    }
+}
+
+fn d_at(file: &str, message: String) -> Diagnostic {
+    Diagnostic { file: file.into(), line: 1, column: 1, message }
 }
 
 /// Whether a component's root view (any branch of a root `if`) has `.flex(..)`.

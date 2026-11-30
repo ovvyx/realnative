@@ -23,10 +23,12 @@ fun AddTaskScreen(vm: AddTaskVm, sendThen: (AddTaskEvent, ((AddTaskVm) -> Unit)?
     RNScreen(title = rnT("add.title")) {
     RNRoot {
         FlexBox(FlexDirection.COLUMN, Modifier.fillMaxHeight().rnBox(paddingH = 16f, paddingV = 16f), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-            FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                RNInput(vm.title, Modifier, placeholder = rnT("add.title_placeholder"), onChange = { text -> send(AddTaskEvent.TitleChanged(text)) }, returnKey = RNReturnKey.NEXT, autoFocus = true)
-                RNInput(vm.note, Modifier, placeholder = rnT("add.note_placeholder"), onChange = { text -> send(AddTaskEvent.NoteChanged(text)) }, onSubmit = { sendThen(AddTaskEvent.Save) { vm -> if (vm.saved) { nav?.dismiss() } } }, returnKey = RNReturnKey.DONE)
-                RNText(vm.message, RNTextStyle.BODY, rnColor(0x1000001), Modifier)
+            RNScroll(Modifier.rnGrow(1.0), fillViewport = true) {
+                FlexBox(FlexDirection.COLUMN, Modifier, gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+                    RNInput(vm.title, Modifier, placeholder = rnT("add.title_placeholder"), onChange = { text -> send(AddTaskEvent.TitleChanged(text)) }, returnKey = RNReturnKey.NEXT, autoFocus = true)
+                    RNInput(vm.note, Modifier, placeholder = rnT("add.note_placeholder"), onChange = { text -> send(AddTaskEvent.NoteChanged(text)) }, onSubmit = { sendThen(AddTaskEvent.Save) { vm -> if (vm.saved) { nav?.dismiss() } } }, returnKey = RNReturnKey.DONE)
+                    RNText(vm.message, RNTextStyle.BODY, rnColor(0x1000001), Modifier)
+                }
             }
             RNButton(rnT("add.save"), enabled = vm.canSave, modifier = Modifier) { sendThen(AddTaskEvent.Save) { vm -> if (vm.saved) { nav?.dismiss() } } }
             RNButton(rnT("common.cancel"), modifier = Modifier) { nav?.dismiss() }

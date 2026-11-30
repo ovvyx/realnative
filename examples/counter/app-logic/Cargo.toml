@@ -13,6 +13,6 @@ crate-type = ["lib", "staticlib", "cdylib"]
 uniffi = "=0.32.2"
 # Localization: Locon (`locon::t!`) wired into the UI by `realnative_l10n::setup!`
 # (include_dir embeds locales/).
-locon = { path = "../../../../locon/locon-rs" }
+locon = "0.1"
 realnative-l10n = { path = "../../../crates/realnative-l10n" }
 include_dir = "0.7.4"

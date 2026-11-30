@@ -16,6 +16,8 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
     let endThreshold: Double
     let onEndReached: (() -> Void)?
     let onReorder: ((RNReorderMove) -> Void)?
+    let keyboardPersistTaps: Bool
+    let keyboardDismiss: RNKeyboardDismiss
     let rows: Rows
     let header: Header
     let footer: Footer
@@ -29,6 +31,7 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
                 refreshing: Bool = false, refreshTint: UInt32? = nil, onRefresh: (() -> Void)? = nil,
                 isEmpty: Bool, endThreshold: Double = 0.5, onEndReached: (() -> Void)? = nil,
                 onReorder: ((RNReorderMove) -> Void)? = nil,
+                keyboardPersistTaps: Bool = false, keyboardDismiss: RNKeyboardDismiss = .none,
                 @ViewBuilder rows: () -> Rows,
                 @ViewBuilder header: () -> Header,
                 @ViewBuilder footer: () -> Footer,
@@ -44,6 +47,8 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
         self.endThreshold = endThreshold
         self.onEndReached = onEndReached
         self.onReorder = onReorder
+        self.keyboardPersistTaps = keyboardPersistTaps
+        self.keyboardDismiss = keyboardDismiss
         self.rows = rows()
         self.header = header()
         self.footer = footer()
@@ -54,7 +59,8 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
         let check: ((RNScrollMetrics) -> Void)? = onEndReached == nil ? nil : { m in endCheck(m) }
         RNScroll(horizontal: horizontal, indicators: indicators, enabled: reorder.dragging == nil,
                  refreshing: refreshing, refreshTint: refreshTint, onRefresh: onRefresh,
-                 throttleMs: 50, onScroll: check, onContentSizeChange: check) {
+                 throttleMs: 50, keyboardPersistTaps: keyboardPersistTaps, keyboardDismiss: keyboardDismiss,
+                 onScroll: check, onContentSizeChange: check) {
             Group {
                 if horizontal {
                     LazyHStack(alignment: .top, spacing: 0) { items }

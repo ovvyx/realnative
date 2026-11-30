@@ -30,4 +30,19 @@ class AnimationUiTest {
         rule.onNodeWithText("Show note").performClick()
         rule.waitUntil(3000) { rule.onAllNodesWithText("2 liters").fetchSemanticsNodes().isEmpty() }
     }
+
+    /** A tap on a scroll view inside a pressable is the pressable's (no keyboard up). */
+    @Test fun tapOnScrollInsidePressable() {
+        shown("Home · 2 tasks")
+        rule.onNodeWithText("Home · 2 tasks").performClick()
+        shown("Open first task")
+        rule.onNodeWithText("Open first task").performClick()
+        shown("Task 1 of 2")
+        val card = rule.onNodeWithContentDescription("Note card")
+        // On the scroll view (the upper part), not on the control below it.
+        card.performTouchInput { click(percentOffset(0.8f, 0.25f)) }
+        shown("2 liters")
+        card.performTouchInput { click(percentOffset(0.8f, 0.25f)) }
+        rule.waitUntil(3000) { rule.onAllNodesWithText("2 liters").fetchSemanticsNodes().isEmpty() }
+    }
 }

@@ -908,7 +908,7 @@ fn text_lines_case_and_spacing() {
         .unwrap()
         .unwrap();
     let Node::Text { opts, .. } = &s.body else { panic!() };
-    assert_eq!(opts, &TextOpts { max_lines: Some(1), uppercase: true, letter_spacing: Some(0.5), markdown: false, align: None });
+    assert_eq!(opts, &TextOpts { max_lines: Some(1), uppercase: true, letter_spacing: Some(0.5), markdown: false, align: None, ..Default::default() });
     assert!(first_error("text(\"a\").max_lines(0)").contains("at least 1"));
     // Icons-only tab bar.
     let (r, _, _) = app_in_file(&syn::parse_file("#[rn::app]\npub fn app() -> App { tabs![tab(a, \"A\").icon(\"a\"), tab(b, \"B\").icon(\"b\")].show_labels(false) }").unwrap()).unwrap().unwrap();

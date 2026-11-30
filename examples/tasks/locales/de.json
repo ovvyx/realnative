@@ -12,6 +12,7 @@
   "project.delete_title": "Dieses Projekt löschen?",
   "project.delete_message": "Seine Aufgaben werden ebenfalls gelöscht.",
   "task.toggle_note": "Notiz zeigen",
+  "task.note_card": "Notizkarte",
   "task.next": "Nächste Aufgabe",
   "task.to_projects": "Zurück zu den Projekten",
   "add.title": "Neue Aufgabe",

@@ -12,6 +12,7 @@
   "project.delete_title": "Delete this project?",
   "project.delete_message": "Its tasks are deleted too.",
   "task.toggle_note": "Show note",
+  "task.note_card": "Note card",
   "task.next": "Next task",
   "task.to_projects": "Back to projects",
   "add.title": "New task",

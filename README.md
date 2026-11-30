@@ -11,7 +11,7 @@ RealNative is an open-source framework for building mobile apps with a single Ru
 - **Runs on older phones too: iOS 18+ and Android 7.0+ (API 24).** Older and low-end Android phones run the app with nothing extra on top: no JavaScript engine to start, no bridge to cross on every tap or scroll. The UI is plain Jetpack Compose and SwiftUI, the logic is compiled Rust. Both minimum versions are covered by the test suite on every change.
 - **The same features on iOS and Android.** A UI property works on both platforms, including ones mobile frameworks often ship for one platform only (for example scroll content insets and centring). The rare exceptions, where one platform's native control has no equivalent, are marked in the docs. The same UI tests run on both platforms.
 
-> **Status: pre-alpha.** The end-to-end pipeline works (Rust UI → SwiftUI/Compose → app running on simulator/emulator), but APIs change daily and many components are missing. Not ready for production use.
+> **Status: alpha.** A real production app runs on RealNative on both platforms: screens, navigation, lists, input, animation, localization, purchases, push, crash reports. APIs still change, and not every component has its full property set yet. See the [roadmap](ROADMAP.md).
 
 ## What it looks like
 
@@ -61,7 +61,8 @@ Screens look the same on iOS and Android: layout is a flexbox subset (`gap`, `ju
 Requirements (macOS): Rust (stable, via rustup), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`).
 
 ```sh
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android \
+  armv7-linux-androideabi i686-linux-android x86_64-linux-android   # release builds: every Android ABI
 cargo install --path crates/realnative-cli           # installs the `realnative` command
 
 realnative new my-app --name MyApp --bundle-id com.example.myapp
@@ -70,7 +71,7 @@ realnative run ios --screen counter                  # builds Rust + bindings, l
 realnative run android --screen counter              # needs a running emulator
 ```
 
-Other commands: `realnative check [--json]` (validate UI and localization), `realnative generate` (write SwiftUI/Compose into `generated/`), `realnative build ios|android [--release]`, `realnative add <module>` (how to use a framework module: HTTP, storage, notifications, text recognition, photo picker).
+Other commands: `realnative check [--json]` (validate UI and localization), `realnative generate` (write SwiftUI/Compose into `generated/`), `realnative build ios|android [--release]`, `realnative add <module>` (how to use a framework module). `realnative build android --release` builds every Android ABI (32-bit phones included); `./gradlew :app:bundleRelease` then makes the store bundle with the signing configured in the host project.
 
 The generated host projects in `native/ios` and `native/android` are yours: open them in Xcode / Android Studio and configure signing, capabilities and SDKs as usual. RealNative only writes into `generated/` and refuses to overwrite hand-edited generated files.
 
@@ -85,7 +86,7 @@ The generated host projects in `native/ios` and `native/android` are yours: open
 | `RealNative/` | the `RealNative` Swift package (links to the runtime and the modules' iOS sources) |
 | `runtime/` | support code used by generated screens (Swift sources of `RealNativeRuntime`, Android module), flex layout conformance cases, bundled Inter font (OFL) |
 | `templates/app` | template used by `realnative new` |
-| `modules/` | framework modules (Rust contract + iOS + Android adapters, shipped UniFFI bindings): `http`, `storage`, `notifications`, `text_recognition`, `photo_picker` |
+| `modules/` | optional framework modules (Rust contract + iOS + Android adapters, shipped UniFFI bindings): `http`, `storage`, `notifications`, `push`, `firebase_push`, `sentry`, `purchases`, `review`, `clipboard`, `photo_picker`, `text_recognition`, `speech`, `speech_recognition` |
 | `examples/counter` | minimal example app |
 | `examples/showcase` | playground for built-in views: a scrolling page with buttons, UI tests on both platforms |
 | `examples/scan` | photo → on-device text recognition → words, with end-to-end UI tests on both platforms |

@@ -42,6 +42,9 @@ fun RNList(
     onEndReached: (() -> Unit)? = null,
     /** `on_reorder`: a row was moved (long press and drag). */
     onReorder: ((RNReorderMove) -> Unit)? = null,
+    /** Taps inside leave the keyboard up (by default a tap nothing inside takes hides it). */
+    keyboardPersistTaps: Boolean = false,
+    keyboardDismiss: RNKeyboardDismiss = RNKeyboardDismiss.NONE,
     content: LazyListScope.() -> Unit,
 ) {
     val state = rememberLazyListState()
@@ -75,7 +78,8 @@ fun RNList(
                 .collect { v -> if (v != null && v.first) endReached?.invoke() }
         }
     }
-    val list: @Composable (Modifier) -> Unit = { m ->
+    val list: @Composable (Modifier) -> Unit = { lm ->
+        val m = lm.rnScrollKeyboard(keyboardPersistTaps, keyboardDismiss)
         if (horizontal) LazyRow(m.fillMaxWidth(), state = state, contentPadding = contentPadding, reverseLayout = inverted, content = content)
         else androidx.compose.runtime.CompositionLocalProvider(LocalRNReorder provides (if (onReorder != null) reorder else null)) {
             LazyColumn(

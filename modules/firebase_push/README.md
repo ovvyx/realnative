@@ -11,7 +11,9 @@ Host setup:
 
 - iOS: `@UIApplicationDelegateAdaptor(RNFirebasePushAppDelegate.self) private var push` in the
   `App` (it configures Firebase at launch), `GoogleService-Info.plist` in `native/ios/App`, and the
-  Push Notifications capability.
+  Push Notifications capability. The capability is the `aps-environment` entitlement in the target's
+  `.entitlements` file; without it iOS gives no push token and no push arrives, so `realnative check`
+  reports it missing.
 - Android: `google-services.json` in `native/android/app` and the `com.google.gms.google-services`
   Gradle plugin.
 

@@ -18,13 +18,16 @@ public struct AddTaskScreen: View {
     public var body: some View {
         RNRoot {
             FlexLayout(FlexStyle(direction: .column, gap: 12, justify: .start, align: .stretch, wrap: false), definiteWidth: true, definiteHeight: true) {
-                FlexLayout(FlexStyle(direction: .column, gap: 12, justify: .start, align: .stretch, wrap: false), definiteWidth: true, definiteHeight: true) {
-                    RNInput(vm.title, placeholder: RNStrings.shared.t("add.title_placeholder"), onChange: { text in send(.titleChanged(text)) }, returnKey: .next, autoFocus: true)
-                        .rnBox(fillWidth: true)
-                    RNInput(vm.note, placeholder: RNStrings.shared.t("add.note_placeholder"), onChange: { text in send(.noteChanged(text)) }, onSubmit: { sendThen(.save) { vm in if vm.saved { nav?.dismiss() } } }, returnKey: .done)
-                        .rnBox(fillWidth: true)
-                    RNText(vm.message, style: .body, color: Color(rgb: 0x1000001))
-                        .rnBox(fillWidth: true)
+                RNScroll(fillViewport: true) {
+                    FlexLayout(FlexStyle(direction: .column, gap: 12, justify: .start, align: .stretch, wrap: false), definiteWidth: true, definiteHeight: true) {
+                        RNInput(vm.title, placeholder: RNStrings.shared.t("add.title_placeholder"), onChange: { text in send(.titleChanged(text)) }, returnKey: .next, autoFocus: true)
+                            .rnBox(fillWidth: true)
+                        RNInput(vm.note, placeholder: RNStrings.shared.t("add.note_placeholder"), onChange: { text in send(.noteChanged(text)) }, onSubmit: { sendThen(.save) { vm in if vm.saved { nav?.dismiss() } } }, returnKey: .done)
+                            .rnBox(fillWidth: true)
+                        RNText(vm.message, style: .body, color: Color(rgb: 0x1000001))
+                            .rnBox(fillWidth: true)
+                    }
+                        .rnBox(fillWidth: true, fillHeight: true)
                 }
                     .rnBox(fillWidth: true, fillHeight: true)
                     .rnGrow(1)

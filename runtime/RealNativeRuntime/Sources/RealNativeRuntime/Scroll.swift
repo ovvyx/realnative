@@ -80,6 +80,8 @@ public struct RNScroll<Content: View>: View {
     let controller: RNScrollController?
     let contentOffset: CGPoint?
     let throttleMs: Double
+    let keyboardPersistTaps: Bool
+    let keyboardDismiss: RNKeyboardDismiss
     let onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd,
         onContentSizeChange: ((RNScrollMetrics) -> Void)?
     let content: Content
@@ -104,6 +106,7 @@ public struct RNScroll<Content: View>: View {
                 refreshing: Bool = false, refreshTint: UInt32? = nil, refreshTitle: String? = nil,
                 refreshEnabled: Bool = true, onRefresh: (() -> Void)? = nil,
                 controller: RNScrollController? = nil, contentOffset: CGPoint? = nil, throttleMs: Double = 100,
+                keyboardPersistTaps: Bool = false, keyboardDismiss: RNKeyboardDismiss = .none,
                 onScroll: ((RNScrollMetrics) -> Void)? = nil,
                 onScrollBeginDrag: ((RNScrollMetrics) -> Void)? = nil,
                 onScrollEndDrag: ((RNScrollMetrics) -> Void)? = nil,
@@ -130,6 +133,8 @@ public struct RNScroll<Content: View>: View {
         self.controller = controller
         self.contentOffset = contentOffset
         self.throttleMs = throttleMs
+        self.keyboardPersistTaps = keyboardPersistTaps
+        self.keyboardDismiss = keyboardDismiss
         self.onScroll = onScroll
         self.onScrollBeginDrag = onScrollBeginDrag
         self.onScrollEndDrag = onScrollEndDrag
@@ -154,6 +159,7 @@ public struct RNScroll<Content: View>: View {
             .scrollIndicators(indicators ? .automatic : .hidden)
             .scrollIndicatorsFlash(trigger: controller?.flashCount ?? 0)
             .scrollDisabled(!enabled)
+            .rnScrollKeyboard(persistTaps: keyboardPersistTaps, dismiss: keyboardDismiss)
             .onScrollGeometryChange(for: RNScrollMetrics.self, of: { RNScrollMetrics($0) }) { _, m in
                 geometryChanged(m)
             }

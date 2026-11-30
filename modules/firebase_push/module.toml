@@ -6,6 +6,8 @@ ios_package = true
 
 # Data pushes reach the app in the background (iOS `UIBackgroundModes`).
 ios_background_modes = ["remote-notification"]
+# Without it iOS gives no APNs token (and Firebase no FCM token): `realnative check` asks for it.
+ios_entitlements = ["aps-environment"]
 
 # Android 13+: POST_NOTIFICATIONS. iOS asks without an Info.plist text.
 [permissions]

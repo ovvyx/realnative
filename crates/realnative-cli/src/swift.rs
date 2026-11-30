@@ -103,7 +103,8 @@ pub fn screen(s: &Screen, types: &realnative_ir::LogicTypes, comps: &Components)
     g.node(&mut o, &s.body, 3, &root_fill);
     let title = s.title.as_ref().map_or("nil".to_string(), string);
     let hides = if s.hides_tab_bar { ", hidesTabBar: true" } else { "" };
-    let _ = writeln!(o, "        }}\n        .rnScreen(title: {title}{hides})");
+    let swipe = if s.no_back_swipe { ", backSwipe: false" } else { "" };
+    let _ = writeln!(o, "        }}\n        .rnScreen(title: {title}{hides}{swipe})");
     if let Some(h) = &s.header_right {
         o.push_str("        .toolbar {\n            ToolbarItem(placement: .topBarTrailing) {\n");
         g.node(&mut o, h, 4, &Fill::none());
@@ -412,12 +413,10 @@ pub fn components(comps: &Components) -> String {
                 } else {
                     ""
                 };
-                format!(
-                    "{} {}: {esc}{}",
-                    param_label(&p.name),
-                    param_var(&p.name),
-                    param_type(p)
-                )
+                // The label alone when it is the variable's name (Swift warns about `x x: T`).
+                let (label, var) = (param_label(&p.name), param_var(&p.name));
+                let name = if label == var { label } else { format!("{label} {var}") };
+                format!("{name}: {esc}{}", param_type(p))
             })
             .chain([
                 "rnFillWidth: Bool = false".into(),
@@ -991,9 +990,6 @@ impl Gen<'_> {
                 if opts.uppercase {
                     extra.push_str(", uppercase: true");
                 }
-                if opts.markdown {
-                    extra.push_str(", markdown: true");
-                }
                 if let Some(a) = opts.align {
                     let a = match a {
                         realnative_ir::TextAlign::Leading => "leading",
@@ -1004,6 +1000,15 @@ impl Gen<'_> {
                 }
                 if let Some(t) = opts.letter_spacing {
                     extra.push_str(&format!(", letterSpacing: {}", num(t)));
+                }
+                if opts.markdown {
+                    extra.push_str(", markdown: true");
+                }
+                if opts.underline {
+                    extra.push_str(", underline: true");
+                }
+                if opts.strikethrough {
+                    extra.push_str(", strikethrough: true");
                 }
                 let _ = writeln!(o, "{i}RNText({}, style: {style}{color}{extra})", string(text));
             }
@@ -1073,6 +1078,7 @@ impl Gen<'_> {
                 if props.on_scroll.is_some() {
                     a.push(format!("throttleMs: {}", num(props.throttle_ms)));
                 }
+                a.extend(keyboard_args(&props.keyboard));
                 for (name, h) in props.events() {
                     a.push(format!("{name}: {}", self.event(h)));
                 }
@@ -1343,6 +1349,7 @@ impl Gen<'_> {
                 if let Some(h) = &props.on_reorder {
                     a.push(format!("onReorder: {}", self.event(h)));
                 }
+                a.extend(keyboard_args(&props.keyboard));
                 let _ = writeln!(o, "{i}RNList({}) {{", a.join(", "));
                 if props.on_reorder.is_some() {
                     // Movable rows: each (with its separator) knows its index.
@@ -2118,4 +2125,20 @@ fn contains_component_with_controls(comps: &Components, n: &Node, depth: usize) 
     let mut v = V { comps, depth, found: false };
     n.walk(&mut v);
     v.found
+}
+
+
+/// `keyboardPersistTaps:` / `keyboardDismiss:` of `RNScroll` / `RNList`, when not the defaults.
+fn keyboard_args(k: &realnative_ir::ScrollKeyboard) -> Vec<String> {
+    use realnative_ir::KeyboardDismiss;
+    let mut a = vec![];
+    if k.persist_taps {
+        a.push("keyboardPersistTaps: true".to_string());
+    }
+    match k.dismiss {
+        KeyboardDismiss::None => {}
+        KeyboardDismiss::OnDrag => a.push("keyboardDismiss: .onDrag".into()),
+        KeyboardDismiss::Interactive => a.push("keyboardDismiss: .interactive".into()),
+    }
+    a
 }

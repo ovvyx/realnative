@@ -127,6 +127,8 @@ pub fn build_ios(app: &App, o: &BuildOptions) -> Result<()> {
     }
     let mut c = cargo();
     c.current_dir(&app.root)
+        // C code in dependencies (SQLite) is compiled for the app's minimum iOS, not the SDK's.
+        .env("IPHONEOS_DEPLOYMENT_TARGET", &app.config.ios.min_version)
         .args(["build", "-q", "-p", "app-logic", "--lib"]);
     for t in &targets {
         c.args(["--target", t]);
@@ -260,13 +262,19 @@ pub fn java_home() -> Option<PathBuf> {
 pub fn build_android(app: &App, o: &BuildOptions) -> Result<()> {
     let sdk = android_sdk()?;
     let logic = app.generated().join("android/logic/src/main");
+    // Libraries of ABIs this build does not make would not match the new bindings.
+    let _ = std::fs::remove_dir_all(logic.join("jniLibs"));
     let mut c = cargo();
     c.current_dir(&app.root)
         .env("ANDROID_NDK_HOME", ndk_home(&sdk)?)
-        .args([
-            "ndk",
-            "-t",
-            "arm64-v8a",
+        .arg("ndk");
+    // Development builds: the devices and emulators in use (arm64). Release builds: every ABI the
+    // Play Store serves, 32-bit phones (armeabi-v7a, x86) included, since minSdk 24 reaches them.
+    let abis: &[&str] = if o.release { &["armeabi-v7a", "arm64-v8a", "x86", "x86_64"] } else { &["arm64-v8a"] };
+    for abi in abis {
+        c.args(["-t", abi]);
+    }
+    c.args([
             "--platform",
             &app.config.android.min_sdk.to_string(),
             "-o",
@@ -365,7 +373,9 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
         .arg(format!("id={udid},arch=arm64"))
         .arg("-derivedDataPath")
         .arg(&dd)
-        .arg("CODE_SIGNING_ALLOWED=NO"))?;
+        // Signed ad hoc ("Sign to Run Locally"): unsigned simulator apps get no Keychain
+        // (errSecMissingEntitlement), so secure storage would fail. No team or profile needed.
+        .args(["CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER="]))?;
     let app_path = dd.join("Build/Products/Debug-iphonesimulator/App.app");
     run(Command::new("xcrun")
         .args(["simctl", "install", &udid])
@@ -384,49 +394,42 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
     run(&mut l)
 }
 
-pub fn run_android(app: &App, screen: Option<&str>) -> Result<()> {
-    build_android(
-        app,
-        &BuildOptions {
-            release: false,
-            device: false,
-        },
-    )?;
+/// Builds, installs and starts the app on Android: the emulator by default (a phone is never touched
+/// unless asked for), a phone with `device` (`Some("")`: the one connected; `Some(serial)`: that one).
+pub fn run_android(app: &App, screen: Option<&str>, device: Option<&str>, release: bool) -> Result<()> {
     let adb = android_sdk()?.join("platform-tools/adb");
-    let devices = output(Command::new(&adb).arg("devices"))?;
-    let listed: Vec<&str> = devices
-        .lines()
-        .skip(1)
-        .filter(|l| l.contains('\t'))
-        .collect();
-    if !listed.is_empty() && !listed.iter().any(|l| l.ends_with("\tdevice")) {
-        // An emulator that is still starting is listed as `offline`.
-        run(Command::new(&adb).arg("wait-for-device"))?;
-    }
-    let devices = output(Command::new(&adb).arg("devices"))?;
-    if !devices.lines().skip(1).any(|l| l.ends_with("\tdevice")) {
-        bail!("no running Android device or emulator (start one, e.g. `emulator -avd <name>`)");
-    }
+    let serial = pick_android_device(&adb, device)?;
+    build_android(app, &BuildOptions { release, device: false })?;
     // A freshly started emulator is listed before it can install packages.
     for _ in 0..120 {
-        let booted = output(Command::new(&adb).args(["shell", "getprop", "sys.boot_completed"]))
+        let booted = output(Command::new(&adb).args(["-s", &serial, "shell", "getprop", "sys.boot_completed"]))
             .unwrap_or_default();
         if booted.trim() == "1" {
             break;
         }
         std::thread::sleep(std::time::Duration::from_secs(1));
     }
+    let task = if release { ":app:installRelease" } else { ":app:installDebug" };
     let mut g = Command::new("./gradlew");
     g.current_dir(app.root.join("native/android"))
-        .args(["-q", ":app:installDebug"]);
+        .env("ANDROID_SERIAL", &serial)
+        .args(["-q", task]);
     if let Some(j) = java_home() {
         g.env("JAVA_HOME", j);
     }
-    run(&mut g)?;
-    let c = &app.config.app;
     let application_id = app.config.android_application_id();
+    if let Err(e) = run(&mut g) {
+        bail!(
+            "{e:#}\n\nIf the install failed with INSTALL_FAILED_UPDATE_INCOMPATIBLE, a version signed with another key is installed\n\
+             (from the store, or the other of debug / release). Uninstalling it deletes its data:\n  \
+             adb -s {serial} uninstall {application_id}"
+        );
+    }
+    let c = &app.config.app;
     let mut a = Command::new(&adb);
     a.args([
+        "-s",
+        &serial,
         "shell",
         "am",
         "start",
@@ -437,7 +440,56 @@ pub fn run_android(app: &App, screen: Option<&str>) -> Result<()> {
     if let Some(s) = screen {
         a.args(["--es", "rn-screen", s]);
     }
-    run(&mut a)
+    run(&mut a)?;
+    println!("started on {serial}");
+    Ok(())
+}
+
+/// The serial to install on. Without `device`: a running emulator. With it: the USB phone (the only
+/// one connected, or the named one).
+fn pick_android_device(adb: &Path, device: Option<&str>) -> Result<String> {
+    let listed = |adb: &Path| -> Result<Vec<(String, String)>> {
+        Ok(output(Command::new(adb).arg("devices"))?
+            .lines()
+            .skip(1)
+            .filter_map(|l| l.split_once('\t'))
+            .map(|(s, st)| (s.to_string(), st.trim().to_string()))
+            .collect())
+    };
+    let mut all = listed(adb)?;
+    if all.iter().any(|(s, st)| s.starts_with("emulator-") && st == "offline") && device.is_none() {
+        // An emulator that is still starting is listed as `offline`.
+        run(Command::new(adb).args(["wait-for-device"]))?;
+        all = listed(adb)?;
+    }
+    let ready: Vec<&String> = all.iter().filter(|(_, st)| st == "device").map(|(s, _)| s).collect();
+    let unauthorized = all.iter().any(|(_, st)| st == "unauthorized");
+    match device {
+        None => ready
+            .iter()
+            .find(|s| s.starts_with("emulator-"))
+            .map(|s| s.to_string())
+            .ok_or_else(|| anyhow::anyhow!(
+                "no running emulator (start one, e.g. `emulator -avd <name>`); for a phone connected by USB: `realnative run android --device`"
+            )),
+        Some("") => {
+            let phones: Vec<&&String> = ready.iter().filter(|s| !s.starts_with("emulator-")).collect();
+            match phones.as_slice() {
+                [one] => Ok(one.to_string()),
+                [] if unauthorized => bail!("the phone has not allowed USB debugging yet: confirm the prompt on its screen"),
+                [] => bail!("no phone connected (USB debugging on, cable plugged in? `adb devices` lists it)"),
+                many => bail!(
+                    "several phones connected: `--device <serial>` with one of {}",
+                    many.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+                ),
+            }
+        }
+        Some(serial) => ready
+            .iter()
+            .find(|s| s.as_str() == serial)
+            .map(|s| s.to_string())
+            .ok_or_else(|| anyhow::anyhow!("{serial} is not connected (`adb devices`)")),
+    }
 }
 
 /// The Swift files of the generated package (`generated/ios`), relative to it.

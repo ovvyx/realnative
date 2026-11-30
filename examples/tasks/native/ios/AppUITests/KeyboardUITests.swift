@@ -41,4 +41,33 @@ final class KeyboardUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["New task"].waitForNonExistence(timeout: 3), app.debugDescription)
         XCTAssertTrue(app.staticTexts["3 tasks"].waitForExistence(timeout: 3))
     }
+
+    /// A tap in the scroll view beside the fields ends editing (the keyboard goes); a tap on a field
+    /// starts it again and it stays. Checked by the field's focus, so it holds with a hardware keyboard.
+    @MainActor
+    func testTapBesideTheFieldsEndsEditing() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["TASKS_RESET"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["Home · 2 tasks"].waitForExistence(timeout: 10))
+        app.buttons["Home · 2 tasks"].tap()
+        app.buttons["Add task"].tap()
+        XCTAssertTrue(app.navigationBars["New task"].waitForExistence(timeout: 3))
+        let title = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Title")).firstMatch
+        let focused = { (title.value(forKey: "hasKeyboardFocus") as? Bool) ?? false }
+        let until = { (want: Bool) in
+            XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in focused() == want }, object: nil)], timeout: 3) == .completed
+        }
+        XCTAssertTrue(until(true), "auto_focus")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)).tap()
+        XCTAssertTrue(until(false), "a tap beside the fields ends editing")
+        title.tap()
+        XCTAssertTrue(until(true))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(focused(), "a tap on a field keeps it focused")
+        // Buttons in the screen still take their taps.
+        title.typeText("Book flights")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["3 tasks"].waitForExistence(timeout: 3))
+    }
 }

@@ -141,6 +141,8 @@ struct RNScreenChrome: ViewModifier {
     let title: String?
     /// `ui.hide_tab_bar()`: the screen covers the tab bar.
     let hidesTabBar: Bool
+    /// `ui.disable_back_swipe()`: false.
+    let backSwipe: Bool
     @Environment(\.rnStackRoot) private var isRoot
 
     func body(content: Content) -> some View {
@@ -149,12 +151,42 @@ struct RNScreenChrome: ViewModifier {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(title == nil && isRoot ? .hidden : .automatic, for: .navigationBar)
             .toolbar(hidesTabBar ? .hidden : .automatic, for: .tabBar)
+            .background { if !backSwipe { RNBackSwipeOff().frame(width: 0, height: 0) } }
+    }
+}
+
+/// Turns the navigation controller's swipe-back gestures off while the screen is shown (the edge
+/// swipe, and the swipe from anywhere in the content on iOS 26), and back on when it goes.
+struct RNBackSwipeOff: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        private weak var navigation: UINavigationController?
+
+        private func set(_ on: Bool) {
+            navigation?.interactivePopGestureRecognizer?.isEnabled = on
+            if #available(iOS 26.0, *) {
+                navigation?.interactiveContentPopGestureRecognizer?.isEnabled = on
+            }
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            navigation = navigationController
+            set(false)
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            set(true)
+        }
     }
 }
 
 extension View {
-    public func rnScreen(title: String?, hidesTabBar: Bool = false) -> some View {
-        modifier(RNScreenChrome(title: title, hidesTabBar: hidesTabBar))
+    public func rnScreen(title: String?, hidesTabBar: Bool = false, backSwipe: Bool = true) -> some View {
+        modifier(RNScreenChrome(title: title, hidesTabBar: hidesTabBar, backSwipe: backSwipe))
     }
 
     /// Pulls the view model again when the screen appears or a sheet over it closes, if app logic

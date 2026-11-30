@@ -43,6 +43,14 @@ class KeyboardUiTest {
         // Pinned to the bottom: right above the keyboard, not left at the top of the sheet.
         assertTrue("${windowHeight - imeBottom() - cancel.bottom}px gap",
             windowHeight - imeBottom() - cancel.bottom < 80 * density)
+        // A tap beside the fields hides the keyboard; a tap on a field brings it back, and it stays.
+        rule.onAllNodes(isRoot()).onLast().performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height * 0.42f)) }
+        rule.waitUntil(3000) { imeBottom() == 0 }
+        field.performClick()
+        rule.waitUntil(3000) { imeBottom() > 0 }
+        Thread.sleep(1000)
+        rule.waitForIdle()
+        assertTrue("a tap on a field keeps the keyboard", imeBottom() > 0)
         rule.onNodeWithText("Save").assertIsDisplayed().performClick()
         rule.waitUntil(3000) { rule.onAllNodesWithText("New task").fetchSemanticsNodes().isEmpty() }
         shown("3 tasks")

@@ -936,6 +936,23 @@
         }
       }
     },
+    "task.note_card" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizkarte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note card"
+          }
+        }
+      }
+    },
     "task.position" : {
       "extractionState" : "manual",
       "localizations" : {

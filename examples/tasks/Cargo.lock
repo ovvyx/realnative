@@ -476,6 +476,8 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 [[package]]
 name = "locon"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "73bf53c75f6563e92eb7f70bd955b6f167f917c8f7a10b87af5ff5f109aba281"
 dependencies = [
  "fixed_decimal",
  "icu_locale_core",

@@ -14,8 +14,8 @@ path = "src/main.rs"
 
 [dependencies]
 realnative-ir.workspace = true
-# Locon localization (crate `locon`, loconapp/locon-rs); local checkout until it is published.
-locon = { path = "../../../locon/locon-rs" }
+# Locon localization (crate `locon` on crates.io).
+locon = "0.1"
 syn.workspace = true
 quote.workspace = true
 proc-macro2.workspace = true

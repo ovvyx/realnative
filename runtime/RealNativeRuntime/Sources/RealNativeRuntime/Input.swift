@@ -36,6 +36,7 @@ public struct RNInput: View {
     /// Edits reported to app logic whose answer has not come back yet (see `valueChanged`).
     @State private var sent: [String] = []
     @FocusState private var focused: Bool
+    @State private var editingID = UUID()
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.rnMaxHeight) private var maxHeight
 
@@ -106,8 +107,12 @@ public struct RNInput: View {
             }
         }
         .onChange(of: value) { _, new in valueChanged(new) }
-        .onChange(of: focused) { _, now in now ? onFocus?() : onBlur?() }
+        .onChange(of: focused) { _, now in
+            RNEditing.shared.set(editingID, now)
+            now ? onFocus?() : onBlur?()
+        }
         .onAppear { if autoFocus { focused = true } }
+        .onDisappear { RNEditing.shared.set(editingID, false) }
     }
 
     /// A value from app logic. While typing fast, answers to earlier edits arrive after newer

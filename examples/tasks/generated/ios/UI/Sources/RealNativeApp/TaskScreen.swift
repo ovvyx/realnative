@@ -34,6 +34,30 @@ public struct TaskScreen: View {
                     .rnGestures(doubleTap: { send(.toggleNote) }, swipes: [.left: { send(.next) }, .right: { send(.previous) }])
                 RNButton(RNStrings.shared.t("task.toggle_note"), fill: true) { send(.toggleNote) }
                     .rnBox(fillWidth: true)
+                RNPressable(container: true, action: { send(.toggleNote) }) {
+                    RNDeferred {
+                        FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .start, align: .stretch, wrap: false), definiteWidth: true) {
+                            RNScroll() {
+                                FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .start, align: .stretch, wrap: false), definiteWidth: true) {
+                                    RNText(vm.position, style: .body)
+                                        .rnBox(fillWidth: true)
+                                }
+                                    .rnBox(fillWidth: true)
+                            }
+                                .rnBox(height: 88, fillWidth: true)
+                            RNPressable(action: { send(.toggleNote) }) {
+                                RNDeferred {
+                                    RNText(vm.position, style: .body)
+                                        .rnBox(fillWidth: true)
+                                }
+                            }
+                                .rnBox(fillWidth: true)
+                        }
+                            .rnBox(fillWidth: true)
+                    }
+                }
+                    .rnBox(fillWidth: true)
+                    .rnAccessibility(label: RNStrings.shared.t("task.note_card"))
                 RNButton(RNStrings.shared.t("task.next"), enabled: vm.hasNext, fill: true) { nav?.push(.task(vm.projectId, vm.nextIndex)) }
                     .rnBox(fillWidth: true)
                 RNButton(RNStrings.shared.t("task.to_projects"), fill: true) { nav?.popToRoot() }

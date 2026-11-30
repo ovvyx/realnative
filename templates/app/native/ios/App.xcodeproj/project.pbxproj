@@ -84,6 +84,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */;
 			buildPhases = (
+				A1000000000000000000F010 /* RealNative */,
 				A10000000000000000000021 /* Sources */,
 				A10000000000000000000008 /* Frameworks */,
 				A10000000000000000000022 /* Resources */,
@@ -182,6 +183,24 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A1000000000000000000F010 /* RealNative */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = RealNative;
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Reports a failure of the scheme pre-action `realnative build ios` (Xcode hides pre-action output).\nG=\"$PROJECT_DIR/../../generated\"\nif [ -f \"$G/realnative-build.failed\" ]; then\n  echo \"error: realnative build ios failed (generated/realnative-build.log):\"\n  tail -40 \"$G/realnative-build.log\" | sed 's/^/error: /'\n  exit 1\nfi\n# Screens added or removed: Xcode listed the package's files before the pre-action generated them.\nif [ -f \"$G/realnative-build.newfiles\" ]; then\n  echo \"error: RealNative added or removed generated Swift files, which this build does not see yet. Build again (no clean needed).\"\n  sed 's/^/error:   /' \"$G/realnative-build.newfiles\"\n  exit 1\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000021 /* Sources */ = {

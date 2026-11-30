@@ -27,6 +27,8 @@ pub struct Screen {
     pub title: Option<StrExpr>,
     /// `ui.hide_tab_bar();`: the screen covers the tab bar while it is shown.
     pub hides_tab_bar: bool,
+    /// `ui.disable_back_swipe();`: iOS swipe-back gestures are off on this screen.
+    pub no_back_swipe: bool,
     /// `ui.background_image("name");`: `assets/images/<name>.png` under the whole screen.
     pub background_image: Option<(String, Span)>,
     /// `ui.background_color(color);`: the screen's color under the whole screen (system bars too).
@@ -94,6 +96,9 @@ pub struct TextOpts {
     pub markdown: bool,
     /// `.text_align(TextAlign::Center)`: lines aligned in the text's box.
     pub align: Option<TextAlign>,
+    /// A line under / through the text.
+    pub underline: bool,
+    pub strikethrough: bool,
 }
 
 /// How the lines of a text line up in its box.
@@ -839,6 +844,27 @@ pub struct ScrollProps {
     pub bounces: Option<bool>,
     /// Edge effect also when the content fits (along the scroll axis).
     pub always_bounce: Option<bool>,
+    pub keyboard: ScrollKeyboard,
+}
+
+/// What a scroll view or list does with the keyboard.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ScrollKeyboard {
+    /// `.keyboard_persists_taps()`: taps inside leave the keyboard up (by default a tap that no
+    /// button, pressable or text field inside takes hides it).
+    pub persist_taps: bool,
+    /// `.keyboard_dismiss(KeyboardDismiss::OnDrag)`: dragging hides the keyboard.
+    pub dismiss: KeyboardDismiss,
+}
+
+/// When dragging a scroll view hides the keyboard.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum KeyboardDismiss {
+    #[default]
+    None,
+    OnDrag,
+    /// iOS: the keyboard follows the finger; Android: as `OnDrag`.
+    Interactive,
 }
 
 /// Where an image comes from.
@@ -950,6 +976,7 @@ pub struct ListProps {
     /// `end_threshold` × the visible length.
     pub on_end_reached: Option<Handler>,
     pub end_threshold: f64,
+    pub keyboard: ScrollKeyboard,
 }
 
 impl Default for ListProps {
@@ -959,6 +986,7 @@ impl Default for ListProps {
             horizontal: false,
             inverted: false,
             indicators: true,
+            keyboard: ScrollKeyboard::default(),
             header: None,
             footer: None,
             empty: None,
@@ -1037,6 +1065,7 @@ impl Default for ScrollProps {
             center_content: false,
             bounces: None,
             always_bounce: None,
+            keyboard: ScrollKeyboard::default(),
         }
     }
 }
@@ -1786,6 +1815,7 @@ pub fn parse_screen(logic: &str, f: &ItemFn) -> syn::Result<Screen> {
     let mut alerts = vec![];
     let mut on_appear = None;
     let mut hides_tab_bar = false;
+    let mut no_back_swipe = false;
     let mut background_image = None;
     let mut header_right = None;
     let mut background_color = None;
@@ -1832,6 +1862,16 @@ pub fn parse_screen(logic: &str, f: &ItemFn) -> syn::Result<Screen> {
                 return err(mc, "expected one `ui.hide_tab_bar();` per screen");
             }
             hides_tab_bar = true;
+            continue;
+        }
+        if let Stmt::Expr(Expr::MethodCall(mc), Some(_)) = stmt
+            && mc.method == "disable_back_swipe"
+            && is_ident(&mc.receiver, "ui")
+        {
+            if !mc.args.is_empty() || no_back_swipe {
+                return err(mc, "expected one `ui.disable_back_swipe();` per screen");
+            }
+            no_back_swipe = true;
             continue;
         }
         if let Stmt::Expr(Expr::MethodCall(mc), Some(_)) = stmt
@@ -1894,6 +1934,7 @@ pub fn parse_screen(logic: &str, f: &ItemFn) -> syn::Result<Screen> {
         scroll_refs: ctx.scroll_refs,
         title: ctx.title,
         hides_tab_bar,
+        no_back_swipe,
         background_image,
         header_right,
         background_color,
@@ -2785,6 +2826,30 @@ impl Ctx {
                 });
                 return Ok(());
             }
+            ("underline", Node::Text { opts, .. }, []) => {
+                opts.underline = true;
+                return Ok(());
+            }
+            ("strikethrough", Node::Text { opts, .. }, []) => {
+                opts.strikethrough = true;
+                return Ok(());
+            }
+            ("keyboard_persists_taps", Node::Scroll { props, .. }, []) => {
+                props.keyboard.persist_taps = true;
+                return Ok(());
+            }
+            ("keyboard_persists_taps", Node::List { props, .. }, []) if !props.each => {
+                props.keyboard.persist_taps = true;
+                return Ok(());
+            }
+            ("keyboard_dismiss", Node::Scroll { props, .. }, [a]) => {
+                props.keyboard.dismiss = keyboard_dismiss(a)?;
+                return Ok(());
+            }
+            ("keyboard_dismiss", Node::List { props, .. }, [a]) if !props.each => {
+                props.keyboard.dismiss = keyboard_dismiss(a)?;
+                return Ok(());
+            }
             ("letter_spacing", Node::Text { opts, .. }, [a]) => {
                 opts.letter_spacing = Some(float(a)?);
                 return Ok(());
@@ -3535,6 +3600,18 @@ impl Ctx {
         }
         Ok(out)
     }
+}
+
+fn keyboard_dismiss(a: &Expr) -> syn::Result<KeyboardDismiss> {
+    enum_arg(
+        a,
+        "KeyboardDismiss",
+        &[
+            ("None", KeyboardDismiss::None),
+            ("OnDrag", KeyboardDismiss::OnDrag),
+            ("Interactive", KeyboardDismiss::Interactive),
+        ],
+    )
 }
 
 fn enum_arg<T: Copy>(e: &Expr, ty: &str, variants: &[(&str, T)]) -> syn::Result<T> {

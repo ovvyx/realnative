@@ -781,6 +781,12 @@ impl Gen<'_> {
                 if let Some(t) = opts.letter_spacing {
                     extra.push_str(&format!(", letterSpacing = {}f", num(t)));
                 }
+                if opts.underline {
+                    extra.push_str(", underline = true");
+                }
+                if opts.strikethrough {
+                    extra.push_str(", strikethrough = true");
+                }
                 let _ = writeln!(
                     o,
                     "{i}RNText({}, {style}, {color}, {}{extra})",
@@ -856,6 +862,7 @@ impl Gen<'_> {
                 if props.on_scroll.is_some() {
                     a.push(format!("throttleMs = {}", props.throttle_ms.round() as i64));
                 }
+                a.extend(keyboard_args(&props.keyboard));
                 for (name, h) in props.events() {
                     a.push(format!("{name} = {}", self.event(h)));
                 }
@@ -1068,6 +1075,7 @@ impl Gen<'_> {
                     a.push(format!("endThreshold = {}f", num(props.end_threshold)));
                     a.push(format!("onEndReached = {{ {} }}", self.handler(h)));
                 }
+                a.extend(keyboard_args(&props.keyboard));
                 // `RNListItem(horizontal, inverted, separator)`: inverted puts the separator after the row.
                 let hz = format!("{}, {}", props.horizontal, props.inverted);
                 let _ = writeln!(o, "{i}RNList({}) {{", a.join(", "));
@@ -1642,6 +1650,21 @@ pub fn assets(names: &[String], pkg: &str) -> String {
     o
 }
 
+/// `keyboardPersistTaps =` / `keyboardDismiss =` of `RNScroll` / `RNList`, when not the defaults.
+fn keyboard_args(k: &realnative_ir::ScrollKeyboard) -> Vec<String> {
+    use realnative_ir::KeyboardDismiss;
+    let mut a = vec![];
+    if k.persist_taps {
+        a.push("keyboardPersistTaps = true".to_string());
+    }
+    match k.dismiss {
+        KeyboardDismiss::None => {}
+        KeyboardDismiss::OnDrag => a.push("keyboardDismiss = RNKeyboardDismiss.ON_DRAG".into()),
+        KeyboardDismiss::Interactive => a.push("keyboardDismiss = RNKeyboardDismiss.INTERACTIVE".into()),
+    }
+    a
+}
+
 #[cfg(test)]
 mod res_name_tests {
     #[test]
@@ -1651,3 +1674,4 @@ mod res_name_tests {
         assert_eq!(super::res_name("tabs.projects"), "tabs_projects");
     }
 }
+

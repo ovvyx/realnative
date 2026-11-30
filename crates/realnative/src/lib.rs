@@ -87,6 +87,12 @@ impl<E> Ui<E> {
     pub fn hide_tab_bar(&self) {
         unreachable!("RealNative UI code is never executed")
     }
+    /// The swipe-back gestures of iOS are off on this screen (a screen of its own swipes: a card
+    /// deck); the back button stays. Android's system back is not affected. A statement before the
+    /// view: `ui.disable_back_swipe();`.
+    pub fn disable_back_swipe(&self) {
+        unreachable!("RealNative UI code is never executed")
+    }
     /// `assets/images/<name>.png` (its `.dark.png` in dark mode) under the whole screen, the system
     /// bars' area included, filling it (cover): `ui.background_image("welcome_bg");`.
     pub fn background_image(&self, name: &str) {
@@ -438,6 +444,17 @@ pub enum Capitalize {
     Words,
     Sentences,
     Characters,
+}
+
+/// When dragging a scroll view or list hides the keyboard.
+#[derive(Clone, Copy)]
+pub enum KeyboardDismiss {
+    /// Dragging leaves the keyboard up (the default).
+    None,
+    /// The keyboard goes when a drag begins.
+    OnDrag,
+    /// iOS: the keyboard follows the finger and goes when dragged off; Android: as `OnDrag`.
+    Interactive,
 }
 
 /// The label of the keyboard's return key.
@@ -879,6 +896,15 @@ impl View {
     pub fn scroll_enabled(self, value: bool) -> View {
         self
     }
+    /// `scroll(..)` / `list(..)`: taps inside leave the keyboard up. By default a tap that no
+    /// button, pressable or text field inside takes hides the keyboard.
+    pub fn keyboard_persists_taps(self) -> View {
+        self
+    }
+    /// `scroll(..)` / `list(..)`: whether dragging hides the keyboard (default `None`).
+    pub fn keyboard_dismiss(self, mode: KeyboardDismiss) -> View {
+        self
+    }
     /// At most every `scroll_event_throttle` ms (default 100, at least
     /// 50 — scroll offsets do not cross into app logic every frame) and once when scrolling stops.
     pub fn on_scroll(self, handler: Handler) -> View {
@@ -1096,6 +1122,14 @@ impl View {
     pub fn letter_spacing(self, points: f64) -> View {
         self
     }
+    /// A line under the text.
+    pub fn underline(self) -> View {
+        self
+    }
+    /// A line through the text.
+    pub fn strikethrough(self) -> View {
+        self
+    }
     pub fn heading(self) -> View {
         self
     }
@@ -1143,7 +1177,7 @@ pub mod rn {
 pub mod prelude {
     pub use crate::{
         Align, Animation, TextAlign, App, Capitalize, Color, ColorScheme, Deceleration, Edge, Font, Handler,
-        HitShape, Justify, Keyboard, Resize, ReturnKey, ScrollRef, SnapAlign, State, Str, Swipe,
+        HitShape, Justify, Keyboard, KeyboardDismiss, Resize, ReturnKey, ScrollRef, SnapAlign, State, Str, Swipe,
         Tab, TextStyle, Transition, Ui, View, Weight, asset_image, button, ease_in, ease_in_out,
         ease_out, empty, font, hstack, image, input, linear, list, each, modal, spinner, pressable, progress_bar, rgb, rgba, rn,
         scroll,

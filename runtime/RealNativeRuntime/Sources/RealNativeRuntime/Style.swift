@@ -203,15 +203,19 @@ public struct RNText: View {
     let letterSpacing: CGFloat
     let markdown: Bool
     let textAlign: TextAlignment
+    let underline: Bool
+    let strikethrough: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.locale) private var locale
 
     public init(
         _ text: String, style: RNTextStyle = .body, color: Color = RNColor.text, maxLines: Int? = nil,
         uppercase: Bool = false, textAlign: TextAlignment = .leading, letterSpacing: CGFloat = 0,
-        markdown: Bool = false
+        markdown: Bool = false, underline: Bool = false, strikethrough: Bool = false
     ) {
         self.textAlign = textAlign
+        self.underline = underline
+        self.strikethrough = strikethrough
         self.text = text
         self.style = style
         self.color = color
@@ -249,6 +253,8 @@ public struct RNText: View {
             shown
                 .font(.custom(style.font, fixedSize: size))
                 .tracking(letterSpacing)
+                .underline(underline)
+                .strikethrough(strikethrough)
                 .lineSpacing(extra)
                 .lineLimit(maxLines)
                 .truncationMode(.tail)

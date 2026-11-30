@@ -134,6 +134,9 @@ fun RNScroll(
     contentOffsetX: Float? = null,
     contentOffsetY: Float? = null,
     throttleMs: Int = 100,
+    /** Taps inside leave the keyboard up (by default a tap nothing inside takes hides it). */
+    keyboardPersistTaps: Boolean = false,
+    keyboardDismiss: RNKeyboardDismiss = RNKeyboardDismiss.NONE,
     onScroll: ((RNScrollMetrics) -> Unit)? = null,
     onScrollBeginDrag: ((RNScrollMetrics) -> Unit)? = null,
     onScrollEndDrag: ((RNScrollMetrics) -> Unit)? = null,
@@ -288,6 +291,7 @@ fun RNScroll(
             if (horizontal) drawRoundRect(color, Offset(pos, size.height - iB - inset - thickness), Size(length, thickness), CornerRadius(thickness / 2))
             else drawRoundRect(color, Offset(size.width - iR - inset - thickness, pos), Size(thickness, length), CornerRadius(thickness / 2))
         }
+        .rnScrollKeyboard(keyboardPersistTaps, keyboardDismiss)
         .let {
             // While the content fits, the drag goes to `bounceFitting` (nothing to scroll anyway).
             if (horizontal) it.horizontalScroll(state, overscroll, enabled && !feedFitting, fling)

@@ -25,6 +25,10 @@ struct ModuleToml {
     /// iOS `UIBackgroundModes` the module needs (`remote-notification` for data pushes).
     #[serde(default)]
     ios_background_modes: Vec<String>,
+    /// iOS entitlement keys the module needs in the app's `.entitlements` (`aps-environment` for
+    /// pushes): without them the system refuses the capability at run time, silently for the user.
+    #[serde(default)]
+    ios_entitlements: Vec<String>,
     #[serde(default)]
     permissions: BTreeMap<String, String>,
 }
@@ -48,6 +52,8 @@ pub struct Module {
     pub permissions: BTreeMap<String, String>,
     /// iOS `UIBackgroundModes` (`module.toml` `ios_background_modes`).
     pub ios_background_modes: Vec<String>,
+    /// iOS entitlement keys (`module.toml` `ios_entitlements`).
+    pub ios_entitlements: Vec<String>,
 }
 
 /// All files with `ext` under `dir`, sorted.
@@ -259,6 +265,7 @@ pub fn discover(app: &App, diags: &mut Vec<Diagnostic>) -> Result<Vec<Module>> {
             contracts,
             permissions: mt.permissions,
             ios_background_modes: mt.ios_background_modes,
+            ios_entitlements: mt.ios_entitlements,
         });
     }
     Ok(out)

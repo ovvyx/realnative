@@ -104,6 +104,14 @@ pub fn task(vm: &TaskVm, ui: &Ui<TaskEvent>) -> View {
         .on_swipe(Swipe::Right, ui.send(TaskEvent::Previous))
         .on_double_tap(ui.send(TaskEvent::ToggleNote)),
         button(tr!("task.toggle_note")).on_press(ui.send(TaskEvent::ToggleNote)),
+        // A scroll view inside a pressable with a control inside (a container): a tap on the scroll
+        // view is the outer pressable's.
+        pressable(vstack![
+            scroll(vstack![text(&vm.position)]).height(88.0),
+            pressable(text(&vm.position)).on_press(ui.send(TaskEvent::ToggleNote)),
+        ])
+            .accessibility_label(tr!("task.note_card"))
+            .on_press(ui.send(TaskEvent::ToggleNote)),
         button(tr!("task.next"))
             .enabled(vm.has_next)
             .on_press(ui.push_with(task, (&vm.project_id, vm.next_index))),
@@ -117,9 +125,9 @@ pub fn task(vm: &TaskVm, ui: &Ui<TaskEvent>) -> View {
 pub fn add_task(vm: &AddTaskVm, ui: &Ui<AddTaskEvent>) -> View {
     ui.title(tr!("add.title"));
     // Fields on top, actions at the bottom: the screen shrinks above the keyboard, so the actions
-    // stay reachable while typing.
+    // stay reachable while typing. A tap beside the fields hides the keyboard.
     vstack![
-        vstack![
+        scroll(vstack![
             input(&vm.title)
                 .placeholder(tr!("add.title_placeholder"))
                 .on_change(ui.send_with(AddTaskEvent::TitleChanged))
@@ -133,6 +141,7 @@ pub fn add_task(vm: &AddTaskVm, ui: &Ui<AddTaskEvent>) -> View {
             text(&vm.message).color(theme::DANGER),
         ]
         .gap(12.0)
+        .flex(1.0))
         .flex(1.0),
         button(tr!("add.save"))
             .enabled(vm.can_save)

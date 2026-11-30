@@ -37,20 +37,26 @@ public final class RNFirebasePushAppDelegate: NSObject, UIApplicationDelegate, U
         PushCenter.shared.failed(error.localizedDescription)
     }
 
-    /// Data-only (`content-available`) pushes while the app runs or wakes in the background.
+    /// Data-only (`content-available`) pushes while the app runs or wakes in the background. The
+    /// completion-handler form: the payload stays on the main actor where it arrives.
     public func application(
         _ application: UIApplication,
-        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
-    ) async -> UIBackgroundFetchResult {
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
         Messaging.messaging().appDidReceiveMessage(userInfo)
         let message = PushCenter.message(userInfo, id: "", title: "", body: "")
         PushCenter.shared.post(.received(message: message))
         // A data push with a text (or a text key) is shown here, as on Android: the system shows only
         // pushes with an alert.
-        if (userInfo["aps"] as? [String: Any])?["alert"] == nil, !(message.title.isEmpty && message.body.isEmpty) {
-            await PushCenter.show(message)
+        guard (userInfo["aps"] as? [String: Any])?["alert"] == nil, !(message.title.isEmpty && message.body.isEmpty) else {
+            completionHandler(.newData)
+            return
         }
-        return .newData
+        Task {
+            await PushCenter.show(message)
+            completionHandler(.newData)
+        }
     }
 
     public nonisolated func userNotificationCenter(
@@ -273,7 +279,7 @@ public final class FirebasePush: Push, @unchecked Sendable {
     public func token() async throws -> PushToken {
         await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
         do {
-            return PushToken(token: try await Messaging.messaging().token(), kind: .fcm)
+            return PushToken(token: try await (Messaging.messaging() as FCMTokens).token(), kind: .fcm)
         } catch {
             throw PushError.Unavailable(detail: error.localizedDescription)
         }
@@ -281,7 +287,7 @@ public final class FirebasePush: Push, @unchecked Sendable {
 
     public func deleteToken() async throws {
         do {
-            try await Messaging.messaging().deleteToken()
+            try await (Messaging.messaging() as FCMTokens).deleteToken()
         } catch {
             throw PushError.Platform(detail: error.localizedDescription)
         }
@@ -316,3 +322,15 @@ public final class FirebasePush: Push, @unchecked Sendable {
         }
     }
 }
+
+/// The FCM registration token, which servers send pushes to. Firebase 13 marks these calls deprecated
+/// in favor of registering by Installation ID (`register(completion:)`, opt-in with
+/// `FirebaseMessagingInstallationIdEnabled`), which servers would have to send to instead; until a
+/// server does, the token is the address. Called through this protocol so the build stays clean.
+private protocol FCMTokens {
+    func token() async throws -> String
+    func deleteToken() async throws
+}
+
+extension Messaging: FCMTokens {}
+

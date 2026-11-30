@@ -27,19 +27,25 @@ public final class RNPushAppDelegate: NSObject, UIApplicationDelegate, UNUserNot
         PushCenter.shared.failed(error.localizedDescription)
     }
 
-    /// Data-only (`content-available`) pushes while the app runs or wakes in the background.
+    /// Data-only (`content-available`) pushes while the app runs or wakes in the background. The
+    /// completion-handler form: the payload stays on the main actor where it arrives.
     public func application(
         _ application: UIApplication,
-        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
-    ) async -> UIBackgroundFetchResult {
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
         let message = PushCenter.message(userInfo, id: "", title: "", body: "")
         PushCenter.shared.post(.received(message: message))
         // A data push with a text (or a text key) is shown here, as on Android: the system shows only
         // pushes with an alert.
-        if (userInfo["aps"] as? [String: Any])?["alert"] == nil, !(message.title.isEmpty && message.body.isEmpty) {
-            await PushCenter.show(message)
+        guard (userInfo["aps"] as? [String: Any])?["alert"] == nil, !(message.title.isEmpty && message.body.isEmpty) else {
+            completionHandler(.newData)
+            return
         }
-        return .newData
+        Task {
+            await PushCenter.show(message)
+            completionHandler(.newData)
+        }
     }
 
     public nonisolated func userNotificationCenter(

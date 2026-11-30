@@ -158,7 +158,9 @@ fun RNText(
     letterSpacing: Float = 0f,
     markdown: Boolean = false,
     textAlign: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start,
-) = RNText(text, style.spec, color, modifier, maxLines, uppercase, letterSpacing, markdown, textAlign)
+    underline: Boolean = false,
+    strikethrough: Boolean = false,
+) = RNText(text, style.spec, color, modifier, maxLines, uppercase, letterSpacing, markdown, textAlign, underline, strikethrough)
 
 /** Text in a theme font. */
 @Composable
@@ -172,6 +174,8 @@ fun RNText(
     letterSpacing: Float = 0f,
     markdown: Boolean = false,
     textAlign: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start,
+    underline: Boolean = false,
+    strikethrough: Boolean = false,
 ) {
     val style = font
     val density = LocalDensity.current
@@ -187,6 +191,12 @@ fun RNText(
             textMotion = TextMotion.Animated,
             letterSpacing = letterSpacing.dp.toSp(),
             textAlign = textAlign,
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.combine(
+                listOfNotNull(
+                    androidx.compose.ui.text.style.TextDecoration.Underline.takeIf { underline },
+                    androidx.compose.ui.text.style.TextDecoration.LineThrough.takeIf { strikethrough },
+                ),
+            ),
         )
     }
     val shown = if (uppercase) text.uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale) else text

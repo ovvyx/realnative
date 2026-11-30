@@ -318,6 +318,18 @@ fn a_module_with_its_own_package_and_background_modes_is_wired_in() {
     let tmp = tempfile::tempdir().unwrap();
     let app = new_app(tmp.path());
     framework_module(&app, "firebase_push", "firebase-push");
+    // Push needs the `aps-environment` entitlement (no push token without it): asked for until the
+    // app target has an entitlements file with it.
+    let err = String::from_utf8_lossy(&rn(&app, &["generate"]).stderr).to_string();
+    assert!(err.contains("module `firebase_push` needs the iOS entitlement `aps-environment`: add an `.entitlements` file"), "{err}");
+    let pbx = app.join("native/ios/App.xcodeproj/project.pbxproj");
+    std::fs::write(&pbx, read(&pbx).replace("PRODUCT_BUNDLE_IDENTIFIER =", "CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER =")).unwrap();
+    let ent = app.join("native/ios/App/App.entitlements");
+    let plist = |keys: &str| format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n{keys}</dict>\n</plist>\n");
+    std::fs::write(&ent, plist("")).unwrap();
+    let err = String::from_utf8_lossy(&rn(&app, &["generate"]).stderr).to_string();
+    assert!(err.contains("native/ios/App/App.entitlements:1:1: module `firebase_push` needs the iOS entitlement `aps-environment`, missing here"), "{err}");
+    std::fs::write(&ent, plist("\t<key>aps-environment</key>\n\t<string>development</string>\n")).unwrap();
     let out = rn(&app, &["generate"]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let pkg = read(&app.join("generated/ios/Package.swift"));
@@ -602,7 +614,7 @@ fn component_parameter_names_do_not_clash_with_generated_code() {
         String::from_utf8_lossy(&out.stderr)
     );
     let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/Components.swift"));
-    assert!(swift.contains("let body_: String") && swift.contains("public init(body body_: String, modifier modifier: String, `default` default_: Bool, `is` is_: Bool"), "{swift}");
+    assert!(swift.contains("let body_: String") && swift.contains("public init(body body_: String, modifier: String, `default` default_: Bool, `is` is_: Bool"), "{swift}");
     assert!(
         swift.contains("enabled: (default_ && is_)") && swift.contains("RNText(body_,"),
         "{swift}"
@@ -1270,6 +1282,23 @@ fn a_screen_can_cover_the_tab_bar() {
 }
 
 #[test]
+fn a_screen_can_turn_the_ios_back_swipe_off() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let ui = app.join("app-ui/src/lib.rs");
+    let src = read(&ui);
+    std::fs::write(&ui, src.replace("    let details = ui.state(false);\n", "    let details = ui.state(false);\n    ui.disable_back_swipe();\n")).unwrap();
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    assert!(swift.contains(".rnScreen(title: nil, backSwipe: false)"), "{swift}");
+    // Twice is an error at the statement.
+    std::fs::write(&ui, src.replace("    let details = ui.state(false);\n", "    let details = ui.state(false);\n    ui.disable_back_swipe();\n    ui.disable_back_swipe();\n")).unwrap();
+    let err = String::from_utf8_lossy(&rn(&app, &["check"]).stderr).to_string();
+    assert!(err.contains("expected one `ui.disable_back_swipe();` per screen"), "{err}");
+}
+
+#[test]
 fn a_screen_can_have_a_background_image() {
     let tmp = tempfile::tempdir().unwrap();
     let app = new_app(tmp.path());
@@ -1723,4 +1752,27 @@ fn shipped_module_bindings_match_their_contracts() {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+#[test]
+fn a_scroll_view_hides_the_keyboard_as_asked_and_text_can_be_underlined() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let ui = app.join("app-ui/src/lib.rs");
+    let src = read(&ui).replace(
+        "        text(&vm.greeting).style(TextStyle::Title).heading(),\n",
+        "        text(&vm.greeting).style(TextStyle::Title).heading(),\n        scroll(vstack![text(\"Haus\").underline().strikethrough().markdown().letter_spacing(1.0)]).keyboard_dismiss(KeyboardDismiss::OnDrag),\n        scroll(vstack![text(\"Plain\")]).keyboard_persists_taps(),\n",
+    );
+    std::fs::write(&ui, src).unwrap();
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    assert!(swift.contains("RNScroll(keyboardDismiss: .onDrag)"), "{swift}");
+    assert!(swift.contains("RNScroll(keyboardPersistTaps: true)"), "{swift}");
+    // In the initializer's order.
+    assert!(swift.contains("letterSpacing: 1, markdown: true, underline: true, strikethrough: true)"), "{swift}");
+    let kt = read(&app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"));
+    assert!(kt.contains("keyboardDismiss = RNKeyboardDismiss.ON_DRAG"), "{kt}");
+    assert!(kt.contains("keyboardPersistTaps = true"), "{kt}");
+    assert!(kt.contains("underline = true, strikethrough = true"), "{kt}");
 }

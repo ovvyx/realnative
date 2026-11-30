@@ -12,6 +12,6 @@ publish.workspace = true
 name = "realnative_l10n"
 
 [dependencies]
-# Locon localization (crate `locon`); local checkout until it is published.
-locon = { path = "../../../locon/locon-rs" }
+# Locon localization (crate `locon` on crates.io).
+locon = "0.1"
 include_dir = "0.7.4"

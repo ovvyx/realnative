@@ -100,6 +100,13 @@ enum Cmd {
         /// iOS simulator name or UDID (default: booted or newest iPhone).
         #[arg(long)]
         simulator: Option<String>,
+        /// Android: a phone connected by USB instead of the emulator; with a serial (`adb devices`),
+        /// that one.
+        #[arg(long, num_args = 0..=1, default_missing_value = "")]
+        device: Option<String>,
+        /// Android: the release build (optimized library for every ABI, the project's signing).
+        #[arg(long)]
+        release: bool,
     },
     /// Compare element frames dumped by the iOS and Android layout-identity UI tests.
     Identity {
@@ -146,8 +153,11 @@ fn real_main() -> Result<()> {
                 bundle_id,
                 framework,
             })?;
+            // The generated packages exist from the start: Xcode and Android Studio resolve them
+            // when the project is opened, before any build step could write them.
+            generate::generate(&config::App::discover(&path)?, false)?;
             println!(
-                "created {name} in {}\nnext: cd {} && realnative run ios --screen counter",
+                "created {name} in {}\nnext: cd {} && realnative run ios --screen counter (or open native/ios / native/android)",
                 path.display(),
                 path.display()
             );
@@ -215,17 +225,36 @@ fn real_main() -> Result<()> {
                     "Android"
                 }
             );
+            if matches!(platform, Platform::Android) {
+                // The app's native libraries and generated code; the APK / bundle is Gradle's.
+                let build = if release { "Release" } else { "Debug" };
+                let kind = build.to_lowercase();
+                println!(
+                    "the APK and bundle come from Gradle (native/android):\n  \
+                     ./gradlew :app:assemble{build}  -> app/build/outputs/apk/{kind}/app-{kind}.apk\n  \
+                     ./gradlew :app:bundle{build}    -> app/build/outputs/bundle/{kind}/app-{kind}.aab\n\
+                     to build and install on a USB phone: realnative run android --device{}",
+                    if release { " --release" } else { "" }
+                );
+            }
         }
         Cmd::Run {
             platform,
             screen,
             simulator,
+            device,
+            release,
         } => {
             let app = config::App::discover(&here)?;
             generate::generate(&app, false)?;
             match platform {
-                Platform::Ios => native::run_ios(&app, screen.as_deref(), simulator.as_deref())?,
-                Platform::Android => native::run_android(&app, screen.as_deref())?,
+                Platform::Ios => {
+                    if device.is_some() || release {
+                        anyhow::bail!("`--device` and `--release` are for Android; for an iPhone, run from Xcode");
+                    }
+                    native::run_ios(&app, screen.as_deref(), simulator.as_deref())?
+                }
+                Platform::Android => native::run_android(&app, screen.as_deref(), device.as_deref(), release)?,
             }
         }
         Cmd::Identity {
