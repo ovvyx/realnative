@@ -58,18 +58,20 @@ Screens look the same on iOS and Android: layout is a flexbox subset (`gap`, `ju
 
 ## Quick start
 
-Requirements (macOS): Rust (stable, via rustup), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`).
+Requirements (macOS): Rust (stable, via [rustup](https://rustup.rs)), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`). Step by step from a clean Mac: [realnative.dev/docs/getting-started](https://realnative.dev/docs/getting-started).
 
 ```sh
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android \
-  armv7-linux-androideabi i686-linux-android x86_64-linux-android   # release builds: every Android ABI
-cargo install --path crates/realnative-cli           # installs the `realnative` command
+cargo install realnative-cli --version 0.1.0-alpha.1   # installs the `realnative` command
 
 realnative new my-app --name MyApp --bundle-id com.example.myapp
 cd my-app
-realnative run ios --screen counter                  # builds Rust + bindings, launches a simulator
-realnative run android --screen counter              # needs a running emulator
+realnative run ios                                    # builds Rust + bindings, launches a simulator
+realnative run android                                # needs a running emulator
 ```
+
+The iOS and Android Rust targets come with the app (`rust-toolchain.toml`). To work on the framework
+itself, clone this repository and create apps with `cargo run -p realnative-cli -- new ..`: they use
+the checkout (`[framework] path` in `realnative.toml`) instead of a released version.
 
 Other commands: `realnative check [--json]` (validate UI and localization), `realnative generate` (write SwiftUI/Compose into `generated/`), `realnative build ios|android [--release]`, `realnative add <module>` (how to use a framework module). `realnative build android --release` builds every Android ABI (32-bit phones included); `./gradlew :app:bundleRelease` then makes the store bundle with the signing configured in the host project.
 
