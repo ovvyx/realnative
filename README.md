@@ -14,7 +14,11 @@ RealNative is an open-source framework for building mobile apps with a single Ru
 ## See it
 
 <!-- To play inline on GitHub: edit this file on github.com, drag the demo MP4 here, and replace the image link below with the URL GitHub inserts. -->
-[![The shop example: one Rust app on iPhone (SwiftUI, left) and Android (Jetpack Compose, right)](.github/media/demo.jpg)](https://realnative.dev)
+[![The shop example: one Rust app on iPhone (SwiftUI, left) and Android (Jetpack Compose, right)](https://github.com/user-attachments/assets/d4f60b91-fd75-4f9a-ae9f-263e57e07bb9)](https://realnative.dev)
+
+
+
+
 
 The [shop example](examples/shop): 3000 products in lazy grids and lists, shelves that scroll sideways, product pages and a cart. One Rust codebase; left an iPhone (SwiftUI), right Android (Jetpack Compose). Screen recordings with the pauses cut, motion at real speed.
 
