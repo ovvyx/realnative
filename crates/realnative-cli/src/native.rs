@@ -419,10 +419,18 @@ pub fn run_android(app: &App, screen: Option<&str>, device: Option<&str>, releas
     }
     let application_id = app.config.android_application_id();
     if let Err(e) = run(&mut g) {
+        // Gradle has no install task for a build type without signing.
+        let unsigned = if release {
+            "\n\nIf Gradle reports that task 'installRelease' was not found, the release build is not signed: add\n\
+             `signingConfig = signingConfigs.getByName(\"debug\")` (or your own key) to `buildTypes { release { .. } }`\n\
+             in native/android/app/build.gradle.kts."
+        } else {
+            ""
+        };
         bail!(
             "{e:#}\n\nIf the install failed with INSTALL_FAILED_UPDATE_INCOMPATIBLE, a version signed with another key is installed\n\
              (from the store, or the other of debug / release). Uninstalling it deletes its data:\n  \
-             adb -s {serial} uninstall {application_id}"
+             adb -s {serial} uninstall {application_id}{unsigned}"
         );
     }
     let c = &app.config.app;

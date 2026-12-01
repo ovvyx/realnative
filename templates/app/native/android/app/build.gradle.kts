@@ -17,6 +17,18 @@ android {
         compose = true
         buildConfig = true
     }
+    buildTypes {
+        release {
+            // R8 makes the app several times smaller and starts it faster. The rules for the Rust
+            // bindings come with the generated logic module.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Signed with the debug key so `realnative run android --release` installs right away.
+            // Before publishing, sign with your own key (see "Release builds" in the docs).
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 dependencies {
     implementation(project(":realnative-ui"))

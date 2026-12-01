@@ -17,6 +17,18 @@ android {
         compose = true
         buildConfig = true
     }
+    // A demo app: release builds are signed with the debug key so they install on any device or
+    // emulator (a store app configures its own signing here).
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+            // R8: smaller and faster to start (Compose especially); the rules for the Rust bindings
+            // come with the generated logic module.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
 }
 dependencies {
     implementation(project(":realnative-ui"))

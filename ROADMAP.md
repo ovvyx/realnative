@@ -22,10 +22,20 @@ are not promised; the order is.
 
 - **Releases**: store builds of the pilot app; release checklist (signing, every Android ABI, R8,
   iOS archive); measurements of start-up time, memory and app size.
-- **Publishing**: the crates on crates.io (as `0.x` alpha versions), the Swift package from git tags,
-  the Android modules from a Maven repository; `realnative new` without a framework checkout.
+- **Publishing**: done for crates.io (`0.1.0-alpha`); `realnative new` works without a framework
+  checkout. Next: the Swift package from git tags and the Android runtime from a Maven repository.
 - **Documentation site** with a page per integration, and a reference for coding agents.
 - **Migration tooling**: a report of what an existing app uses and how each part maps to RealNative.
+
+## More platforms, after mobile 1.0
+
+The same approach on each: the UI generated as the platform's own UI code, the logic the same Rust
+library, nothing in between at run time.
+
+- **macOS**: SwiftUI (shares most of the iOS runtime).
+- **Windows**: WinUI 3.
+- **Web**: generated HTML/CSS with the logic compiled to WebAssembly.
+- Linux and other targets: to be decided.
 
 ## Integrations, later
 

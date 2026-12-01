@@ -1,0 +1,29 @@
+name: CI
+
+# Every push and pull request: the workspace tests and lints, and the examples' UI and logic crates
+# compiled against the framework (the UI crates are only compiled, never linked into an app: errors
+# in the public API show up here).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup show
+      - name: Tests
+        run: cargo test --workspace
+      - name: Clippy
+        run: cargo clippy --workspace -- -D warnings
+      - name: Examples compile
+        run: |
+          for e in examples/*/; do
+            echo "== $e"
+            (cd "$e" && cargo check -p app-ui -p app-logic)
+          done
