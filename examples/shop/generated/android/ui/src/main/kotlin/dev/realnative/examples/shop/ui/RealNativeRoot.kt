@@ -17,7 +17,7 @@ object RealNative {
         if (installed) return
         installed = true
         RNChanges.listen { after -> rnChanges(after) }
-        RNTheme.install(listOf(0xF97316L to 0xEA580CL, 0xDB2777L to 0xBE185DL, 0xEDE9E3L to 0x2A2A2DL, 0xE11D48L to 0xFB7185L, 0x1C1917L to 0xF5F5F4L, 0x78716CL to 0xA8A29EL, 0xFFFFFFL to 0x111111L, 0xF7F5F2L to 0x0F0F10L, 0x1F2937L to 0xF5F5F4L, 0xE11D48L to 0xFB7185L, 0x1C1917L to 0x000000L, 0xD97706L to 0xFBBF24L, 0xFFFFFFL to 0x1C1C1EL), mapOf("PAGE" to (0xF7F5F2L to 0x0F0F10L), "PRIMARY" to (0x1F2937L to 0xF5F5F4L), "ON_PRIMARY" to (0xFFFFFFL to 0x111111L)), mapOf(RNTextStyle.TITLE to RNFontSpec(22f, 28f, 700), RNTextStyle.BODY to RNFontSpec(16f, 24f, 400)))
+        RNTheme.install(listOf(0x4B55C2L to 0x434BA8L, 0x3A9F8CL to 0x2F7F70L, 0xEDE9E3L to 0x2A2A2DL, 0xE11D48L to 0xFB7185L, 0x1C1917L to 0xF5F5F4L, 0x78716CL to 0xA8A29EL, 0xFFFFFFL to 0x111111L, 0xF7F5F2L to 0x0F0F10L, 0x1F2937L to 0xF5F5F4L, 0xE11D48L to 0xFB7185L, 0x1C1917L to 0x000000L, 0x2F7F70L to 0x6FCFBCL, 0xFFFFFFL to 0x1C1C1EL), mapOf("PAGE" to (0xF7F5F2L to 0x0F0F10L), "PRIMARY" to (0x1F2937L to 0xF5F5F4L), "ON_PRIMARY" to (0xFFFFFFL to 0x111111L)), mapOf(RNTextStyle.TITLE to RNFontSpec(22f, 28f, 700), RNTextStyle.BODY to RNFontSpec(16f, 24f, 400)))
         rnLoconApply(rnLoconStart(RNStrings.deviceLanguages(), RNStrings.savedLanguage))
     }
 }

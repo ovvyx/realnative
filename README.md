@@ -11,6 +11,13 @@ RealNative is an open-source framework for building mobile apps with a single Ru
 - **Runs on older phones too: iOS 18+ and Android 7.0+ (API 24).** Older and low-end Android phones run the app with nothing extra on top: no JavaScript engine to start, no bridge to cross on every tap or scroll. The UI is plain Jetpack Compose and SwiftUI, the logic is compiled Rust. Both minimum versions are covered by the test suite on every change.
 - **The same features on iOS and Android.** A UI property works on both platforms, including ones mobile frameworks often ship for one platform only (for example scroll content insets and centring). The rare exceptions, where one platform's native control has no equivalent, are marked in the docs. The same UI tests run on both platforms.
 
+## See it
+
+<!-- To play inline on GitHub: edit this file on github.com, drag the demo MP4 here, and replace the image link below with the URL GitHub inserts. -->
+[![The shop example: one Rust app on iPhone (SwiftUI, left) and Android (Jetpack Compose, right)](.github/media/demo.jpg)](https://realnative.dev)
+
+The [shop example](examples/shop): 3000 products in lazy grids and lists, shelves that scroll sideways, product pages and a cart. One Rust codebase; left an iPhone (SwiftUI), right Android (Jetpack Compose). Screen recordings with the pauses cut, motion at real speed.
+
 > **Status: alpha.** A real production app runs on RealNative on both platforms: screens, navigation, lists, input, animation, localization, purchases, push, crash reports. APIs still change, and not every component has its full property set yet. See the [roadmap](ROADMAP.md).
 
 ## What it looks like
@@ -61,7 +68,7 @@ Screens look the same on iOS and Android: layout is a flexbox subset (`gap`, `ju
 Requirements (macOS): Rust (stable, via [rustup](https://rustup.rs)), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`). Step by step from a clean Mac: [realnative.dev/docs/getting-started](https://realnative.dev/docs/getting-started).
 
 ```sh
-cargo install realnative-cli --version 0.1.0-alpha.1   # installs the `realnative` command
+cargo install realnative-cli --version 0.1.0-alpha.2   # installs the `realnative` command
 
 realnative new my-app --name MyApp --bundle-id com.example.myapp
 cd my-app

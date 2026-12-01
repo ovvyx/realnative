@@ -56,6 +56,33 @@ final class DemoTourUITests: XCTestCase {
         sleep(2)
     }
 
+    /// About 20 seconds for a looping clip: launch, fast grid scrolling, a product, the shelves.
+    @MainActor
+    func testShortTour() throws {
+        let env = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(env["DEMO_TOUR"] == "1", "set DEMO_TOUR=1 to walk through the shop")
+        let app = env["DEMO_BUNDLE"].map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Winter sale"].waitForExistence(timeout: 20))
+        sleep(1)
+        for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        let product = any(app, "label == 'Arc Stool'")
+        if product.waitForExistence(timeout: 5) { product.tap() }
+        sleep(1)
+        let add = any(app, "label == 'Add to cart' OR label BEGINSWITH 'In cart'")
+        if add.waitForExistence(timeout: 5) { add.tap() }
+        sleep(1)
+        app.navigationBars.buttons.firstMatch.tap()
+        tab(app, "Discover")
+        sleep(1)
+        for _ in 0..<2 { app.swipeUp(velocity: .fast) }
+        app.swipeLeft(velocity: .fast)
+        sleep(1)
+    }
+
     /// The first element with this label, whatever its type (a pressable may be a button or not).
     @MainActor private func any(_ app: XCUIApplication, _ format: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
