@@ -83,6 +83,22 @@ final class DemoTourUITests: XCTestCase {
         sleep(1)
     }
 
+    /// How many accessibility elements the shop screen exposes (XCUITest snapshots them all before
+    /// every action).
+    @MainActor
+    func testAccessibilityElementCount() throws {
+        let env = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(env["DEMO_TOUR"] == "1", "set DEMO_TOUR=1")
+        let app = env["DEMO_BUNDLE"].map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Winter sale"].waitForExistence(timeout: 20))
+        sleep(2)
+        let all = app.descendants(matching: .any).count
+        let texts = app.staticTexts.count, images = app.images.count, others = app.otherElements.count
+        print("AX-COUNT all=\(all) staticTexts=\(texts) images=\(images) other=\(others)")
+    }
+
     /// The first element with this label, whatever its type (a pressable may be a button or not).
     @MainActor private func any(_ app: XCUIApplication, _ format: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
