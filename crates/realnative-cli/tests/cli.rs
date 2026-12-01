@@ -777,7 +777,7 @@ fn list_items_need_a_vec_of_records_with_an_id() {
         &app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"),
     );
     assert!(
-        kt.contains("itemsIndexed(vm.rows, key = { _, r -> r.id }) { index, r ->"),
+        kt.contains("itemsIndexed(vm.rows, key = { _, rnKey -> rnKey.id }) { index, r ->"),
         "{kt}"
     );
     // A chat: the list runs from the end.
@@ -792,6 +792,42 @@ fn list_items_need_a_vec_of_records_with_an_id() {
     assert!(swift.contains("inverted: true") && swift.contains(".rnListItem(inverted: true, horizontal: false)"), "{swift}");
     let kt = read(&app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"));
     assert!(kt.contains("inverted = true") && kt.contains("RNListItem(false, true, if (index == 0)"), "{kt}");
+    // A grid: cells in columns, the header across them.
+    std::fs::write(
+        &ui,
+        src.replace("note(&vm.details)", "list(&vm.rows, |r| text(&r.name)).columns(2).column_gap(8.0).row_gap(12.0).header(text(\"Top\"))"),
+    )
+    .unwrap();
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    assert!(swift.contains("columns: 2, columnGap: 8, rowGap: 12"), "{swift}");
+    let kt = read(&app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"));
+    assert!(kt.contains("RNGrid(") && kt.contains("columns = 2") && kt.contains("columnGap = 8f, rowGap = 12f"), "{kt}");
+    assert!(kt.contains("item(key = \"rn:header\", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) })"), "{kt}");
+    assert!(kt.contains("items(vm.rows.size, key = { vm.rows[it].id }) { rnIndex ->") && kt.contains("val r = vm.rows[rnIndex]"), "{kt}");
+    // Separators go between rows of cells; an inverted grid starts at the bottom.
+    std::fs::write(
+        &ui,
+        src.replace("note(&vm.details)", "list(&vm.rows, |r| text(&r.name)).columns(3).row_gap(4.0).separator(text(\"-\")).inverted()"),
+    )
+    .unwrap();
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    assert!(swift.contains("inverted: true") && swift.contains("columns: 3, rowGap: 4, gridRows: true"), "{swift}");
+    assert!(swift.contains("ForEach(Array(stride(from: 0, to: vm.rows.count, by: 3)), id: \\.self) { rnRow in"), "{swift}");
+    assert!(swift.contains("ForEach(vm.rows[rnRow..<min(rnRow + 3, vm.rows.count)], id: \\.id) { r in"), "{swift}");
+    assert!(swift.contains(".rnListItem(inverted: true, horizontal: false)"), "{swift}");
+    let kt = read(&app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"));
+    assert!(kt.contains("RNGrid(") && kt.contains("inverted = true"), "{kt}");
+    assert!(kt.contains("for (rnRow in 0 until vm.rows.size step 3) {"), "{kt}");
+    assert!(kt.contains("if (rnRow > 0) item(key = \"rn:separator:${vm.rows[rnRow].id}\""), "{kt}");
+    assert!(kt.contains("items(minOf(3, vm.rows.size - rnRow), key = { vm.rows[rnRow + it].id }) { rnCell ->"), "{kt}");
+    // A grid scrolls vertically; its cells do not move.
+    std::fs::write(&ui, src.replace("note(&vm.details)", "list(&vm.rows, |r| text(&r.name)).horizontal().columns(2)")).unwrap();
+    let err = String::from_utf8_lossy(&rn(&app, &["check"]).stderr).to_string();
+    assert!(err.contains("`columns` is for a vertical `list(..)`"), "{err}");
 }
 
 #[test]
@@ -1775,4 +1811,95 @@ fn a_scroll_view_hides_the_keyboard_as_asked_and_text_can_be_underlined() {
     assert!(kt.contains("keyboardDismiss = RNKeyboardDismiss.ON_DRAG"), "{kt}");
     assert!(kt.contains("keyboardPersistTaps = true"), "{kt}");
     assert!(kt.contains("underline = true, strikethrough = true"), "{kt}");
+}
+
+#[test]
+fn lists_take_scroll_events_viewable_rows_sections_horizontal_grids_and_scroll_methods() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let logic = app.join("app-logic/src/lib.rs");
+    let records = "#[derive(uniffi::Record, Clone, Debug, PartialEq)]\npub struct Row { pub id: String, pub name: String, pub at: i64 }\n\
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]\npub struct Group { pub id: String, pub title: String, pub items: Vec<Row> }\n\
+#[derive(uniffi::Record, Clone, Copy, Debug, PartialEq)]\npub struct Seen { pub first: i64, pub last: i64 }\n\
+#[derive(uniffi::Record, Clone, Copy, Debug, PartialEq)]\npub struct Pos { pub y: f64, pub content_height: f64 }\n\
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]\npub struct CounterVm {\n    pub rows: Vec<Row>,\n    pub groups: Vec<Group>,\n    pub target: i64,";
+    let src = read(&logic)
+        .replacen("#[derive(uniffi::Record, Clone, Debug, PartialEq)]\npub struct CounterVm {", records, 1)
+        .replacen("    Increment,\n", "    Seen(Seen),\n    Scrolled(Pos),\n    Increment,\n", 1);
+    assert!(src.contains("pub struct Group"), "the template's view model moved");
+    std::fs::write(&logic, src).unwrap();
+    let ui = app.join("app-ui/src/lib.rs");
+    let base = read(&ui).replace("    let details = ui.state(false);\n", "    let details = ui.state(false);\n    let r = ui.scroll_ref();\n    let s = ui.scroll_ref();\n");
+    let with = |view: &str| {
+        std::fs::write(&ui, base.replace("note(&vm.details)", view)).unwrap();
+    };
+    with(
+        "vstack![\
+            button(\"Go\").on_press(r.scroll_to_index_at(vm.target, 0.5, true)),\
+            button(\"Id\").on_press(r.scroll_to_id(\"7\", false)),\
+            button(\"Cat\").on_press(s.scroll_to_section(2, true)),\
+            list(&vm.rows, |x| text(&x.name)).header(text(\"Top\")).scroll_ref(&r)\
+                .on_viewable_items_changed(ui.send_with(CounterEvent::Seen)).item_visible_percent_threshold(50.0)\
+                .on_scroll(ui.send_with(CounterEvent::Scrolled)).scroll_event_throttle(200.0)\
+                .initial_scroll_index(3).maintain_visible_content_position().autoscroll_to_top_threshold(40.0),\
+            section_list(&vm.groups, |g| &g.items, |g| text(&g.title), |x| text(&x.name)).scroll_ref(&s).sticky_headers(true),\
+            list(&vm.rows, |x| text(&x.name)).horizontal().rows(2).row_gap(4.0).separator(text(\"|\")).height(120.0),\
+        ]",
+    );
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    for want in [
+        "r.scrollToIndex(Int(vm.target), position: 0.5, animated: true)",
+        "r.scrollToId(\"7\", position: 0, animated: false)",
+        "s.scrollToSection(2, animated: true)",
+        "targets: RNRowTargets(idOfIndex: { i in vm.rows.indices.contains(i) ? vm.rows[i].id : nil }",
+        "initialIndex: 3",
+        "maintainPosition: true, startKey: vm.rows.first.map { \"\\($0.id)\" }, autoscrollThreshold: 40",
+        "viewableThreshold: 50, onViewable: { m in send(.seen(Seen(first: m.first, last: m.last))) }",
+        "throttleMs: 200, onScroll: { m in send(.scrolled(Pos(y: m.y, contentHeight: m.contentHeight))) }",
+        ".rnViewable(\"\\(x.id)\")",
+        "pinnedHeaders: true",
+        "Section {",
+        ".id(\"rn:section:\\(g.id)\")",
+        "horizontal: true",
+        "columns: 2, rowGap: 4, gridRows: true",
+        "VStack(alignment: .leading, spacing: 4) {",
+    ] {
+        assert!(swift.contains(want), "missing {want}\n{swift}");
+    }
+    let kt = read(&app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"));
+    for want in [
+        "r.scrollToIndex(vm.target.toInt(), position = 0.5f, animated = true)",
+        "s.scrollToSection(2, animated = true)",
+        "lazyIndex = { 1 + it }",
+        "indexOfId = { k -> vm.rows.indexOfFirst { it.id.toString() == k } }",
+        "initialIndex = 3",
+        "startKey = vm.rows.firstOrNull()?.id, autoscrollThreshold = 40f",
+        "viewableThreshold = 50f, onViewable = { m -> send(CounterEvent.Seen(Seen(first = m.first, last = m.last))) }",
+        "rowOfKey = { k -> vm.rows.indexOfFirst { it.id == k } }",
+        "throttleMs = 200, onScroll = { m -> send(CounterEvent.Scrolled(Pos(y = m.y, contentHeight = m.contentHeight))) }",
+        "sectionIndex = { k -> 0 + vm.groups.take(k).sumOf { g -> 1 + g.items.size } }",
+        "rnSectionHeader(key = \"rn:section:${g.id}\", sticky = true)",
+        "itemsIndexed(g.items, key = { _, rnKey -> \"${g.id}/${rnKey.id}\" })",
+        "RNGrid(",
+        "columns = 2, horizontal = true",
+        "RNGridItem(horizontal = true)",
+    ] {
+        assert!(kt.contains(want), "missing {want}\n{kt}");
+    }
+    // Methods for the view the handle is attached to; rows of a horizontal grid; sticky headers of sections.
+    let cases = [
+        ("vstack![button(\"x\").on_press(s.scroll_to_index(1, true)), section_list(&vm.groups, |g| &g.items, |g| text(&g.title), |x| text(&x.name)).scroll_ref(&s)]", "use `scroll_to_section`"),
+        ("vstack![button(\"x\").on_press(r.scroll_to_section(1, true)), list(&vm.rows, |x| text(&x.name)).scroll_ref(&r)]", "is for a `section_list(..)`"),
+        ("list(&vm.rows, |x| text(&x.name)).rows(2)", "put it after `.horizontal()`"),
+        ("list(&vm.rows, |x| text(&x.name)).sticky_headers(false)", "is for `section_list(..)`"),
+        ("section_list(&vm.groups, |g| &g.items, |g| text(&g.title), |x| text(&x.name)).on_viewable_items_changed(ui.send_with(CounterEvent::Seen))", "is for `list(..)`"),
+        ("section_list(&vm.groups, |g| &g.title, |g| text(&g.title), |x| text(&x.name))", "must be a `Vec<Row>` field of `Group`"),
+    ];
+    for (view, msg) in cases {
+        with(view);
+        let err = String::from_utf8_lossy(&rn(&app, &["check"]).stderr).to_string();
+        assert!(err.contains(msg), "{view}: expected {msg}\n{err}");
+    }
 }

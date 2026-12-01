@@ -39,11 +39,16 @@ public struct RNScrollMetrics: Sendable, Equatable {
     }
 }
 
-/// Methods of a `ui.scroll_ref()`: scroll to an offset, to the end, flash the indicators.
+/// Methods of a `ui.scroll_ref()`: scroll to an offset, to the end, flash the indicators; on a list
+/// also to a row (by index or id) or a section.
 @MainActor @Observable public final class RNScrollController {
     enum Request: Equatable {
         case to(x: Double, y: Double, animated: Bool)
         case toEnd(animated: Bool)
+        case toIndex(Int, position: Double, animated: Bool)
+        case toId(String, position: Double, animated: Bool)
+        case toSection(Int, animated: Bool)
+        case toStart(animated: Bool)
     }
 
     private(set) var request: Request?
@@ -55,10 +60,36 @@ public struct RNScrollMetrics: Sendable, Equatable {
     public func scrollTo(x: Double, y: Double, animated: Bool) { send(.to(x: x, y: y, animated: animated)) }
     public func scrollToEnd(animated: Bool) { send(.toEnd(animated: animated)) }
     public func flashIndicators() { flashCount += 1 }
+    public func scrollToIndex(_ index: Int, position: Double = 0, animated: Bool) {
+        send(.toIndex(index, position: position, animated: animated))
+    }
+    public func scrollToId(_ id: String, position: Double = 0, animated: Bool) {
+        send(.toId(id, position: position, animated: animated))
+    }
+    public func scrollToSection(_ index: Int, animated: Bool) { send(.toSection(index, animated: animated)) }
+    func scrollToStart(animated: Bool) { send(.toStart(animated: animated)) }
 
     private func send(_ r: Request) {
         request = r
         requestCount += 1
+    }
+}
+
+/// How a list finds its rows for `scroll_to_index` / `scroll_to_id` / `scroll_to_section` and
+/// `initial_scroll_index`: the scroll target identity of a row index, the index of a row id, the
+/// identity of a section header.
+public struct RNRowTargets {
+    let idOfIndex: (Int) -> (any Hashable & Sendable)?
+    let indexOfId: (String) -> Int?
+    let idOfSection: (Int) -> (any Hashable & Sendable)?
+    let initialIndex: Int?
+
+    public init(idOfIndex: @escaping (Int) -> (any Hashable & Sendable)?, indexOfId: @escaping (String) -> Int?,
+                idOfSection: @escaping (Int) -> (any Hashable & Sendable)? = { _ in nil }, initialIndex: Int? = nil) {
+        self.idOfIndex = idOfIndex
+        self.indexOfId = indexOfId
+        self.idOfSection = idOfSection
+        self.initialIndex = initialIndex
     }
 }
 
@@ -78,12 +109,16 @@ public struct RNScroll<Content: View>: View {
     let alwaysBounce: Bool?
     let refresh: RNRefreshConfig?
     let controller: RNScrollController?
+    let rows: RNRowTargets?
     let contentOffset: CGPoint?
     let throttleMs: Double
     let keyboardPersistTaps: Bool
     let keyboardDismiss: RNKeyboardDismiss
     let onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd,
         onContentSizeChange: ((RNScrollMetrics) -> Void)?
+    /// Every geometry change, unthrottled (lists: end reached, distance from the start); never
+    /// crosses into Rust itself.
+    let onMetrics: ((RNScrollMetrics) -> Void)?
     let content: Content
 
     @State private var position = ScrollPosition()
@@ -96,6 +131,10 @@ public struct RNScroll<Content: View>: View {
     @State private var trailing: Task<Void, Never>?
     @State private var tracker = RNScrollTracker()
     @State private var viewport: CGSize = .zero
+    @State private var initialIndexDone = false
+    /// Scrolls to rows by identity with their anchor honored, also rows a lazy stack has not built
+    /// yet (`ScrollPosition.scrollTo(id:)` only brings those into view).
+    @State private var reader: ScrollViewProxy?
 
     public init(horizontal: Bool = false, paging: Bool = false, indicators: Bool = true, enabled: Bool = true,
                 snapInterval: Double? = nil, snapOffsets: [Double]? = nil, snapAlignment: RNSnapAlignment = .start,
@@ -105,8 +144,10 @@ public struct RNScroll<Content: View>: View {
                 fillViewport: Bool = false, bounces: Bool = true, alwaysBounce: Bool? = nil,
                 refreshing: Bool = false, refreshTint: UInt32? = nil, refreshTitle: String? = nil,
                 refreshEnabled: Bool = true, onRefresh: (() -> Void)? = nil,
-                controller: RNScrollController? = nil, contentOffset: CGPoint? = nil, throttleMs: Double = 100,
+                controller: RNScrollController? = nil, rows: RNRowTargets? = nil,
+                contentOffset: CGPoint? = nil, throttleMs: Double = 100,
                 keyboardPersistTaps: Bool = false, keyboardDismiss: RNKeyboardDismiss = .none,
+                onMetrics: ((RNScrollMetrics) -> Void)? = nil,
                 onScroll: ((RNScrollMetrics) -> Void)? = nil,
                 onScrollBeginDrag: ((RNScrollMetrics) -> Void)? = nil,
                 onScrollEndDrag: ((RNScrollMetrics) -> Void)? = nil,
@@ -131,6 +172,7 @@ public struct RNScroll<Content: View>: View {
             RNRefreshConfig(refreshing: refreshing, tint: refreshTint, title: refreshTitle, enabled: refreshEnabled, onRefresh: $0)
         }
         self.controller = controller
+        self.rows = rows
         self.contentOffset = contentOffset
         self.throttleMs = throttleMs
         self.keyboardPersistTaps = keyboardPersistTaps
@@ -141,6 +183,7 @@ public struct RNScroll<Content: View>: View {
         self.onMomentumScrollBegin = onMomentumScrollBegin
         self.onMomentumScrollEnd = onMomentumScrollEnd
         self.onContentSizeChange = onContentSizeChange
+        self.onMetrics = onMetrics
         self.content = content()
     }
 
@@ -169,7 +212,9 @@ public struct RNScroll<Content: View>: View {
             .onChange(of: controller?.requestCount) { _, _ in
                 if let r = controller?.request { perform(r) }
             }
-        withTarget(withInsets(scroll))
+        ScrollViewReader { p in
+            withTarget(withInsets(scroll)).onAppear { reader = p }
+        }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { if fillViewport { viewport = $0 } }
             .fixedSize(horizontal: false, vertical: horizontal)
     }
@@ -211,6 +256,7 @@ public struct RNScroll<Content: View>: View {
         let old = metrics
         metrics = m
         tracker.offset = horizontal ? m.x : m.y
+        onMetrics?(m)
         guard m.contentWidth > 0 || m.contentHeight > 0 else { return }
         if !offsetApplied {
             // Not during the geometry update itself (ignored there): on the next turn of the run loop.
@@ -224,6 +270,12 @@ public struct RNScroll<Content: View>: View {
                 return
             }
             offsetApplied = true
+        }
+        if !initialIndexDone {
+            initialIndexDone = true
+            if let i = rows?.initialIndex, i > 0 {
+                Task { @MainActor in perform(.toIndex(i, position: 0, animated: false)) }
+            }
         }
         if old?.contentWidth != m.contentWidth || old?.contentHeight != m.contentHeight || !sizeReported {
             sizeReported = true
@@ -283,6 +335,26 @@ public struct RNScroll<Content: View>: View {
         case let .toEnd(animated):
             let edge: Edge = horizontal ? .trailing : .bottom
             if animated { withAnimation { position.scrollTo(edge: edge) } } else { position.scrollTo(edge: edge) }
+        case let .toIndex(i, pos, animated):
+            if let id = rows?.idOfIndex(i) { scroll(to: id, pos, animated) }
+        case let .toId(key, pos, animated):
+            if let i = rows?.indexOfId(key), let id = rows?.idOfIndex(i) { scroll(to: id, pos, animated) }
+        case let .toStart(animated):
+            let edge: Edge = horizontal ? .leading : .top
+            if animated { withAnimation { position.scrollTo(edge: edge) } } else { position.scrollTo(edge: edge) }
+        case let .toSection(i, animated):
+            if let id = rows?.idOfSection(i) { scroll(to: id, 0, animated) }
+        }
+    }
+
+    /// A row (its scroll target identity) at `pos` of the visible area: 0 start, 1 end.
+    private func scroll(to id: any Hashable & Sendable, _ pos: Double, _ animated: Bool) {
+        let anchor = horizontal ? UnitPoint(x: pos, y: 0.5) : UnitPoint(x: 0.5, y: pos)
+        guard let reader else { return }
+        if animated {
+            withAnimation { reader.scrollTo(id, anchor: anchor) }
+        } else {
+            reader.scrollTo(id, anchor: anchor)
         }
     }
 }

@@ -80,28 +80,102 @@ data class RNScrollMetrics(
     val viewportWidth: Double, val viewportHeight: Double,
 )
 
-/** Methods of a `ui.scroll_ref()`: scrollTo, scrollToEnd, flashScrollIndicators. */
+/**
+ * Methods of a `ui.scroll_ref()`: scrollTo, scrollToEnd, flashScrollIndicators; on a list also to a
+ * row (by index or id) or a section header. The scroll view or list it is attached to is the [Target].
+ */
 class RNScrollController {
-    internal var state: ScrollState? = null
-    internal var scope: CoroutineScope? = null
-    internal var horizontal = false
-    internal var density = 1f
-    /** `content_inset` at the start of the scroll axis (dp): offset 0 is the content start. */
-    internal var start = 0f
+    internal interface Target {
+        fun to(x: Float, y: Float, animated: Boolean)
+        fun toEnd(animated: Boolean)
+        fun toIndex(index: Int, position: Float, animated: Boolean) {}
+        fun toId(id: String, position: Float, animated: Boolean) {}
+        fun toSection(index: Int, animated: Boolean) {}
+    }
+
+    internal var target: Target? = null
     internal var flash by mutableIntStateOf(0)
 
-    fun scrollTo(x: Float, y: Float, animated: Boolean) {
-        val s = state ?: return
-        val px = (((if (horizontal) x else y) + start) * density).roundToInt().coerceIn(0, s.maxValue)
-        scope?.launch { if (animated) s.animateScrollTo(px) else s.scrollTo(px) }
-    }
-
-    fun scrollToEnd(animated: Boolean) {
-        val s = state ?: return
-        scope?.launch { if (animated) s.animateScrollTo(s.maxValue) else s.scrollTo(s.maxValue) }
-    }
-
+    fun scrollTo(x: Float, y: Float, animated: Boolean) { target?.to(x, y, animated) }
+    fun scrollToEnd(animated: Boolean) { target?.toEnd(animated) }
     fun flashIndicators() { flash++ }
+    fun scrollToIndex(index: Int, position: Float = 0f, animated: Boolean) { target?.toIndex(index, position, animated) }
+    fun scrollToId(id: String, position: Float = 0f, animated: Boolean) { target?.toId(id, position, animated) }
+    fun scrollToSection(index: Int, animated: Boolean) { target?.toSection(index, animated) }
+}
+
+/**
+ * Scroll events of a scroll view or list, as in [RNScroll]: drag begin / end, momentum begin / end
+ * (a fling after the finger lifts), `onScroll` at most every [throttleMs] (the last offset always
+ * delivered) and content size changes ([size] changing). Nothing crosses into Rust per frame.
+ */
+@Composable
+internal fun RNScrollEvents(
+    interactions: androidx.compose.foundation.interaction.InteractionSource,
+    isScrolling: () -> Boolean,
+    position: () -> Any,
+    size: () -> Any?,
+    metrics: () -> RNScrollMetrics,
+    throttleMs: Int,
+    onScroll: ((RNScrollMetrics) -> Unit)?,
+    onScrollBeginDrag: ((RNScrollMetrics) -> Unit)?,
+    onScrollEndDrag: ((RNScrollMetrics) -> Unit)?,
+    onMomentumScrollBegin: ((RNScrollMetrics) -> Unit)?,
+    onMomentumScrollEnd: ((RNScrollMetrics) -> Unit)?,
+    onContentSizeChange: ((RNScrollMetrics) -> Unit)?,
+) {
+    val events = rememberUpdatedState(listOf(onScroll, onScrollBeginDrag, onScrollEndDrag,
+        onMomentumScrollBegin, onMomentumScrollEnd, onContentSizeChange))
+    val m = rememberUpdatedState(metrics)
+    if (events.value.all { it == null }) return
+    LaunchedEffect(interactions) {
+        var momentum = false
+        launch {
+            interactions.interactions.collect { i ->
+                when (i) {
+                    is DragInteraction.Start -> events.value[1]?.invoke(m.value())
+                    is DragInteraction.Stop, is DragInteraction.Cancel -> {
+                        events.value[2]?.invoke(m.value())
+                        withFrameNanos { }
+                        // Moving again soon after the finger lifted: a fling (or a snap/paging settle).
+                        // A parent in the nested-scroll chain (pull to refresh) can delay the fling by
+                        // a few frames, so wait briefly rather than check one frame.
+                        val moving = isScrolling() || withTimeoutOrNull(150) {
+                            snapshotFlow { isScrolling() }.first { it }
+                        } == true
+                        if (moving && !momentum) {
+                            momentum = true; events.value[3]?.invoke(m.value())
+                        }
+                    }
+                }
+            }
+        }
+        launch {
+            snapshotFlow { isScrolling() }.collect { moving ->
+                if (!moving && momentum) { momentum = false; events.value[4]?.invoke(m.value()) }
+            }
+        }
+        launch {
+            var last = 0L; var trailing: Job? = null
+            // Only movement: no event when the view appears (as iOS).
+            snapshotFlow { position() }.drop(1).collect {
+                val f = events.value[0] ?: return@collect
+                val now = System.currentTimeMillis()
+                if (now - last >= throttleMs) {
+                    trailing?.cancel(); trailing = null; last = now; f(m.value())
+                } else if (trailing == null) {
+                    // The last offset is always delivered, once the interval has passed.
+                    trailing = launch {
+                        delay(throttleMs - (now - last))
+                        last = System.currentTimeMillis(); trailing = null; events.value[0]?.invoke(m.value())
+                    }
+                }
+            }
+        }
+        launch {
+            snapshotFlow { size() }.collect { if (it != null) events.value[5]?.invoke(m.value()) }
+        }
+    }
 }
 
 @Composable
@@ -163,8 +237,15 @@ fun RNScroll(
     var contentPx by remember { mutableStateOf(IntSize.Zero) }
     var centerShiftPx by remember { mutableIntStateOf(0) }
     if (controller != null) {
-        controller.state = state; controller.scope = scope
-        controller.horizontal = horizontal; controller.density = density; controller.start = startIn
+        controller.target = object : RNScrollController.Target {
+            override fun to(x: Float, y: Float, animated: Boolean) {
+                val px = (((if (horizontal) x else y) + startIn) * density).roundToInt().coerceIn(0, state.maxValue)
+                scope.launch { if (animated) state.animateScrollTo(px) else state.scrollTo(px) }
+            }
+            override fun toEnd(animated: Boolean) {
+                scope.launch { if (animated) state.animateScrollTo(state.maxValue) else state.scrollTo(state.maxValue) }
+            }
+        }
     }
 
     // Offsets as the app sees them (dp): 0 at the content start, so negative while a content inset or
@@ -178,61 +259,15 @@ fun RNScroll(
                else RNScrollMetrics(0.0, main, cw, ch, w, h)
     }
 
-    val events = rememberUpdatedState(listOf(onScroll, onScrollBeginDrag, onScrollEndDrag,
-        onMomentumScrollBegin, onMomentumScrollEnd, onContentSizeChange))
-    val hasEvents = events.value.any { it != null }
-    if (hasEvents) {
-        LaunchedEffect(state) {
-            var momentum = false
-            launch {
-                state.interactionSource.interactions.collect { i ->
-                    when (i) {
-                        is DragInteraction.Start -> events.value[1]?.invoke(metrics())
-                        is DragInteraction.Stop, is DragInteraction.Cancel -> {
-                            events.value[2]?.invoke(metrics())
-                            withFrameNanos { }
-                            // Moving again soon after the finger lifted: a fling (or a snap/paging settle).
-                            // A parent in the nested-scroll chain (pull to refresh) can delay the fling by
-                            // a few frames, so wait briefly rather than check one frame.
-                            val moving = state.isScrollInProgress || withTimeoutOrNull(150) {
-                                snapshotFlow { state.isScrollInProgress }.first { it }
-                            } == true
-                            if (moving && !momentum) {
-                                momentum = true; events.value[3]?.invoke(metrics())
-                            }
-                        }
-                    }
-                }
-            }
-            launch {
-                snapshotFlow { state.isScrollInProgress }.collect { moving ->
-                    if (!moving && momentum) { momentum = false; events.value[4]?.invoke(metrics()) }
-                }
-            }
-            launch {
-                var last = 0L; var trailing: Job? = null
-                // Only movement: no event when the scroll view appears (as iOS).
-                snapshotFlow { state.value }.drop(1).collect {
-                    val f = events.value[0] ?: return@collect
-                    val now = System.currentTimeMillis()
-                    if (now - last >= throttleMs) {
-                        trailing?.cancel(); trailing = null; last = now; f(metrics())
-                    } else if (trailing == null) {
-                        // The last offset is always delivered, once the interval has passed.
-                        trailing = launch {
-                            delay(throttleMs - (now - last))
-                            last = System.currentTimeMillis(); trailing = null; events.value[0]?.invoke(metrics())
-                        }
-                    }
-                }
-            }
-            launch {
-                snapshotFlow { Triple(contentPx, state.viewportSize, viewport) }.collect { (content, vp, size) ->
-                    if (vp > 0 && size != IntSize.Zero && content != IntSize.Zero) events.value[5]?.invoke(metrics())
-                }
-            }
-        }
-    }
+    RNScrollEvents(
+        state.interactionSource, { state.isScrollInProgress }, { state.value },
+        {
+            val vp = state.viewportSize
+            if (vp > 0 && viewport != IntSize.Zero && contentPx != IntSize.Zero) Triple(contentPx, vp, viewport) else null
+        },
+        ::metrics, throttleMs, onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd,
+        onContentSizeChange,
+    )
 
     val snapping = paging || snapInterval != null || snapOffsets != null
     val fling = if (snapping || decelerationRate != null) {

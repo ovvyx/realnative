@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// Lazily built rows in a scroll view: `LazyVStack` / `LazyHStack` inside
-/// `RNScroll`, so pull to refresh and the scroll behavior are the scroll view's.
+/// Lazily built rows in a scroll view: `LazyVStack` / `LazyHStack` (grids: `LazyVGrid` /
+/// `LazyHGrid`) inside `RNScroll`, so pull to refresh, scroll events and `scroll_ref` methods are the
+/// scroll view's.
 public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View {
     let horizontal: Bool
     /// The first row at the bottom (trailing edge when horizontal): the scroll view is mirrored and
     /// each item mirrored back (`rnListItem`), as other platforms' inverted lists do.
     let inverted: Bool
     let indicators: Bool
+    let enabled: Bool
     let contentPadding: EdgeInsets?
     let refreshing: Bool
     let refreshTint: UInt32?
@@ -18,6 +20,28 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
     let onReorder: ((RNReorderMove) -> Void)?
     let keyboardPersistTaps: Bool
     let keyboardDismiss: RNKeyboardDismiss
+    /// A grid of this many equal columns (`LazyVGrid`; rows across a horizontal list: `LazyHGrid`)
+    /// when more than one.
+    let columns: Int
+    let columnGap: Double
+    let rowGap: Double
+    /// The rows are whole grid lines already (a grid with separators: the generated rows put the
+    /// cells side by side and the separator between lines), stacked instead of a lazy grid.
+    let gridRows: Bool
+    /// `section_list`: section headers pinned while their rows scroll.
+    let pinnedHeaders: Bool
+    let controller: RNScrollController?
+    let targets: RNRowTargets?
+    /// Rows added before the visible ones keep what is on screen in place.
+    let maintainPosition: Bool
+    /// The first row's id and how close to the start (points) added rows scroll into view.
+    let startKey: String?
+    let autoscrollThreshold: Double?
+    let viewableThreshold: Double
+    let onViewable: ((RNViewable) -> Void)?
+    let throttleMs: Double
+    let onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd,
+        onContentSizeChange: ((RNScrollMetrics) -> Void)?
     let rows: Rows
     let header: Header
     let footer: Footer
@@ -26,12 +50,28 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
     /// Content length (points) `on_end_reached` last fired for: once per length.
     @State private var firedFor: Double = -1
     @State private var reorder = RNReorderState()
+    @State private var own = RNScrollController()
+    @State private var nearStart = true
+    @State private var viewable = RNViewableTracker()
 
-    public init(horizontal: Bool = false, inverted: Bool = false, indicators: Bool = true, contentPadding: EdgeInsets? = nil,
+    public init(horizontal: Bool = false, inverted: Bool = false, indicators: Bool = true, enabled: Bool = true,
+                contentPadding: EdgeInsets? = nil,
                 refreshing: Bool = false, refreshTint: UInt32? = nil, onRefresh: (() -> Void)? = nil,
                 isEmpty: Bool, endThreshold: Double = 0.5, onEndReached: (() -> Void)? = nil,
                 onReorder: ((RNReorderMove) -> Void)? = nil,
                 keyboardPersistTaps: Bool = false, keyboardDismiss: RNKeyboardDismiss = .none,
+                columns: Int = 1, columnGap: Double = 0, rowGap: Double = 0, gridRows: Bool = false,
+                pinnedHeaders: Bool = false,
+                controller: RNScrollController? = nil, targets: RNRowTargets? = nil,
+                maintainPosition: Bool = false, startKey: String? = nil, autoscrollThreshold: Double? = nil,
+                viewableThreshold: Double = 0, onViewable: ((RNViewable) -> Void)? = nil,
+                throttleMs: Double = 100,
+                onScroll: ((RNScrollMetrics) -> Void)? = nil,
+                onScrollBeginDrag: ((RNScrollMetrics) -> Void)? = nil,
+                onScrollEndDrag: ((RNScrollMetrics) -> Void)? = nil,
+                onMomentumScrollBegin: ((RNScrollMetrics) -> Void)? = nil,
+                onMomentumScrollEnd: ((RNScrollMetrics) -> Void)? = nil,
+                onContentSizeChange: ((RNScrollMetrics) -> Void)? = nil,
                 @ViewBuilder rows: () -> Rows,
                 @ViewBuilder header: () -> Header,
                 @ViewBuilder footer: () -> Footer,
@@ -39,6 +79,7 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
         self.horizontal = horizontal
         self.inverted = inverted
         self.indicators = indicators
+        self.enabled = enabled
         self.contentPadding = contentPadding
         self.refreshing = refreshing
         self.refreshTint = refreshTint
@@ -49,6 +90,25 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
         self.onReorder = onReorder
         self.keyboardPersistTaps = keyboardPersistTaps
         self.keyboardDismiss = keyboardDismiss
+        self.columns = columns
+        self.columnGap = columnGap
+        self.rowGap = rowGap
+        self.gridRows = gridRows
+        self.pinnedHeaders = pinnedHeaders
+        self.controller = controller
+        self.targets = targets
+        self.maintainPosition = maintainPosition
+        self.startKey = startKey
+        self.autoscrollThreshold = autoscrollThreshold
+        self.viewableThreshold = viewableThreshold
+        self.onViewable = onViewable
+        self.throttleMs = throttleMs
+        self.onScroll = onScroll
+        self.onScrollBeginDrag = onScrollBeginDrag
+        self.onScrollEndDrag = onScrollEndDrag
+        self.onMomentumScrollBegin = onMomentumScrollBegin
+        self.onMomentumScrollEnd = onMomentumScrollEnd
+        self.onContentSizeChange = onContentSizeChange
         self.rows = rows()
         self.header = header()
         self.footer = footer()
@@ -56,23 +116,72 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
     }
 
     public var body: some View {
-        let check: ((RNScrollMetrics) -> Void)? = onEndReached == nil ? nil : { m in endCheck(m) }
-        RNScroll(horizontal: horizontal, indicators: indicators, enabled: reorder.dragging == nil,
+        let watch = onEndReached != nil || autoscrollThreshold != nil
+        RNScroll(horizontal: horizontal, indicators: indicators, enabled: enabled && reorder.dragging == nil,
                  refreshing: refreshing, refreshTint: refreshTint, onRefresh: onRefresh,
-                 throttleMs: 50, keyboardPersistTaps: keyboardPersistTaps, keyboardDismiss: keyboardDismiss,
-                 onScroll: check, onContentSizeChange: check) {
+                 controller: controller ?? own, rows: targets,
+                 throttleMs: throttleMs, keyboardPersistTaps: keyboardPersistTaps, keyboardDismiss: keyboardDismiss,
+                 onMetrics: watch ? { m in metricsChanged(m) } : nil,
+                 onScroll: onScroll, onScrollBeginDrag: onScrollBeginDrag, onScrollEndDrag: onScrollEndDrag,
+                 onMomentumScrollBegin: onMomentumScrollBegin, onMomentumScrollEnd: onMomentumScrollEnd,
+                 onContentSizeChange: onContentSizeChange) {
             Group {
-                if horizontal {
+                if horizontal && columns > 1 {
+                    // Header and footer as tall as the grid; the grid's spacing between them.
+                    LazyHStack(alignment: .top, spacing: columnGap) {
+                        header
+                        if isEmpty {
+                            empty
+                        } else if gridRows {
+                            rows
+                        } else {
+                            LazyHGrid(
+                                rows: Array(repeating: GridItem(.flexible(), spacing: rowGap, alignment: .topLeading), count: columns),
+                                alignment: .top, spacing: columnGap
+                            ) { rows }
+                        }
+                        footer
+                    }
+                    .scrollTargetLayout(isEnabled: maintainPosition)
+                } else if horizontal {
                     LazyHStack(alignment: .top, spacing: 0) { items }
+                        .scrollTargetLayout(isEnabled: maintainPosition)
+                } else if columns > 1 {
+                    // Header and footer across the grid, as wide as the list; the same spacing as
+                    // Compose's grid puts between all of its items.
+                    LazyVStack(alignment: .leading, spacing: rowGap) {
+                        header
+                        if isEmpty {
+                            empty
+                        } else if gridRows {
+                            rows
+                        } else {
+                            LazyVGrid(
+                                columns: Array(repeating: GridItem(.flexible(), spacing: columnGap, alignment: .top), count: columns),
+                                alignment: .leading, spacing: rowGap
+                            ) { rows }
+                        }
+                        footer
+                    }
+                    .scrollTargetLayout(isEnabled: maintainPosition)
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 0) { items }
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: pinnedHeaders ? [.sectionHeaders] : []) { items }
+                        .scrollTargetLayout(isEnabled: maintainPosition)
                 }
             }
             .padding(contentPadding ?? EdgeInsets())
             .environment(\.rnReorder, onReorder == nil ? nil : reorder)
-            .onAppear { reorder.onMove = { from, to in onReorder?(RNReorderMove(from: Int64(from), to: Int64(to))) } }
+            .environment(\.rnViewable, onViewable == nil ? nil : viewable)
+            .onAppear {
+                reorder.onMove = { from, to in onReorder?(RNReorderMove(from: Int64(from), to: Int64(to))) }
+                viewable.configure(threshold: viewableThreshold, indexOf: targets?.indexOfId, send: onViewable)
+            }
         }
         .scaleEffect(x: inverted && horizontal ? -1 : 1, y: inverted && !horizontal ? -1 : 1)
+        .onChange(of: startKey) { _, _ in
+            // Rows came before the first one while the list was at (or near) its start: show them.
+            if autoscrollThreshold != nil, nearStart { (controller ?? own).scrollToStart(animated: true) }
+        }
     }
 
     @ViewBuilder private var items: some View {
@@ -81,14 +190,80 @@ public struct RNList<Rows: View, Header: View, Footer: View, Empty: View>: View 
         footer
     }
 
-    private func endCheck(_ m: RNScrollMetrics) {
+    private func metricsChanged(_ m: RNScrollMetrics) {
         let length = horizontal ? m.contentWidth : m.contentHeight
         let visible = horizontal ? m.viewportWidth : m.viewportHeight
         let offset = horizontal ? m.x : m.y
-        guard length > 0, visible > 0, length != firedFor else { return }
+        if let t = autoscrollThreshold { nearStart = offset <= t }
+        guard onEndReached != nil, length > 0, visible > 0, length != firedFor else { return }
         if length - (offset + visible) <= endThreshold * visible {
             firedFor = length
             onEndReached?()
+        }
+    }
+}
+
+/// `on_viewable_items_changed`: the first and last visible row index (-1: none).
+public struct RNViewable: Sendable, Equatable {
+    public let first: Int64
+    public let last: Int64
+}
+
+/// The visible rows of a list (each reports its own visibility), sent as a range at most every 50 ms.
+@MainActor final class RNViewableTracker {
+    private var visible: Set<String> = []
+    private(set) var threshold: Double = 0.01
+    private var indexOf: ((String) -> Int?)?
+    private var send: ((RNViewable) -> Void)?
+    private var sent: RNViewable?
+    private var pending = false
+
+    func configure(threshold percent: Double, indexOf: ((String) -> Int?)?, send: ((RNViewable) -> Void)?) {
+        threshold = max(0.01, percent / 100)
+        self.indexOf = indexOf
+        self.send = send
+    }
+
+    func set(_ id: String, _ shown: Bool) {
+        if shown { visible.insert(id) } else { visible.remove(id) }
+        guard !pending else { return }
+        pending = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            pending = false
+            emit()
+        }
+    }
+
+    private func emit() {
+        guard let indexOf, let send else { return }
+        let found = visible.compactMap(indexOf)
+        let v = RNViewable(first: Int64(found.min() ?? -1), last: Int64(found.max() ?? -1))
+        if v != sent {
+            sent = v
+            send(v)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var rnViewable: RNViewableTracker? = nil
+}
+
+public extension View {
+    /// A row of a list with `on_viewable_items_changed` (generated): reports when it is visible.
+    func rnViewable(_ id: String) -> some View { modifier(RNViewableRow(id: id)) }
+}
+
+private struct RNViewableRow: ViewModifier {
+    let id: String
+    @Environment(\.rnViewable) private var tracker
+
+    func body(content: Content) -> some View {
+        if let tracker {
+            content.onScrollVisibilityChange(threshold: tracker.threshold) { tracker.set(id, $0) }
+        } else {
+            content
         }
     }
 }

@@ -1,0 +1,6 @@
+// User-owned (created once by `realnative new`). Generated settings first; anything below overrides them.
+#include? "../../../generated/ios/RealNative.xcconfig"
+
+// Signing team for running on a device: `DEVELOPMENT_TEAM = <your team id>` in Config/Local.xcconfig
+// (kept out of git).
+#include? "Local.xcconfig"

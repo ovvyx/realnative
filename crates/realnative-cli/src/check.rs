@@ -328,6 +328,9 @@ pub fn analyze(app: &App) -> Result<Analysis> {
     }
 
     for (f, body) in &trees {
+        for msg in scroll_ref_methods(body) {
+            diagnostics.push(diag(app, f, proc_macro2::Span::call_site(), msg));
+        }
         let text_events = input_change_events(body);
         for h in realnative_ir::handlers(body) {
             if let realnative_ir::Handler::SendWith {
@@ -783,13 +786,13 @@ fn check_lists(
                     .map(str::to_string)
             });
             match &elem {
-                None => out.push(Diagnostic { file, line: 1, column: 1, message: format!(
+                None => out.push(Diagnostic { file: file.clone(), line: 1, column: 1, message: format!(
                     "`{shown}` given to `list(..)` must be a `Vec<Row>` field of a `#[derive(uniffi::Record)]`"
                 )}),
                 Some(t) => {
                     let has_id = types.record_fields.get(t).is_some_and(|fs| fs.iter().any(|(n, _)| n == "id"));
                     if !has_id {
-                        out.push(Diagnostic { file, line: 1, column: 1, message: format!(
+                        out.push(Diagnostic { file: file.clone(), line: 1, column: 1, message: format!(
                             "list rows `{t}` need an `id` field (the row key): a `#[derive(uniffi::Record)]` with `pub id: String` or an integer"
                         )});
                     }
@@ -801,6 +804,32 @@ fn check_lists(
             {
                 check_lists(app, types, f, vm_type, p, rows, out);
             }
+            // `section_list`: the sections are the items; each has its own rows.
+            let mut section_var = None;
+            let elem = match (&props.sections, elem) {
+                (Some(sec), Some(st)) => {
+                    rows.insert(sec.var.clone(), st.clone());
+                    section_var = Some(sec.var.clone());
+                    check_lists(app, types, f, vm_type, &sec.header, rows, out);
+                    let shown = sec.rows[1..].join(".");
+                    let rt = field_type(types, vm_type, rows, &sec.rows).and_then(|t| {
+                        t.strip_prefix("Vec<").and_then(|x| x.strip_suffix('>')).map(str::to_string)
+                    });
+                    match &rt {
+                        None => out.push(Diagnostic { file: file.clone(), line: 1, column: 1, message: format!(
+                            "the rows of a section (`{}.{shown}`) must be a `Vec<Row>` field of `{st}`", sec.var
+                        )}),
+                        Some(t) if !types.record_fields.get(t).is_some_and(|fs| fs.iter().any(|(n, _)| n == "id")) => {
+                            out.push(Diagnostic { file: file.clone(), line: 1, column: 1, message: format!(
+                                "section rows `{t}` need an `id` field (the row key): a `#[derive(uniffi::Record)]` with `pub id: String` or an integer"
+                            )});
+                        }
+                        Some(_) => {}
+                    }
+                    rt
+                }
+                (_, e) => e,
+            };
             if let Some(t) = elem {
                 rows.insert(row.clone(), t);
             }
@@ -809,9 +838,63 @@ fn check_lists(
             }
             check_lists(app, types, f, vm_type, body, rows, out);
             rows.remove(row);
+            if let Some(v) = section_var {
+                rows.remove(&v);
+            }
         }
         _ => {}
     }
+}
+
+/// Scroll methods called on a handle whose view lacks them: rows (`scroll_to_index`, `scroll_to_id`)
+/// are for a `list(..)`, sections (`scroll_to_section`) for a `section_list(..)`.
+fn scroll_ref_methods(body: &realnative_ir::Node) -> Vec<String> {
+    use realnative_ir::{Handler, Node, ScrollAction};
+    use std::collections::BTreeMap;
+    /// Handle → "scroll", "list" or "sections".
+    struct Kinds(BTreeMap<String, &'static str>);
+    impl realnative_ir::Visitor for Kinds {
+        fn node(&mut self, n: &Node) {
+            match n {
+                Node::Scroll { props, .. } => {
+                    if let Some(r) = &props.scroll_ref {
+                        self.0.insert(r.clone(), "scroll");
+                    }
+                }
+                Node::List { props, .. } => {
+                    if let Some(r) = &props.scroll.scroll_ref {
+                        self.0.insert(r.clone(), if props.sections.is_some() { "sections" } else { "list" });
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut k = Kinds(BTreeMap::new());
+    body.walk(&mut k);
+    let mut out = vec![];
+    for h in realnative_ir::handlers(body) {
+        let Handler::Scroll { target, action } = &h else { continue };
+        let kind = k.0.get(target).copied();
+        let (method, wants) = match action {
+            ScrollAction::ToIndex { .. } => ("scroll_to_index", "list"),
+            ScrollAction::ToId { .. } => ("scroll_to_id", "list"),
+            ScrollAction::ToSection { .. } => ("scroll_to_section", "sections"),
+            _ => continue,
+        };
+        match kind {
+            Some(kd) if kd == wants => {}
+            Some(_) if wants == "list" => out.push(format!(
+                "`{target}.{method}(..)` scrolls to a row of a `list(..)`; `{target}` is attached to a {}",
+                if kind == Some("sections") { "`section_list(..)` (use `scroll_to_section`)" } else { "`scroll(..)` (use `scroll_to`)" }
+            )),
+            Some(_) => out.push(format!(
+                "`{target}.scroll_to_section(..)` is for a `section_list(..)`; `{target}` is attached to another view"
+            )),
+            None => out.push(format!("`{target}` is not attached to a view: add `.scroll_ref(&{target})` to a `list(..)`")),
+        }
+    }
+    out
 }
 
 /// `(enum, variant)` of every `input(..).on_change(ui.send_with(E::V))`.

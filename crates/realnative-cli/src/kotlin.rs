@@ -385,6 +385,24 @@ fn route(r: &realnative_ir::Route, t: &LogicTypes) -> String {
     }
 }
 
+/// A row index for a scroll method (`Int`).
+fn scroll_index(v: &realnative_ir::ScrollValue) -> String {
+    match v {
+        realnative_ir::ScrollValue::Int(n) => n.to_string(),
+        realnative_ir::ScrollValue::Str(s) => format!("{s:?}"),
+        realnative_ir::ScrollValue::Field(p) => format!("{}.toInt()", vm_path(p)),
+    }
+}
+
+/// A row id for a scroll method, as text (ids are compared as text).
+fn scroll_id(v: &realnative_ir::ScrollValue) -> String {
+    match v {
+        realnative_ir::ScrollValue::Int(n) => format!("\"{n}\""),
+        realnative_ir::ScrollValue::Str(s) => format!("{s:?}"),
+        realnative_ir::ScrollValue::Field(p) => format!("{}.toString()", vm_path(p)),
+    }
+}
+
 fn route_arg(a: &Arg) -> String {
     match a {
         Arg::Str(s) => string(s),
@@ -1043,12 +1061,23 @@ impl Gen<'_> {
             } => {
                 let items = vm_path(items);
                 let rv = camel(row);
+                let grid = props.columns > 1;
+                let hz_grid = grid && props.horizontal;
                 let mut a: Vec<String> = vec![modifier(n)];
+                if grid {
+                    a.push(format!("columns = {}", props.columns));
+                }
                 if props.horizontal {
                     a.push("horizontal = true".into());
                 }
                 if props.inverted {
                     a.push("inverted = true".into());
+                }
+                if !props.indicators {
+                    a.push("indicators = false".into());
+                }
+                if let Some(e) = &props.scroll.enabled {
+                    a.push(format!("enabled = {}", boolean(e)));
                 }
                 if let Some(p) = &props.content_padding {
                     a.push(format!(
@@ -1068,7 +1097,7 @@ impl Gen<'_> {
                 if let Some(h) = &props.on_refresh {
                     a.push(format!("onRefresh = {{ {} }}", self.handler(h)));
                 }
-                if let Some(h) = &props.on_reorder {
+                if let (Some(h), false) = (&props.on_reorder, grid) {
                     a.push(format!("onReorder = {}", self.event(h)));
                 }
                 if let Some(h) = &props.on_end_reached {
@@ -1076,6 +1105,114 @@ impl Gen<'_> {
                     a.push(format!("onEndReached = {{ {} }}", self.handler(h)));
                 }
                 a.extend(keyboard_args(&props.keyboard));
+                if grid {
+                    if props.column_gap > 0.0 {
+                        a.push(format!("columnGap = {}f", num(props.column_gap)));
+                    }
+                    if props.row_gap > 0.0 {
+                        a.push(format!("rowGap = {}f", num(props.row_gap)));
+                    }
+                }
+                if let Some(r) = &props.scroll.scroll_ref {
+                    a.push(format!("controller = {}", camel(r)));
+                }
+                // Lazy indexes: the header first; a grid with separators has one before each line after the first.
+                let head = usize::from(props.header.is_some());
+                let wants_targets =
+                    props.scroll.scroll_ref.is_some() || props.initial_index.is_some();
+                if wants_targets {
+                    match (&props.sections, grid && props.separator.is_some()) {
+                        (Some(sec), _) => {
+                            let sv = camel(&sec.var);
+                            let rows = vm_path(&sec.rows);
+                            a.push(format!(
+                                "sectionIndex = {{ k -> {head} + {items}.take(k).sumOf {{ {sv} -> 1 + {rows}.size }} }}"
+                            ));
+                        }
+                        (None, true) => {
+                            a.push(format!("lazyIndex = {{ {head} + it + it / {} }}", props.columns));
+                        }
+                        (None, false) => {
+                            if head > 0 {
+                                a.push(format!("lazyIndex = {{ {head} + it }}"));
+                            }
+                        }
+                    }
+                    if props.sections.is_none() {
+                        a.push(format!("indexOfId = {{ k -> {items}.indexOfFirst {{ it.id.toString() == k }} }}"));
+                    }
+                }
+                if let Some(i0) = props.initial_index {
+                    a.push(format!("initialIndex = {i0}"));
+                }
+                if let Some(t) = props.autoscroll_threshold {
+                    a.push(format!("startKey = {items}.firstOrNull()?.id"));
+                    a.push(format!("autoscrollThreshold = {}f", num(t)));
+                }
+                if let Some(h) = &props.on_viewable {
+                    if props.viewable_percent > 0.0 {
+                        a.push(format!("viewableThreshold = {}f", num(props.viewable_percent)));
+                    }
+                    a.push(format!("onViewable = {}", self.event(h)));
+                    a.push(format!("rowOfKey = {{ k -> {items}.indexOfFirst {{ it.id == k }} }}"));
+                }
+                if props.scroll.on_scroll.is_some() {
+                    a.push(format!("throttleMs = {}", props.scroll.throttle_ms.round() as i64));
+                }
+                for (name, h) in props.scroll.events() {
+                    a.push(format!("{name} = {}", self.event(h)));
+                }
+                if grid {
+                    let cell = format!("RNGridItem({})", if hz_grid { "horizontal = true" } else { "" });
+                    let _ = writeln!(o, "{i}RNGrid({}) {{", a.join(", "));
+                    let part = |o: &mut String, key: &str, node: &Option<Box<Node>>| {
+                        if let Some(nd) = node {
+                            let _ = writeln!(
+                                o,
+                                "{i}    item(key = \"rn:{key}\", span = {{ androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }}) {{ {cell} {{"
+                            );
+                            self.node(o, nd, d + 2, "Modifier", None);
+                            let _ = writeln!(o, "{i}    }} }}");
+                        }
+                    };
+                    part(o, "header", &props.header);
+                    let _ = writeln!(o, "{i}    if ({items}.isEmpty()) {{");
+                    part(o, "empty", &props.empty);
+                    let _ = writeln!(o, "{i}    }} else {{");
+                    // By index: the list overload of `items` is an extension that needs its own import.
+                    match &props.separator {
+                        None => {
+                            let _ = writeln!(o, "{i}        items({items}.size, key = {{ {items}[it].id }}) {{ rnIndex ->");
+                            let _ = writeln!(o, "{i}            val {rv} = {items}[rnIndex]");
+                            let _ = writeln!(o, "{i}            {cell} {{");
+                            self.node(o, body, d + 4, "Modifier", None);
+                            let _ = writeln!(o, "{i}            }}");
+                            let _ = writeln!(o, "{i}        }}");
+                        }
+                        Some(sep) => {
+                            // Line by line, a separator across the grid before each line after the first.
+                            let n = props.columns;
+                            let _ = writeln!(o, "{i}        for (rnRow in 0 until {items}.size step {n}) {{");
+                            let _ = writeln!(
+                                o,
+                                "{i}            if (rnRow > 0) item(key = \"rn:separator:${{{items}[rnRow].id}}\", span = {{ androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }}) {{ {cell} {{"
+                            );
+                            self.node(o, sep, d + 4, "Modifier", None);
+                            let _ = writeln!(o, "{i}            }} }}");
+                            let _ = writeln!(o, "{i}            items(minOf({n}, {items}.size - rnRow), key = {{ {items}[rnRow + it].id }}) {{ rnCell ->");
+                            let _ = writeln!(o, "{i}                val {rv} = {items}[rnRow + rnCell]");
+                            let _ = writeln!(o, "{i}                {cell} {{");
+                            self.node(o, body, d + 5, "Modifier", None);
+                            let _ = writeln!(o, "{i}                }}");
+                            let _ = writeln!(o, "{i}            }}");
+                            let _ = writeln!(o, "{i}        }}");
+                        }
+                    }
+                    let _ = writeln!(o, "{i}    }}");
+                    part(o, "footer", &props.footer);
+                    let _ = writeln!(o, "{i}}}");
+                    return;
+                }
                 // `RNListItem(horizontal, inverted, separator)`: inverted puts the separator after the row.
                 let hz = format!("{}, {}", props.horizontal, props.inverted);
                 let _ = writeln!(o, "{i}RNList({}) {{", a.join(", "));
@@ -1093,28 +1230,46 @@ impl Gen<'_> {
                 let _ = writeln!(o, "{i}    if ({items}.isEmpty()) {{");
                 part(o, "empty", &props.empty);
                 let _ = writeln!(o, "{i}    }} else {{");
-                let _ = writeln!(
-                    o,
-                    "{i}        itemsIndexed({items}, key = {{ _, r -> r.id }}) {{ index, {rv} ->"
-                );
+                let (src, ind_rows, key) = match &props.sections {
+                    Some(sec) => {
+                        let sv = camel(&sec.var);
+                        let _ = writeln!(o, "{i}        for ({sv} in {items}) {{");
+                        let _ = writeln!(
+                            o,
+                            "{i}            rnSectionHeader(key = \"rn:section:${{{sv}.id}}\", sticky = {}) {{ RNListItem({hz}, null) {{",
+                            props.sticky_headers
+                        );
+                        self.node(o, &sec.header, d + 4, "Modifier", None);
+                        let _ = writeln!(o, "{i}            }} }}");
+                        // Row keys within the list: the section's id and the row's.
+                        (vm_path(&sec.rows), format!("{i}    "), format!("\"${{{sv}.id}}/${{rnKey.id}}\""))
+                    }
+                    None => (items.clone(), String::new(), "rnKey.id".to_string()),
+                };
+                let j = format!("{i}{ind_rows}");
+                let _ = writeln!(o, "{j}        itemsIndexed({src}, key = {{ _, rnKey -> {key} }}) {{ index, {rv} ->");
                 // Movable rows know their index (`on_reorder`).
                 let reorder = if props.on_reorder.is_some() { ", reorderIndex = index" } else { "" };
+                let extra = if props.sections.is_some() { 1 } else { 0 };
                 match &props.separator {
                     Some(sep) => {
                         let _ = writeln!(
                             o,
-                            "{i}            RNListItem({hz}, if (index == 0) null else {{ {{"
+                            "{j}            RNListItem({hz}, if (index == 0) null else {{ {{"
                         );
-                        self.node(o, sep, d + 4, "Modifier", None);
-                        let _ = writeln!(o, "{i}            }} }}{reorder}) {{");
+                        self.node(o, sep, d + 4 + extra, "Modifier", None);
+                        let _ = writeln!(o, "{j}            }} }}{reorder}) {{");
                     }
                     None => {
-                        let _ = writeln!(o, "{i}            RNListItem({hz}, null{reorder}) {{");
+                        let _ = writeln!(o, "{j}            RNListItem({hz}, null{reorder}) {{");
                     }
                 }
-                self.node(o, body, d + 4, "Modifier", None);
-                let _ = writeln!(o, "{i}            }}");
-                let _ = writeln!(o, "{i}        }}");
+                self.node(o, body, d + 4 + extra, "Modifier", None);
+                let _ = writeln!(o, "{j}            }}");
+                let _ = writeln!(o, "{j}        }}");
+                if props.sections.is_some() {
+                    let _ = writeln!(o, "{i}        }}");
+                }
                 let _ = writeln!(o, "{i}    }}");
                 part(o, "footer", &props.footer);
                 let _ = writeln!(o, "{i}}}");
@@ -1255,6 +1410,19 @@ impl Gen<'_> {
                     }
                     realnative_ir::ScrollAction::FlashIndicators => {
                         format!("{t}.flashIndicators()")
+                    }
+                    realnative_ir::ScrollAction::ToIndex { index, position, animated } => format!(
+                        "{t}.scrollToIndex({}, position = {}f, animated = {animated})",
+                        scroll_index(index),
+                        num(*position)
+                    ),
+                    realnative_ir::ScrollAction::ToId { id, position, animated } => format!(
+                        "{t}.scrollToId({}, position = {}f, animated = {animated})",
+                        scroll_id(id),
+                        num(*position)
+                    ),
+                    realnative_ir::ScrollAction::ToSection { index, animated } => {
+                        format!("{t}.scrollToSection({}, animated = {animated})", scroll_index(index))
                     }
                 }
             }

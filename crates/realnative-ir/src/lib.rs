@@ -548,12 +548,16 @@ impl Node {
             | Node::Modal { child, .. }
             | Node::Visible { child, .. } => vec![&mut **child],
             Node::List { body, props, .. } => {
+                let props = &mut **props;
                 let mut v = vec![&mut **body];
                 for part in [&mut props.header, &mut props.footer, &mut props.empty, &mut props.separator]
                     .into_iter()
                     .flatten()
                 {
                     v.push(&mut **part);
+                }
+                if let Some(sec) = &mut props.sections {
+                    v.push(&mut *sec.header);
                 }
                 v
             }
@@ -720,14 +724,20 @@ impl Node {
                 {
                     n.walk(v);
                 }
-                for h in [&props.on_refresh, &props.on_end_reached, &props.on_reorder]
+                for h in [&props.on_refresh, &props.on_end_reached, &props.on_reorder, &props.on_viewable]
                     .into_iter()
                     .flatten()
                 {
                     v.handler(h);
                 }
-                if let Some(e) = &props.refreshing {
+                for (_, h) in props.scroll.events() {
+                    v.handler(h);
+                }
+                for e in [&props.refreshing, &props.scroll.enabled].into_iter().flatten() {
                     e.walk(v);
+                }
+                if let Some(sec) = &props.sections {
+                    sec.header.walk(v);
                 }
                 body.walk(v);
             }
@@ -977,6 +987,39 @@ pub struct ListProps {
     pub on_end_reached: Option<Handler>,
     pub end_threshold: f64,
     pub keyboard: ScrollKeyboard,
+    /// `.columns(n)`: a grid of `n` equal columns (vertical lists); header, footer and empty view
+    /// span the whole width.
+    pub columns: u32,
+    /// Grid only: space between columns and between rows of cells.
+    pub column_gap: f64,
+    pub row_gap: f64,
+    /// `section_list(..)`: the sections, their headers and where their rows are.
+    pub sections: Option<Box<Sections>>,
+    /// Section headers stay at the top while their rows scroll (default `true`).
+    pub sticky_headers: bool,
+    /// The scroll view props a list takes: scroll events and their throttle, `scroll_ref`,
+    /// `scroll_enabled` (the others stay at their defaults).
+    pub scroll: ScrollProps,
+    /// `.on_viewable_items_changed(ui.send_with(Ev::Seen))`: `{ first, last }` visible row indexes.
+    pub on_viewable: Option<Handler>,
+    /// Percent of a row that must be visible to count (0: any part).
+    pub viewable_percent: f64,
+    /// Starts scrolled to this row.
+    pub initial_index: Option<u32>,
+    /// Rows added before the visible ones keep what is on screen in place.
+    pub maintain_position: bool,
+    /// With `maintain_position`: this close to the start, added rows are scrolled into view.
+    pub autoscroll_threshold: Option<f64>,
+}
+
+/// `section_list(&vm.groups, |g| &g.items, |g| header, |row| ..)`.
+#[derive(Debug, Clone)]
+pub struct Sections {
+    /// Name of the section closure parameter (the rows closure and the header share it).
+    pub var: String,
+    /// Path of a section's rows (starts at `@var`).
+    pub rows: Vec<String>,
+    pub header: Box<Node>,
 }
 
 impl Default for ListProps {
@@ -998,6 +1041,17 @@ impl Default for ListProps {
             on_end_reached: None,
             on_reorder: None,
             end_threshold: 0.5,
+            columns: 1,
+            column_gap: 0.0,
+            row_gap: 0.0,
+            sections: None,
+            sticky_headers: true,
+            scroll: ScrollProps::default(),
+            on_viewable: None,
+            viewable_percent: 0.0,
+            initial_index: None,
+            maintain_position: false,
+            autoscroll_threshold: None,
         }
     }
 }
@@ -1189,6 +1243,21 @@ pub enum ScrollAction {
     To { x: f64, y: f64, animated: bool },
     ToEnd { animated: bool },
     FlashIndicators,
+    /// `list(..)`: the row at `index`, placed at `position` (0 start, 0.5 middle, 1 end) of the
+    /// visible area.
+    ToIndex { index: ScrollValue, position: f64, animated: bool },
+    /// `list(..)`: the row whose `id` is `id`.
+    ToId { id: ScrollValue, position: f64, animated: bool },
+    /// `section_list(..)`: the header of the section at `index`.
+    ToSection { index: ScrollValue, animated: bool },
+}
+
+/// A row index or id given to a scroll method: a literal or a view-model / row field.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScrollValue {
+    Int(i64),
+    Str(String),
+    Field(Vec<String>),
 }
 
 /// Argument of a component call. The shape is syntactic; rustc checks the types against the
@@ -1718,6 +1787,9 @@ pub const SCROLL_METRICS: [&str; 6] = [
 /// `on_reorder`: the moved row's old and new index.
 pub const REORDER_FIELDS: [&str; 2] = ["from", "to"];
 
+/// `on_viewable_items_changed`: the first and last visible row index (-1: none).
+pub const VIEWABLE_FIELDS: [&str; 2] = ["first", "last"];
+
 impl LogicTypes {
     /// The record an event variant carries for `ui.send_with(..)`, or why it cannot be used.
     pub fn payload_record(
@@ -1741,9 +1813,10 @@ impl LogicTypes {
         for (name, t) in fields {
             let scroll = t == "f64" && SCROLL_METRICS.contains(&name.as_str());
             let reorder = t == "i64" && REORDER_FIELDS.contains(&name.as_str());
-            if !scroll && !reorder {
+            let viewable = t == "i64" && VIEWABLE_FIELDS.contains(&name.as_str());
+            if !scroll && !reorder && !viewable {
                 return Err(format!(
-                    "field `{ty}::{name}: {t}` cannot be filled by the view; event records take `f64` fields named {} (scroll events) or `i64` fields `from`, `to` (`on_reorder`)",
+                    "field `{ty}::{name}: {t}` cannot be filled by the view; event records take `f64` fields named {} (scroll events), `i64` fields `from`, `to` (`on_reorder`) or `i64` fields `first`, `last` (`on_viewable_items_changed`)",
                     SCROLL_METRICS.map(|m| format!("`{m}`")).join(", ")
                 ));
             }
@@ -2209,9 +2282,54 @@ impl Ctx {
                             mods: Mods::default(),
                         })
                     }
+                    ("section_list", [sections, rows, header, row]) => {
+                        let param = |e: &Expr, what: &str| -> syn::Result<(String, Expr)> {
+                            let Expr::Closure(c) = e else {
+                                return err(e, format!("expected a closure: `{what}`"));
+                            };
+                            match c.inputs.iter().collect::<Vec<_>>().as_slice() {
+                                [Pat::Ident(i)] => Ok((i.ident.to_string(), (*c.body).clone())),
+                                [Pat::Type(t)] => match &*t.pat {
+                                    Pat::Ident(i) => Ok((i.ident.to_string(), (*c.body).clone())),
+                                    other => err(other, "expected a simple name"),
+                                },
+                                _ => err(c, format!("the closure takes one parameter: `{what}`")),
+                            }
+                        };
+                        let (sv, rows_body) = param(rows, "|section| &section.items")?;
+                        let (hv, header_body) = param(header, "|section| view")?;
+                        let (rv, row_body) = param(row, "|row| view")?;
+                        let items = self.vm_path(sections)?;
+                        self.rows.borrow_mut().push(sv.clone());
+                        let rows_path = self.vm_path(&rows_body);
+                        self.rows.borrow_mut().pop();
+                        let rows_path = rows_path?;
+                        if rows_path.first().map(String::as_str) != Some(format!("@{sv}").as_str()) {
+                            return err(rows, "expected the section's rows: `|section| &section.items`");
+                        }
+                        // The header and the rows closure name the section alike.
+                        let rows_path: Vec<String> =
+                            std::iter::once(format!("@{hv}")).chain(rows_path[1..].iter().cloned()).collect();
+                        self.rows.borrow_mut().push(hv.clone());
+                        let head = self.node(&header_body);
+                        self.rows.borrow_mut().pop();
+                        self.rows.borrow_mut().push(rv.clone());
+                        let body = self.node(&row_body);
+                        self.rows.borrow_mut().pop();
+                        Ok(Node::List {
+                            items,
+                            row: rv,
+                            body: Box::new(body?),
+                            props: Box::new(ListProps {
+                                sections: Some(Box::new(Sections { var: hv, rows: rows_path, header: Box::new(head?) })),
+                                ..ListProps::default()
+                            }),
+                            mods: Mods::default(),
+                        })
+                    }
                     ("empty", []) => Ok(Node::Empty),
                     (
-                        "text" | "button" | "pressable" | "scroll" | "list" | "each" | "input" | "image"
+                        "text" | "button" | "pressable" | "scroll" | "list" | "each" | "section_list" | "input" | "image"
                         | "asset_image" | "show_if" | "empty" | "progress_bar" | "spinner",
                         _,
                     ) => err(call, format!("wrong number of arguments for `{f}`")),
@@ -2487,9 +2605,165 @@ impl Ctx {
                 props.auto_focus = true;
                 return Ok(());
             }
+            ("rows", Node::List { props, .. }, [a]) => {
+                if !props.horizontal {
+                    return err(&mc.method, "`rows` is for a horizontal `list(..)`: put it after `.horizontal()` (a vertical grid takes `.columns(n)`)");
+                }
+                if props.each {
+                    return err(&mc.method, "`rows` is for `list(..)`");
+                }
+                let n = float(a)?;
+                if n < 1.0 || n.fract() != 0.0 || n > 12.0 {
+                    return err(a, "expected a whole number of rows from 1 to 12");
+                }
+                props.columns = n as u32;
+                return Ok(());
+            }
+            ("sticky_headers", Node::List { props, .. }, [a]) => {
+                if props.sections.is_none() {
+                    return err(&mc.method, "`sticky_headers` is for `section_list(..)`");
+                }
+                props.sticky_headers = bool_lit(a)?;
+                return Ok(());
+            }
+            (
+                ev @ ("on_scroll"
+                | "on_scroll_begin_drag"
+                | "on_scroll_end_drag"
+                | "on_momentum_scroll_begin"
+                | "on_momentum_scroll_end"
+                | "on_content_size_change"),
+                Node::List { props, .. },
+                [a],
+            ) => {
+                if props.each {
+                    return err(&mc.method, format!("`{ev}` is for `list(..)`; `each` rows scroll with the enclosing `scroll(..)`"));
+                }
+                let h = Some(self.handler(a)?);
+                let sp = &mut props.scroll;
+                match ev {
+                    "on_scroll" => sp.on_scroll = h,
+                    "on_scroll_begin_drag" => sp.on_begin_drag = h,
+                    "on_scroll_end_drag" => sp.on_end_drag = h,
+                    "on_momentum_scroll_begin" => sp.on_momentum_begin = h,
+                    "on_momentum_scroll_end" => sp.on_momentum_end = h,
+                    _ => sp.on_content_size_change = h,
+                }
+                return Ok(());
+            }
+            ("scroll_event_throttle", Node::List { props, .. }, [a]) => {
+                props.scroll.throttle_ms = float(a)?;
+                if props.scroll.throttle_ms < MIN_SCROLL_THROTTLE_MS {
+                    return err(
+                        a,
+                        format!(
+                            "scroll_event_throttle must be at least {MIN_SCROLL_THROTTLE_MS} ms: scroll offsets do not cross into app logic every frame"
+                        ),
+                    );
+                }
+                return Ok(());
+            }
+            ("scroll_ref", Node::List { props, .. }, [a]) => {
+                if props.each {
+                    return err(&mc.method, "`scroll_ref` is for `list(..)`; put it on the enclosing `scroll(..)`");
+                }
+                let inner = match a {
+                    Expr::Reference(r) => &*r.expr,
+                    other => other,
+                };
+                match ident_of(inner) {
+                    Some(n) if self.scroll_refs.contains(&n) => props.scroll.scroll_ref = Some(n),
+                    _ => return err(a, "expected a `let x = ui.scroll_ref();` handle"),
+                }
+                return Ok(());
+            }
+            ("scroll_enabled", Node::List { props, .. }, [a]) => {
+                props.scroll.enabled = Some(self.bool_expr(a)?);
+                return Ok(());
+            }
+            ("on_viewable_items_changed", Node::List { props, .. }, [a]) => {
+                if props.each || props.sections.is_some() {
+                    return err(&mc.method, "`on_viewable_items_changed` is for `list(..)`");
+                }
+                let h = self.handler(a)?;
+                if !matches!(h, Handler::SendWith { .. }) {
+                    return err(a, "expected `ui.send_with(Event::Seen)`: `Seen` carries a record with `first: i64, last: i64`");
+                }
+                props.on_viewable = Some(h);
+                return Ok(());
+            }
+            ("item_visible_percent_threshold", Node::List { props, .. }, [a]) => {
+                let v = float(a)?;
+                if !(0.0..=100.0).contains(&v) {
+                    return err(a, "a percent from 0 to 100");
+                }
+                props.viewable_percent = v;
+                return Ok(());
+            }
+            ("initial_scroll_index", Node::List { props, .. }, [a]) => {
+                if props.each || props.sections.is_some() {
+                    return err(&mc.method, "`initial_scroll_index` is for `list(..)`");
+                }
+                let v = float(a)?;
+                if v < 0.0 || v.fract() != 0.0 {
+                    return err(a, "expected a row index: a whole number");
+                }
+                props.initial_index = Some(v as u32);
+                return Ok(());
+            }
+            ("maintain_visible_content_position", Node::List { props, .. }, []) => {
+                if props.each {
+                    return err(&mc.method, "`maintain_visible_content_position` is for `list(..)`");
+                }
+                props.maintain_position = true;
+                return Ok(());
+            }
+            ("autoscroll_to_top_threshold", Node::List { props, .. }, [a]) => {
+                if !props.maintain_position {
+                    return err(&mc.method, "put `.maintain_visible_content_position()` before `autoscroll_to_top_threshold`");
+                }
+                let v = float(a)?;
+                if v < 0.0 {
+                    return err(a, "a distance must not be negative");
+                }
+                props.autoscroll_threshold = Some(v);
+                return Ok(());
+            }
+            ("columns", Node::List { props, .. }, [a]) => {
+                if props.horizontal {
+                    return err(&mc.method, "a horizontal grid takes `.rows(n)`; `columns` is for a vertical `list(..)`");
+                }
+                if props.each || props.on_reorder.is_some() || props.sections.is_some() {
+                    return err(&mc.method, "`columns` is for a vertical `list(..)` without `on_reorder`");
+                }
+                let n = float(a)?;
+                if n < 1.0 || n.fract() != 0.0 || n > 12.0 {
+                    return err(a, "expected a whole number of columns from 1 to 12");
+                }
+                props.columns = n as u32;
+                return Ok(());
+            }
+            (k @ ("column_gap" | "row_gap"), Node::List { props, .. }, [a]) => {
+                if props.columns < 2 {
+                    return err(&mc.method, "gaps are for a grid: put `.columns(n)` before them");
+                }
+                let v = float(a)?;
+                if v < 0.0 {
+                    return err(a, "a gap must not be negative");
+                }
+                if k == "column_gap" {
+                    props.column_gap = v;
+                } else {
+                    props.row_gap = v;
+                }
+                return Ok(());
+            }
             ("inverted", Node::List { props, .. }, []) => {
                 if props.each {
                     return err(&mc.method, "`inverted` is for `list(..)`; `each` rows follow the stack");
+                }
+                if props.sections.is_some() {
+                    return err(&mc.method, "a `section_list(..)` cannot be inverted");
                 }
                 props.inverted = true;
                 return Ok(());
@@ -2497,6 +2771,12 @@ impl Ctx {
             ("horizontal", Node::List { props, .. }, []) => {
                 if props.on_refresh.is_some() {
                     return err(&mc.method, "pull to refresh is for vertical lists");
+                }
+                if props.columns > 1 {
+                    return err(&mc.method, "a grid with `columns` scrolls vertically; for a horizontal grid put `.rows(n)` after `.horizontal()`");
+                }
+                if props.sections.is_some() {
+                    return err(&mc.method, "a `section_list(..)` scrolls vertically");
                 }
                 props.horizontal = true;
                 return Ok(());
@@ -2537,6 +2817,19 @@ impl Ctx {
                 });
                 return Ok(());
             }
+            (k @ ("content_padding_h" | "content_padding_v"), Node::List { props, .. }, [a]) => {
+                let v = float(a)?;
+                if v < 0.0 {
+                    return err(a, "padding must not be negative");
+                }
+                let p = props.content_padding.get_or_insert(Insets { top: 0.0, left: 0.0, bottom: 0.0, right: 0.0 });
+                if k == "content_padding_h" {
+                    (p.left, p.right) = (v, v);
+                } else {
+                    (p.top, p.bottom) = (v, v);
+                }
+                return Ok(());
+            }
             ("on_refresh", Node::List { props, .. }, [a]) => {
                 if props.horizontal {
                     return err(a, "pull to refresh is for vertical lists");
@@ -2553,7 +2846,7 @@ impl Ctx {
                 return Ok(());
             }
             ("on_reorder", Node::List { props, .. }, [a]) => {
-                if props.each || props.horizontal || props.inverted {
+                if props.each || props.horizontal || props.inverted || props.columns > 1 || props.sections.is_some() {
                     return err(&mc.method, "`on_reorder` is for a vertical `list(..)`");
                 }
                 let h = self.handler(a)?;
@@ -3280,7 +3573,8 @@ impl Ctx {
                     _ => err(p, "expected `EventType::Variant`"),
                 }
             }
-            m @ ("scroll_to" | "scroll_to_end" | "flash_indicators") => {
+            m @ ("scroll_to" | "scroll_to_end" | "flash_indicators" | "scroll_to_index" | "scroll_to_index_at"
+            | "scroll_to_id" | "scroll_to_id_at" | "scroll_to_section") => {
                 let target = match ident_of(&mc.receiver) {
                     Some(n) if self.scroll_refs.contains(&n) => n,
                     _ => {
@@ -3301,10 +3595,34 @@ impl Ctx {
                         animated: bool_lit(a)?,
                     },
                     ("flash_indicators", []) => ScrollAction::FlashIndicators,
+                    ("scroll_to_index", [i, a]) => ScrollAction::ToIndex {
+                        index: self.scroll_value(i, true)?,
+                        position: 0.0,
+                        animated: bool_lit(a)?,
+                    },
+                    ("scroll_to_index_at", [i, p, a]) => ScrollAction::ToIndex {
+                        index: self.scroll_value(i, true)?,
+                        position: view_position(p)?,
+                        animated: bool_lit(a)?,
+                    },
+                    ("scroll_to_id", [i, a]) => ScrollAction::ToId {
+                        id: self.scroll_value(i, false)?,
+                        position: 0.0,
+                        animated: bool_lit(a)?,
+                    },
+                    ("scroll_to_id_at", [i, p, a]) => ScrollAction::ToId {
+                        id: self.scroll_value(i, false)?,
+                        position: view_position(p)?,
+                        animated: bool_lit(a)?,
+                    },
+                    ("scroll_to_section", [i, a]) => ScrollAction::ToSection {
+                        index: self.scroll_value(i, true)?,
+                        animated: bool_lit(a)?,
+                    },
                     _ => {
                         return err(
                             mc,
-                            "expected `scroll_to(x, y, animated)`, `scroll_to_end(animated)` or `flash_indicators()`",
+                            "expected `scroll_to(x, y, animated)`, `scroll_to_end(animated)`, `flash_indicators()`, `scroll_to_index(i, animated)`, `scroll_to_index_at(i, view_position, animated)`, `scroll_to_id(id, animated)`, `scroll_to_id_at(id, view_position, animated)` or `scroll_to_section(i, animated)`",
                         );
                     }
                 };
@@ -3532,6 +3850,11 @@ impl Ctx {
                     "scroll_to",
                     "scroll_to_end",
                     "flash_indicators",
+                    "scroll_to_index",
+                    "scroll_to_index_at",
+                    "scroll_to_id",
+                    "scroll_to_id_at",
+                    "scroll_to_section",
                 ]
                 .iter()
                 .any(|m| mc.method == m) =>
@@ -3559,6 +3882,20 @@ impl Ctx {
             return Ok(NumRef::Param(i.to_string()));
         }
         self.vm_path(e).map(NumRef::Field)
+    }
+
+    /// A row index (`index`) or id for a scroll method: a literal, or a view-model / row field.
+    fn scroll_value(&self, e: &Expr, index: bool) -> syn::Result<ScrollValue> {
+        match e {
+            Expr::Reference(r) => self.scroll_value(&r.expr, index),
+            Expr::Paren(p) => self.scroll_value(&p.expr, index),
+            Expr::MethodCall(mc) if mc.method == "clone" && mc.args.is_empty() => self.scroll_value(&mc.receiver, index),
+            Expr::Lit(syn::ExprLit { lit: Lit::Int(i), .. }) => Ok(ScrollValue::Int(i.base10_parse()?)),
+            Expr::Lit(syn::ExprLit { lit: Lit::Str(v), .. }) if !index => Ok(ScrollValue::Str(v.value())),
+            Expr::Field(_) => Ok(ScrollValue::Field(self.vm_path(e)?)),
+            _ if index => err(e, "expected a row index: a whole number or a view-model / row field"),
+            _ => err(e, "expected a row id: a literal or a view-model / row field"),
+        }
     }
 
     fn vm_path(&self, e: &Expr) -> syn::Result<Vec<String>> {
@@ -3797,6 +4134,12 @@ fn float(e: &Expr) -> syn::Result<f64> {
     {
         return float(&u.expr).map(|v| -v);
     }
+    if !matches!(e, Expr::Lit(_)) {
+        return err(
+            e,
+            "expected a number: a literal or a theme constant (`theme::SPACE_M`); expressions are not evaluated, so add a constant for the result",
+        );
+    }
     match literal(e)? {
         Literal::Float(f) => Ok(f),
         Literal::Int(i) => Ok(i as f64),
@@ -3820,6 +4163,15 @@ fn last_segment(e: &Expr) -> Option<String> {
 
 fn ident_of(e: &Expr) -> Option<String> {
     path_name(e)
+}
+
+/// Where a row is placed by a scroll method: 0 start, 0.5 middle, 1 end.
+fn view_position(e: &Expr) -> syn::Result<f64> {
+    let v = float(e)?;
+    if !(0.0..=1.0).contains(&v) {
+        return err(e, "view_position goes from 0 (start) to 1 (end)");
+    }
+    Ok(v)
 }
 
 fn bool_lit(e: &Expr) -> syn::Result<bool> {

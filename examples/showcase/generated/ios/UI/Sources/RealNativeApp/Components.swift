@@ -8,7 +8,7 @@ public struct ChipView: View {
     let rnFillWidth: Bool
     let rnFillHeight: Bool
 
-    public init(title title: String, go go: @escaping @MainActor () -> Void, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+    public init(title: String, go: @escaping @MainActor () -> Void, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
         self.title = title
         self.go = go
         self.rnFillWidth = rnFillWidth
@@ -26,7 +26,7 @@ public struct InfoView: View {
     let rnFillWidth: Bool
     let rnFillHeight: Bool
 
-    public init(value value: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+    public init(value: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
         self.value = value
         self.rnFillWidth = rnFillWidth
         self.rnFillHeight = rnFillHeight
@@ -43,7 +43,7 @@ public struct PageViewView: View {
     let rnFillWidth: Bool
     let rnFillHeight: Bool
 
-    public init(title title: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+    public init(title: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
         self.title = title
         self.rnFillWidth = rnFillWidth
         self.rnFillHeight = rnFillHeight
@@ -63,7 +63,7 @@ public struct RowView: View {
     let rnFillWidth: Bool
     let rnFillHeight: Bool
 
-    public init(title title: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+    public init(title: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
         self.title = title
         self.rnFillWidth = rnFillWidth
         self.rnFillHeight = rnFillHeight
@@ -80,7 +80,7 @@ public struct TileView: View {
     let rnFillWidth: Bool
     let rnFillHeight: Bool
 
-    public init(title title: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+    public init(title: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
         self.title = title
         self.rnFillWidth = rnFillWidth
         self.rnFillHeight = rnFillHeight

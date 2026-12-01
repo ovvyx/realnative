@@ -1,7 +1,18 @@
 package dev.realnative.runtime
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -25,8 +36,218 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
+ * What a lazy list or grid shows now, in a form shared by both: visible items (lazy index, key, offset
+ * and size along the scroll axis, line: row of a vertical grid, column of a horizontal one), the item
+ * count, the viewport and the content padding (px).
+ */
+internal class RNLazyLayout(
+    val visible: List<RNLazyItem>,
+    val total: Int,
+    val viewport: Int,
+    val before: Int,
+    val after: Int,
+)
+
+internal class RNLazyItem(val index: Int, val key: Any, val offset: Int, val size: Int, val line: Int)
+
+/**
+ * A lazy list or grid for the shared parts: scroll metrics (estimated from the visible items, as Compose
+ * keeps no sizes of the others), `scroll_ref` targets, the scroll indicator, viewable rows, keeping
+ * new rows at the start in view.
+ */
+internal class RNLazy(
+    val horizontal: Boolean,
+    val density: Float,
+    val layout: () -> RNLazyLayout,
+    val firstIndex: () -> Int,
+    val firstOffset: () -> Int,
+    val jump: suspend (index: Int, animated: Boolean) -> Unit,
+    val scrollBy: suspend (px: Float, animated: Boolean) -> Unit,
+) {
+    /** Offset, content length and viewport along the scroll axis (px), estimated from the visible lines. */
+    fun estimate(): Triple<Float, Float, Float> {
+        val l = layout()
+        val vp = l.viewport.toFloat()
+        if (l.visible.isEmpty()) return Triple(0f, (l.before + l.after).toFloat(), vp)
+        val first = l.visible.minBy { it.offset }
+        val last = l.visible.maxBy { it.offset + it.size }
+        val lines = l.visible.map { it.line }.distinct().size.coerceAtLeast(1)
+        val perLine = (l.visible.size.toFloat() / lines).coerceAtLeast(1f)
+        val avg = (last.offset + last.size - first.offset).toFloat() / lines
+        val linesBefore = first.index / perLine
+        val linesAfter = (l.total - 1 - last.index).coerceAtLeast(0) / perLine
+        val offset = l.before + linesBefore * avg - first.offset
+        val content = l.before + l.after + (linesBefore + lines + linesAfter) * avg
+        return Triple(offset.coerceAtLeast(0f), content.coerceAtLeast(vp), vp)
+    }
+
+    fun metrics(crossPx: Int): RNScrollMetrics {
+        val (o, c, v) = estimate()
+        val d = density.toDouble()
+        val cross = crossPx / d
+        return if (horizontal) RNScrollMetrics(o / d, 0.0, c / d, cross, v / d, cross)
+               else RNScrollMetrics(0.0, o / d, cross, c / d, cross, v / d)
+    }
+
+    /** The item at lazy [index] placed at [position] (0 start, 1 end) of the viewport. */
+    suspend fun reveal(index: Int, position: Float, animated: Boolean) {
+        if (index < 0) return
+        jump(index, animated)
+        if (position <= 0f) return
+        val l = layout()
+        val item = l.visible.firstOrNull { it.index == index } ?: return
+        val room = (l.viewport - l.before - l.after - item.size).coerceAtLeast(0)
+        scrollBy(-room * position, animated)
+    }
+}
+
+/** Keys of the generated header, footer, empty view, separators and section headers. */
+internal fun rnRowKey(key: Any) = !(key is String && key.startsWith("rn:"))
+
+/**
+ * The shared parts of [RNList] and [RNGrid]: `scroll_ref` target, scroll events, viewable rows,
+ * new rows at the start scrolled into view, and the scroll indicator (a modifier for the lazy layout).
+ */
+@Composable
+internal fun rnLazyParts(
+    lazy: RNLazy,
+    interactions: androidx.compose.foundation.interaction.InteractionSource,
+    isScrolling: () -> Boolean,
+    crossPx: () -> Int,
+    indicators: Boolean,
+    controller: RNScrollController?,
+    lazyIndex: (Int) -> Int,
+    indexOfId: (String) -> Int,
+    sectionIndex: (Int) -> Int,
+    startKey: Any?,
+    autoscrollThreshold: Float?,
+    viewableThreshold: Float,
+    onViewable: ((RNViewable) -> Unit)?,
+    rowOfKey: (Any) -> Int,
+    throttleMs: Int,
+    onScroll: ((RNScrollMetrics) -> Unit)?,
+    onScrollBeginDrag: ((RNScrollMetrics) -> Unit)?,
+    onScrollEndDrag: ((RNScrollMetrics) -> Unit)?,
+    onMomentumScrollBegin: ((RNScrollMetrics) -> Unit)?,
+    onMomentumScrollEnd: ((RNScrollMetrics) -> Unit)?,
+    onContentSizeChange: ((RNScrollMetrics) -> Unit)?,
+): Modifier {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val toIndex by rememberUpdatedState(lazyIndex)
+    val ofId by rememberUpdatedState(indexOfId)
+    val ofSection by rememberUpdatedState(sectionIndex)
+    if (controller != null) {
+        controller.target = object : RNScrollController.Target {
+            override fun to(x: Float, y: Float, animated: Boolean) {
+                scope.launch {
+                    val (o, _, _) = lazy.estimate()
+                    lazy.scrollBy((if (lazy.horizontal) x else y) * lazy.density - o, animated)
+                }
+            }
+            override fun toEnd(animated: Boolean) {
+                scope.launch {
+                    val l = lazy.layout()
+                    if (l.total > 0) lazy.jump(l.total - 1, animated)
+                    lazy.scrollBy(Float.MAX_VALUE / 4, false)
+                }
+            }
+            override fun toIndex(index: Int, position: Float, animated: Boolean) {
+                scope.launch { lazy.reveal(toIndex(index), position, animated) }
+            }
+            override fun toId(id: String, position: Float, animated: Boolean) {
+                val i = ofId(id)
+                if (i >= 0) scope.launch { lazy.reveal(toIndex(i), position, animated) }
+            }
+            override fun toSection(index: Int, animated: Boolean) {
+                scope.launch { lazy.reveal(ofSection(index), 0f, animated) }
+            }
+        }
+    }
+    RNScrollEvents(
+        interactions, isScrolling, { lazy.firstIndex() to lazy.firstOffset() },
+        { val l = lazy.layout(); if (l.viewport > 0) Triple(l.total, l.viewport, crossPx()) else null },
+        { lazy.metrics(crossPx()) }, throttleMs,
+        onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd, onContentSizeChange,
+    )
+    val viewable by rememberUpdatedState(onViewable)
+    val rowOf by rememberUpdatedState(rowOfKey)
+    if (onViewable != null) {
+        LaunchedEffect(lazy, viewableThreshold) {
+            // The first and last row with at least the threshold of it inside the viewport.
+            snapshotFlow {
+                val l = lazy.layout()
+                val end = l.viewport - l.before
+                val seen = l.visible.filter { rnRowKey(it.key) }.filter {
+                    val shown = minOf(it.offset + it.size, end) - maxOf(it.offset, -l.before)
+                    it.size > 0 && shown > 0 && shown * 100f >= viewableThreshold * it.size
+                }
+                if (seen.isEmpty()) RNViewable(-1, -1)
+                else RNViewable(rowOf(seen.minBy { it.index }.key).toLong(), rowOf(seen.maxBy { it.index }.key).toLong())
+            }
+                .distinctUntilChanged()
+                .collect { viewable?.invoke(it) }
+        }
+    }
+    val start by rememberUpdatedState(startKey)
+    if (autoscrollThreshold != null) {
+        LaunchedEffect(lazy, autoscrollThreshold) {
+            // Rows added before the first one while the list was at (or near) its start: shown.
+            var lastKey: Any? = start
+            var near = true
+            snapshotFlow { Triple(start, lazy.firstIndex(), lazy.firstOffset()) }.collect { (key, _, _) ->
+                if (key != lastKey) {
+                    lastKey = key
+                    if (near) lazy.jump(0, true)
+                } else {
+                    near = lazy.estimate().first <= autoscrollThreshold * lazy.density
+                }
+            }
+        }
+    }
+    // Shown while scrolling (or flashed), then faded out, like the iOS indicators.
+    var flashing by remember { mutableStateOf(false) }
+    LaunchedEffect(controller?.flash) {
+        if ((controller?.flash ?: 0) > 0) { flashing = true; kotlinx.coroutines.delay(1000); flashing = false }
+    }
+    val active = isScrolling() || flashing
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        if (indicators && active) 1f else 0f,
+        androidx.compose.animation.core.tween(if (active) 150 else 600),
+        label = "rnListIndicator",
+    )
+    return Modifier.drawWithContent {
+        drawContent()
+        if (alpha == 0f) return@drawWithContent
+        val (o, c, v) = lazy.estimate()
+        val max = c - v
+        if (max <= 0f || v <= 0f) return@drawWithContent
+        val thickness = 3.dp.toPx(); val inset = 2.dp.toPx()
+        val track = v - 2 * inset
+        val length = maxOf(track * v / c, minOf(24.dp.toPx(), track))
+        val pos = inset + (track - length) * (o / max).coerceIn(0f, 1f)
+        val color = androidx.compose.ui.graphics.Color(0f, 0f, 0f, 0.35f * alpha)
+        val r = androidx.compose.ui.geometry.CornerRadius(thickness / 2)
+        if (lazy.horizontal) drawRoundRect(color, Offset(pos, size.height - inset - thickness), Size(length, thickness), r)
+        else drawRoundRect(color, Offset(size.width - inset - thickness, pos), Size(thickness, length), r)
+    }
+}
+
+/** `on_viewable_items_changed`: the first and last visible row index (-1: none). */
+data class RNViewable(val first: Long, val last: Long)
+
+/** A `section_list` header: pinned at the top while its rows scroll when [sticky]. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun LazyListScope.rnSectionHeader(key: Any, sticky: Boolean, content: @Composable () -> Unit) {
+    if (sticky) stickyHeader(key = key) { content() } else item(key = key) { content() }
+}
+
+/**
  * Lazily built rows: `LazyColumn` / `LazyRow` with keys, pull to refresh (Material
- * indicator, as the scroll view) and `onEndReached`.
+ * indicator, as the scroll view), `onEndReached`, scroll events, `scroll_ref` methods, viewable rows and
+ * a scroll indicator (Compose's lazy lists draw none).
+ *
+ * Rows added before the visible ones keep the visible rows in place: Compose follows the first visible
+ * row by key (`maintain_visible_content_position` on iOS).
  */
 @Composable
 fun RNList(
@@ -34,6 +255,8 @@ fun RNList(
     horizontal: Boolean = false,
     /** The first row at the bottom (end when horizontal): Compose's `reverseLayout`. */
     inverted: Boolean = false,
+    indicators: Boolean = true,
+    enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(),
     refreshing: Boolean = false,
     refreshTint: Long? = null,
@@ -45,9 +268,27 @@ fun RNList(
     /** Taps inside leave the keyboard up (by default a tap nothing inside takes hides it). */
     keyboardPersistTaps: Boolean = false,
     keyboardDismiss: RNKeyboardDismiss = RNKeyboardDismiss.NONE,
+    controller: RNScrollController? = null,
+    /** The lazy index of row `i` (after the header), the row index of an id, a section header's lazy index. */
+    lazyIndex: (Int) -> Int = { it },
+    indexOfId: (String) -> Int = { -1 },
+    sectionIndex: (Int) -> Int = { -1 },
+    initialIndex: Int = 0,
+    startKey: Any? = null,
+    autoscrollThreshold: Float? = null,
+    viewableThreshold: Float = 0f,
+    onViewable: ((RNViewable) -> Unit)? = null,
+    rowOfKey: (Any) -> Int = { -1 },
+    throttleMs: Int = 100,
+    onScroll: ((RNScrollMetrics) -> Unit)? = null,
+    onScrollBeginDrag: ((RNScrollMetrics) -> Unit)? = null,
+    onScrollEndDrag: ((RNScrollMetrics) -> Unit)? = null,
+    onMomentumScrollBegin: ((RNScrollMetrics) -> Unit)? = null,
+    onMomentumScrollEnd: ((RNScrollMetrics) -> Unit)? = null,
+    onContentSizeChange: ((RNScrollMetrics) -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val state = rememberLazyListState()
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = if (initialIndex > 0) lazyIndex(initialIndex) else 0)
     val reorder = androidx.compose.runtime.remember { RNReorderState() }
     val moved by rememberUpdatedState(onReorder)
     reorder.onMove = { from, to -> moved?.invoke(RNReorderMove(from.toLong(), to.toLong())) }
@@ -58,6 +299,31 @@ fun RNList(
             if (reorder.dropped) reorder.reset()
         }
     }
+    val density = LocalDensity.current.density
+    val lazy = remember(state, horizontal, density) {
+        RNLazy(
+            horizontal, density,
+            layout = {
+                val info = state.layoutInfo
+                RNLazyLayout(
+                    info.visibleItemsInfo.map { RNLazyItem(it.index, it.key, it.offset, it.size, it.index) },
+                    info.totalItemsCount, info.viewportEndOffset - info.viewportStartOffset,
+                    info.beforeContentPadding, info.afterContentPadding,
+                )
+            },
+            firstIndex = { state.firstVisibleItemIndex },
+            firstOffset = { state.firstVisibleItemScrollOffset },
+            jump = { i, animated -> if (animated) state.animateScrollToItem(i) else state.scrollToItem(i) },
+            scrollBy = { px, animated -> if (animated) state.animateScrollBy(px) else state.scrollBy(px) },
+        )
+    }
+    var cross by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val parts = rnLazyParts(
+        lazy, state.interactionSource, { state.isScrollInProgress }, { cross }, indicators, controller,
+        lazyIndex, indexOfId, sectionIndex, startKey, autoscrollThreshold, viewableThreshold, onViewable, rowOfKey,
+        throttleMs, onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd,
+        onContentSizeChange,
+    )
     val endReached by rememberUpdatedState(onEndReached)
     if (onEndReached != null) {
         LaunchedEffect(state, endThreshold) {
@@ -80,11 +346,17 @@ fun RNList(
     }
     val list: @Composable (Modifier) -> Unit = { lm ->
         val m = lm.rnScrollKeyboard(keyboardPersistTaps, keyboardDismiss)
-        if (horizontal) LazyRow(m.fillMaxWidth(), state = state, contentPadding = contentPadding, reverseLayout = inverted, content = content)
+            .onSizeChanged { cross = if (horizontal) it.height else it.width }
+            .then(parts)
+        val scrollable = enabled && reorder.dragging == null
+        if (horizontal) LazyRow(
+            m.fillMaxWidth(), state = state, contentPadding = contentPadding, reverseLayout = inverted,
+            userScrollEnabled = scrollable, content = content,
+        )
         else androidx.compose.runtime.CompositionLocalProvider(LocalRNReorder provides (if (onReorder != null) reorder else null)) {
             LazyColumn(
                 m.fillMaxSize(), state = state, contentPadding = contentPadding, reverseLayout = inverted,
-                userScrollEnabled = reorder.dragging == null, content = content,
+                userScrollEnabled = scrollable, content = content,
             )
         }
     }
@@ -230,4 +502,135 @@ private fun Modifier.rnReorderRow(index: Int): Modifier {
             scaleX = s; scaleY = s
             shadowElevation = if (lifted) 8.dp.toPx() else 0f
         }
+}
+
+/**
+ * `list(..).columns(n)`: a grid of [columns] equal columns (`LazyVerticalGrid`); horizontal
+ * (`.horizontal().rows(n)`): [columns] equal rows (`LazyHorizontalGrid`). Pull to refresh (vertical),
+ * `onEndReached`, scroll events, `scroll_ref` methods, viewable rows, the indicator and the keyboard
+ * behavior of [RNList]. The generated header, footer, empty view and separators (between lines of
+ * cells) span the grid (`GridItemSpan(maxLineSpan)`).
+ */
+@Composable
+fun RNGrid(
+    modifier: Modifier = Modifier,
+    columns: Int,
+    horizontal: Boolean = false,
+    /** The first line at the bottom (end when horizontal): Compose's `reverseLayout`. */
+    inverted: Boolean = false,
+    indicators: Boolean = true,
+    enabled: Boolean = true,
+    columnGap: Float = 0f,
+    rowGap: Float = 0f,
+    contentPadding: PaddingValues = PaddingValues(),
+    refreshing: Boolean = false,
+    refreshTint: Long? = null,
+    onRefresh: (() -> Unit)? = null,
+    endThreshold: Float = 0.5f,
+    onEndReached: (() -> Unit)? = null,
+    keyboardPersistTaps: Boolean = false,
+    keyboardDismiss: RNKeyboardDismiss = RNKeyboardDismiss.NONE,
+    controller: RNScrollController? = null,
+    lazyIndex: (Int) -> Int = { it },
+    indexOfId: (String) -> Int = { -1 },
+    initialIndex: Int = 0,
+    startKey: Any? = null,
+    autoscrollThreshold: Float? = null,
+    viewableThreshold: Float = 0f,
+    onViewable: ((RNViewable) -> Unit)? = null,
+    rowOfKey: (Any) -> Int = { -1 },
+    throttleMs: Int = 100,
+    onScroll: ((RNScrollMetrics) -> Unit)? = null,
+    onScrollBeginDrag: ((RNScrollMetrics) -> Unit)? = null,
+    onScrollEndDrag: ((RNScrollMetrics) -> Unit)? = null,
+    onMomentumScrollBegin: ((RNScrollMetrics) -> Unit)? = null,
+    onMomentumScrollEnd: ((RNScrollMetrics) -> Unit)? = null,
+    onContentSizeChange: ((RNScrollMetrics) -> Unit)? = null,
+    content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
+) {
+    val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
+        initialFirstVisibleItemIndex = if (initialIndex > 0) lazyIndex(initialIndex) else 0,
+    )
+    val density = LocalDensity.current.density
+    val lazy = remember(state, horizontal, density) {
+        RNLazy(
+            horizontal, density,
+            layout = {
+                val info = state.layoutInfo
+                RNLazyLayout(
+                    info.visibleItemsInfo.map {
+                        if (horizontal) RNLazyItem(it.index, it.key, it.offset.x, it.size.width, it.column)
+                        else RNLazyItem(it.index, it.key, it.offset.y, it.size.height, it.row)
+                    },
+                    info.totalItemsCount, info.viewportEndOffset - info.viewportStartOffset,
+                    info.beforeContentPadding, info.afterContentPadding,
+                )
+            },
+            firstIndex = { state.firstVisibleItemIndex },
+            firstOffset = { state.firstVisibleItemScrollOffset },
+            jump = { i, animated -> if (animated) state.animateScrollToItem(i) else state.scrollToItem(i) },
+            scrollBy = { px, animated -> if (animated) state.animateScrollBy(px) else state.scrollBy(px) },
+        )
+    }
+    var cross by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val parts = rnLazyParts(
+        lazy, state.interactionSource, { state.isScrollInProgress }, { cross }, indicators, controller,
+        lazyIndex, indexOfId, { -1 }, startKey, autoscrollThreshold, viewableThreshold, onViewable, rowOfKey,
+        throttleMs, onScroll, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd,
+        onContentSizeChange,
+    )
+    val endReached by rememberUpdatedState(onEndReached)
+    if (onEndReached != null) {
+        LaunchedEffect(state, endThreshold) {
+            // As in RNList: the rest estimated from the visible lines, once per item count.
+            snapshotFlow {
+                val l = lazy.layout()
+                if (l.visible.isEmpty()) return@snapshotFlow null
+                val (o, c, v) = lazy.estimate()
+                (c - o - v <= endThreshold * v) to l.total
+            }
+                .distinctUntilChanged()
+                .collect { v -> if (v != null && v.first) endReached?.invoke() }
+        }
+    }
+    val grid: @Composable (Modifier) -> Unit = { gm ->
+        val m = gm.rnScrollKeyboard(keyboardPersistTaps, keyboardDismiss)
+            .onSizeChanged { cross = if (horizontal) it.height else it.width }
+            .then(parts)
+        val cells = androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns)
+        val between = androidx.compose.foundation.layout.Arrangement
+        if (horizontal) androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+            rows = cells,
+            modifier = m.fillMaxSize(),
+            state = state,
+            contentPadding = contentPadding,
+            reverseLayout = inverted,
+            horizontalArrangement = between.spacedBy(columnGap.dp),
+            verticalArrangement = between.spacedBy(rowGap.dp),
+            userScrollEnabled = enabled,
+            content = content,
+        )
+        else androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = cells,
+            modifier = m.fillMaxSize(),
+            state = state,
+            contentPadding = contentPadding,
+            reverseLayout = inverted,
+            verticalArrangement = between.spacedBy(rowGap.dp),
+            horizontalArrangement = between.spacedBy(columnGap.dp),
+            userScrollEnabled = enabled,
+            content = content,
+        )
+    }
+    val fill = modifier.rnFillOffer(width = true, height = !horizontal)
+    if (onRefresh == null) grid(fill)
+    else RNPullRefresh(fill, refreshing, refreshTint, null, true, onRefresh) { grid(Modifier) }
+}
+
+/** A grid cell (or a header, footer, empty view, separator across the grid): as wide as its column
+ * (as tall as its row in a horizontal grid). */
+@Composable
+fun RNGridItem(horizontal: Boolean = false, content: @Composable () -> Unit) {
+    val m = if (horizontal) Modifier.fillMaxHeight() else Modifier.fillMaxWidth()
+    androidx.compose.foundation.layout.Box(m, propagateMinConstraints = true) { content() }
 }

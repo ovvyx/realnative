@@ -376,6 +376,24 @@ fn route(r: &realnative_ir::Route) -> String {
     }
 }
 
+/// A row index for a scroll method (`Int`).
+fn scroll_index(v: &realnative_ir::ScrollValue) -> String {
+    match v {
+        realnative_ir::ScrollValue::Int(n) => n.to_string(),
+        realnative_ir::ScrollValue::Str(s) => format!("{s:?}"),
+        realnative_ir::ScrollValue::Field(p) => format!("Int({})", vm_path(p)),
+    }
+}
+
+/// A row id for a scroll method, as text (ids are compared as text).
+fn scroll_id(v: &realnative_ir::ScrollValue) -> String {
+    match v {
+        realnative_ir::ScrollValue::Int(n) => format!("\"{n}\""),
+        realnative_ir::ScrollValue::Str(s) => format!("{s:?}"),
+        realnative_ir::ScrollValue::Field(p) => format!("\"\\({})\"", vm_path(p)),
+    }
+}
+
 fn route_arg(a: &realnative_ir::Arg) -> String {
     use realnative_ir::Arg;
     match a {
@@ -1297,6 +1315,8 @@ impl Gen<'_> {
             } => {
                 let items = items_path(items);
                 let rv = camel(row);
+                let grid = props.columns > 1;
+                let chunked = grid && props.separator.is_some();
                 let mut a: Vec<String> = vec![];
                 if props.horizontal {
                     a.push("horizontal: true".into());
@@ -1306,6 +1326,9 @@ impl Gen<'_> {
                 }
                 if !props.indicators {
                     a.push("indicators: false".into());
+                }
+                if let Some(e) = &props.scroll.enabled {
+                    a.push(format!("enabled: {}", boolean(e)));
                 }
                 if let Some(p) = &props.content_padding {
                     a.push(format!(
@@ -1346,12 +1369,148 @@ impl Gen<'_> {
                         f(o, d);
                     }
                 };
+                // A row's view; with `on_viewable_items_changed` it reports when it is visible.
+                let row_view = |o: &mut String, d: usize, fill: &Fill| {
+                    if props.on_viewable.is_some() {
+                        let _ = writeln!(o, "{}Group {{", ind(d));
+                        self.node(o, body, d + 1, fill);
+                        let _ = writeln!(o, "{}}}", ind(d));
+                        let _ = writeln!(o, "{}.rnViewable(\"\\({rv}.id)\")", ind(d));
+                    } else {
+                        self.node(o, body, d, fill);
+                    }
+                };
                 if let Some(h) = &props.on_reorder {
                     a.push(format!("onReorder: {}", self.event(h)));
                 }
                 a.extend(keyboard_args(&props.keyboard));
+                // After the keyboard arguments, in the initializer's order.
+                if grid {
+                    a.push(format!("columns: {}", props.columns));
+                    if props.column_gap > 0.0 {
+                        a.push(format!("columnGap: {}", num(props.column_gap)));
+                    }
+                    if props.row_gap > 0.0 {
+                        a.push(format!("rowGap: {}", num(props.row_gap)));
+                    }
+                    if chunked {
+                        a.push("gridRows: true".into());
+                    }
+                }
+                if props.sections.is_some() && props.sticky_headers {
+                    a.push("pinnedHeaders: true".into());
+                }
+                if let Some(r) = &props.scroll.scroll_ref {
+                    a.push(format!("controller: {}", camel(r)));
+                }
+                if props.scroll.scroll_ref.is_some() || props.initial_index.is_some() || props.on_viewable.is_some() {
+                    // Scroll target identities: the `ForEach` ids (a grid with separators: its lines).
+                    let of_index = match (&props.sections, chunked) {
+                        (Some(_), _) => "{ _ in nil }".to_string(),
+                        (None, true) => format!(
+                            "{{ i in {items}.indices.contains(i) ? i - i % {} : nil }}",
+                            props.columns
+                        ),
+                        (None, false) => format!("{{ i in {items}.indices.contains(i) ? {items}[i].id : nil }}"),
+                    };
+                    let mut t = vec![
+                        format!("idOfIndex: {of_index}"),
+                        format!("indexOfId: {{ k in {items}.firstIndex {{ \"\\($0.id)\" == k }} }}"),
+                    ];
+                    if props.sections.is_some() {
+                        t[1] = "indexOfId: { _ in nil }".into();
+                        t.push(format!(
+                            "idOfSection: {{ i in {items}.indices.contains(i) ? \"rn:section:\\({items}[i].id)\" : nil }}"
+                        ));
+                    }
+                    if let Some(n) = props.initial_index {
+                        t.push(format!("initialIndex: {n}"));
+                    }
+                    a.push(format!("targets: RNRowTargets({})", t.join(", ")));
+                }
+                if props.maintain_position {
+                    a.push("maintainPosition: true".into());
+                }
+                if let Some(t) = props.autoscroll_threshold {
+                    a.push(format!("startKey: {items}.first.map {{ \"\\($0.id)\" }}"));
+                    a.push(format!("autoscrollThreshold: {}", num(t)));
+                }
+                if let Some(h) = &props.on_viewable {
+                    if props.viewable_percent > 0.0 {
+                        a.push(format!("viewableThreshold: {}", num(props.viewable_percent)));
+                    }
+                    a.push(format!("onViewable: {}", self.event(h)));
+                }
+                if props.scroll.on_scroll.is_some() {
+                    a.push(format!("throttleMs: {}", num(props.scroll.throttle_ms)));
+                }
+                for (name, h) in props.scroll.events() {
+                    a.push(format!("{name}: {}", self.event(h)));
+                }
                 let _ = writeln!(o, "{i}RNList({}) {{", a.join(", "));
-                if props.on_reorder.is_some() {
+                if let Some(sec) = &props.sections {
+                    // Sections: a header (pinned when sticky) and the section's rows, separators
+                    // between rows of the same section.
+                    let sv = camel(&sec.var);
+                    let rows = items_path(&sec.rows);
+                    let _ = writeln!(o, "{i}    ForEach({items}, id: \\.id) {{ {sv} in");
+                    let _ = writeln!(o, "{i}        Section {{");
+                    let _ = writeln!(o, "{i}            ForEach({rows}, id: \\.id) {{ {rv} in");
+                    if let Some(sep) = &props.separator {
+                        let _ = writeln!(o, "{i}                if {rv}.id != {rows}.first?.id {{");
+                        self.node(o, sep, d + 5, &row_fill);
+                        let _ = writeln!(o, "{i}                }}");
+                    }
+                    row_view(o, d + 4, &row_fill);
+                    let _ = writeln!(o, "{i}            }}");
+                    let _ = writeln!(o, "{i}        }} header: {{");
+                    let _ = writeln!(o, "{i}            Group {{");
+                    self.node(o, &sec.header, d + 4, &row_fill);
+                    let _ = writeln!(o, "{i}            }}");
+                    let _ = writeln!(o, "{i}            .id(\"rn:section:\\({sv}.id)\")");
+                    let _ = writeln!(o, "{i}        }}");
+                } else if let (true, Some(sep)) = (chunked, &props.separator) {
+                    // A grid with separators: lines of `columns` equal cells (the last one padded), the
+                    // separator between lines, spaced by the gap between lines as the grid's are.
+                    let n = props.columns;
+                    let hz = props.horizontal;
+                    let (line_gap, cell_gap) = if hz { (props.column_gap, props.row_gap) } else { (props.row_gap, props.column_gap) };
+                    let _ = writeln!(o, "{i}    ForEach(Array(stride(from: 0, to: {items}.count, by: {n})), id: \\.self) {{ rnRow in");
+                    item(o, d + 2, &|o: &mut String, d: usize| {
+                        let j = ind(d);
+                        let (outer, inner, cell_frame, pad) = if hz {
+                            (
+                                format!("HStack(alignment: .top, spacing: {})", num(line_gap)),
+                                format!("VStack(alignment: .leading, spacing: {})", num(cell_gap)),
+                                ".frame(maxHeight: .infinity, alignment: .topLeading)",
+                                "Color.clear.frame(maxWidth: 0, maxHeight: .infinity)",
+                            )
+                        } else {
+                            (
+                                format!("VStack(alignment: .leading, spacing: {})", num(line_gap)),
+                                format!("HStack(alignment: .top, spacing: {})", num(cell_gap)),
+                                ".frame(maxWidth: .infinity, alignment: .topLeading)",
+                                "Color.clear.frame(maxWidth: .infinity, maxHeight: 0)",
+                            )
+                        };
+                        let _ = writeln!(o, "{j}{outer} {{");
+                        let _ = writeln!(o, "{j}    if rnRow > 0 {{");
+                        self.node(o, sep, d + 2, &row_fill);
+                        let _ = writeln!(o, "{j}    }}");
+                        let _ = writeln!(o, "{j}    {inner} {{");
+                        let _ = writeln!(o, "{j}        ForEach({items}[rnRow..<min(rnRow + {n}, {items}.count)], id: \\.id) {{ {rv} in");
+                        let _ = writeln!(o, "{j}            Group {{");
+                        row_view(o, d + 4, &row_fill);
+                        let _ = writeln!(o, "{j}            }}");
+                        let _ = writeln!(o, "{j}            {cell_frame}");
+                        let _ = writeln!(o, "{j}        }}");
+                        let _ = writeln!(o, "{j}        ForEach(0..<(rnRow + {n} - min(rnRow + {n}, {items}.count)), id: \\.self) {{ _ in");
+                        let _ = writeln!(o, "{j}            {pad}");
+                        let _ = writeln!(o, "{j}        }}");
+                        let _ = writeln!(o, "{j}    }}");
+                        let _ = writeln!(o, "{j}}}");
+                    });
+                } else if props.on_reorder.is_some() {
                     // Movable rows: each (with its separator) knows its index.
                     let _ = writeln!(o, "{i}    ForEach(Array({items}.enumerated()), id: \\.element.id) {{ rnIndex, {rv} in");
                     let _ = writeln!(o, "{i}        VStack(spacing: 0) {{");
@@ -1360,7 +1519,7 @@ impl Gen<'_> {
                         self.node(o, sep, d + 4, &row_fill);
                         let _ = writeln!(o, "{i}            }}");
                     }
-                    self.node(o, body, d + 3, &row_fill);
+                    row_view(o, d + 3, &row_fill);
                     let _ = writeln!(o, "{i}        }}");
                     let _ = writeln!(o, "{i}        .rnReorderRow(rnIndex)");
                 } else {
@@ -1371,7 +1530,7 @@ impl Gen<'_> {
                             self.node(o, sep, d + 1, &row_fill);
                             let _ = writeln!(o, "{}}}", ind(d));
                         }
-                        self.node(o, body, d, &row_fill);
+                        row_view(o, d, &row_fill);
                     });
                 }
                 let _ = writeln!(o, "{i}    }}");
@@ -1815,6 +1974,19 @@ fn handler(h: &Handler) -> String {
                     format!("{t}.scrollToEnd(animated: {animated})")
                 }
                 ScrollAction::FlashIndicators => format!("{t}.flashIndicators()"),
+                ScrollAction::ToIndex { index, position, animated } => format!(
+                    "{t}.scrollToIndex({}, position: {}, animated: {animated})",
+                    scroll_index(index),
+                    num(*position)
+                ),
+                ScrollAction::ToId { id, position, animated } => format!(
+                    "{t}.scrollToId({}, position: {}, animated: {animated})",
+                    scroll_id(id),
+                    num(*position)
+                ),
+                ScrollAction::ToSection { index, animated } => {
+                    format!("{t}.scrollToSection({}, animated: {animated})", scroll_index(index))
+                }
             }
         }
         // Only scroll events carry data; `Gen::event` generates these (rejected elsewhere by the IR).

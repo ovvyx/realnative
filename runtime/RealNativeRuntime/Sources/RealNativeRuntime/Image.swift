@@ -1,16 +1,20 @@
+import ImageIO
 import SwiftUI
 
 public enum RNResize: Sendable { case cover, contain, stretch }
 
 /// Images. Bundled assets come from the app's asset catalog (PNG at 3x: points = pixels /
 /// 3, as dp on Android); remote ones load through `URLCache.shared` (enlarged by
-/// `RNImageCache.install()`) and stay decoded in memory, so an image already shown appears in the first
-/// frame of a new view (as Coil's memory cache on Android). Decorative unless an accessibility label is set.
+/// `RNImageCache.install()`), are decoded at the size they are shown (as Coil does on Android) and stay
+/// decoded in memory, so an image already shown appears in the first frame of a new view. Decorative
+/// unless an accessibility label is set.
 public struct RNImage: View {
     enum Source { case asset(String, Bundle), url(URL?) }
     let source: Source
     let resize: RNResize
     let tint: UInt32?
+    /// The box the image fills (remote images are decoded for it).
+    @State private var box: CGSize = .zero
 
     public init(asset name: String, bundle: Bundle, resize: RNResize = .cover, tint: UInt32? = nil) {
         source = .asset(name, bundle)
@@ -25,19 +29,23 @@ public struct RNImage: View {
     }
 
     public var body: some View {
-        Color.clear
-            .overlay {
-                switch source {
-                case let .asset(name, bundle):
-                    fitted(Image(name, bundle: bundle))
-                case let .url(url):
-                    RNRemoteImage(url: url) { image in
+        switch source {
+        case let .asset(name, bundle):
+            Color.clear
+                .overlay { fitted(Image(name, bundle: bundle)) }
+                .clipped()
+                .accessibilityHidden(true)
+        case let .url(url):
+            Color.clear
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { box = $0 }
+                .overlay {
+                    RNRemoteImage(url: url, box: box) { image in
                         if let image { fitted(image) } else { RNColor.disabled }
                     }
                 }
-            }
-            .clipped()
-            .accessibilityHidden(true)
+                .clipped()
+                .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder private func fitted(_ image: Image) -> some View {
@@ -60,37 +68,96 @@ public enum RNImageCache {
     }
 }
 
-/// Decoded remote images, by URL (evicted under memory pressure).
+/// Decoded remote images, by URL (evicted under memory pressure): the largest decoded so far, and
+/// whether it is the whole image.
 enum RNImageMemory {
-    nonisolated(unsafe) static let cache: NSCache<NSURL, UIImage> = {
-        let c = NSCache<NSURL, UIImage>()
+    final class Entry: @unchecked Sendable {  // immutable: a decoded image and a flag
+        let image: UIImage
+        let whole: Bool
+        init(_ image: UIImage, whole: Bool) { self.image = image; self.whole = whole }
+
+        /// Enough pixels to fill a box of `px` pixels (cover), within a pixel.
+        func fills(_ px: CGSize) -> Bool {
+            whole || (CGFloat(image.cgImage?.width ?? 0) + 1 >= px.width && CGFloat(image.cgImage?.height ?? 0) + 1 >= px.height)
+        }
+    }
+
+    nonisolated(unsafe) static let cache: NSCache<NSURL, Entry> = {
+        let c = NSCache<NSURL, Entry>()
         c.totalCostLimit = 100 << 20
         return c
     }()
-    static func get(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
-    static func set(_ url: URL, _ image: UIImage) {
-        let cost = Int(image.size.width * image.size.height * image.scale * image.scale * 4)
-        cache.setObject(image, forKey: url as NSURL, cost: cost)
+    static func get(_ url: URL) -> Entry? { cache.object(forKey: url as NSURL) }
+    static func set(_ url: URL, _ entry: Entry) {
+        let px = (entry.image.cgImage?.width ?? 0) * (entry.image.cgImage?.height ?? 0)
+        cache.setObject(entry, forKey: url as NSURL, cost: px * 4)
+    }
+
+    /// Decodes `data` with enough pixels to cover a box of `px` pixels (never more than the image
+    /// has), off the main thread's budget: ImageIO scales while decoding, so a large photo shown small
+    /// takes the memory of the small one.
+    static func decode(_ data: Data, px: CGSize) -> Entry? {
+        let noCache = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let src = CGImageSourceCreateWithData(data as CFData, noCache),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              var w = (props[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+              var h = (props[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue, w > 0, h > 0
+        else { return UIImage(data: data)?.preparingForDisplay().map { Entry($0, whole: true) } }
+        // EXIF orientations 5–8 turn the image a quarter.
+        if let o = (props[kCGImagePropertyOrientation] as? NSNumber)?.intValue, o >= 5 { swap(&w, &h) }
+        let s = max(px.width / w, px.height / h)
+        if s >= 1 || px.width <= 0 || px.height <= 0 {
+            return UIImage(data: data)?.preparingForDisplay().map { Entry($0, whole: true) }
+        }
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int((max(w, h) * s).rounded(.up)),
+        ] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, options) else { return nil }
+        return Entry(UIImage(cgImage: cg), whole: false)
     }
 }
 
-/// A remote image: from memory at once when it was loaded before, otherwise loaded (HTTP cache) and
-/// decoded off the main thread.
+/// A remote image: from memory at once when it was decoded before (large enough for its box),
+/// otherwise loaded (HTTP cache) and decoded for the box off the main thread.
 struct RNRemoteImage<Content: View>: View {
     let url: URL?
+    /// The box in points; nothing loads until it is known.
+    let box: CGSize
     @ViewBuilder let content: (Image?) -> Content
-    @State private var loaded: (url: URL, image: UIImage)?
+    @State private var loaded: (url: URL, entry: RNImageMemory.Entry)?
+    @Environment(\.displayScale) private var scale
+
+    /// The box in pixels, rounded up to 32 so small size changes do not decode again.
+    private var px: CGSize {
+        func up(_ v: CGFloat) -> CGFloat { (v * scale / 32).rounded(.up) * 32 }
+        return CGSize(width: up(box.width), height: up(box.height))
+    }
 
     var body: some View {
-        let ui = url.flatMap { u in RNImageMemory.get(u) ?? (loaded?.url == u ? loaded?.image : nil) }
-        content(ui.map { Image(uiImage: $0) })
-            .task(id: url) {
-                guard let url, RNImageMemory.get(url) == nil else { return }
+        let entry = url.flatMap { u in RNImageMemory.get(u) ?? (loaded?.url == u ? loaded?.entry : nil) }
+        content(entry.map { Image(uiImage: $0.image) })
+            .task(id: Key(url: url, px: px)) {
+                let px = px
+                guard let url, px.width > 0, px.height > 0 else { return }
+                if let cached = RNImageMemory.get(url), cached.fills(px) { return }
                 guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
-                let image = await Task.detached { UIImage(data: data)?.preparingForDisplay() }.value
-                guard let image, !Task.isCancelled else { return }
-                RNImageMemory.set(url, image)
-                loaded = (url, image)
+                let decoded = await Task.detached(priority: .userInitiated) { RNImageMemory.decode(data, px: px) }.value
+                guard let decoded, !Task.isCancelled else { return }
+                // Keep the larger of what is cached and what was decoded.
+                if let cached = RNImageMemory.get(url), cached.whole || (cached.image.cgImage?.width ?? 0) > (decoded.image.cgImage?.width ?? 0) {
+                    loaded = (url, cached)
+                    return
+                }
+                RNImageMemory.set(url, decoded)
+                loaded = (url, decoded)
             }
+    }
+
+    private struct Key: Equatable {
+        let url: URL?
+        let px: CGSize
     }
 }
