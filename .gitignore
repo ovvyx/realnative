@@ -8,3 +8,4 @@
 .swiftpm/
 *.code-workspace
 /modules/*/Package.resolved
+/crates/realnative-cli/assets/

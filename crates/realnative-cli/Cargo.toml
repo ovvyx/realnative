@@ -7,6 +7,14 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+readme = "../../README.md"
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# The framework files it embeds come from the repository (`build.rs`) or, in the published crate,
+# from `assets/` (`realnative dev package-assets` before `cargo publish`).
+include = ["src/**", "build.rs", "framework_parts.rs", "assets/**", "Cargo.toml"]
 
 [[bin]]
 name = "realnative"

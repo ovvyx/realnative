@@ -238,14 +238,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
-name = "clipboard"
-version = "0.1.0"
-dependencies = [
- "realnative",
- "uniffi",
-]
-
-[[package]]
 name = "colorchoice"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -301,16 +293,6 @@ name = "find-msvc-tools"
 version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
-
-[[package]]
-name = "firebase-push"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
 
 [[package]]
 name = "fixed_decimal"
@@ -414,19 +396,6 @@ name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
-
-[[package]]
-name = "http"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "pollster",
- "realnative",
- "serde",
- "serde_json",
- "thiserror",
- "uniffi",
-]
 
 [[package]]
 name = "icu_locale_core"
@@ -612,16 +581,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "notifications"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -644,16 +603,6 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
-
-[[package]]
-name = "photo-picker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
 
 [[package]]
 name = "pin-project-lite"
@@ -700,26 +649,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "purchases"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
-name = "push"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -736,14 +665,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-cli"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "anyhow",
  "camino",
@@ -762,8 +691,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "realnative-clipboard"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "realnative",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-firebase-push"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-http"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "pollster",
+ "realnative",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
 name = "realnative-ir"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -772,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "include_dir",
  "locon",
@@ -780,14 +740,14 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "futures-lite",
 ]
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -797,26 +757,117 @@ dependencies = [
 
 [[package]]
 name = "realnative-modules-host"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
- "clipboard",
- "firebase-push",
- "http",
- "notifications",
- "photo-picker",
- "purchases",
- "push",
- "review",
- "sentry",
- "speech",
- "speech-recognition",
- "storage",
- "text-recognition",
+ "realnative-clipboard",
+ "realnative-firebase-push",
+ "realnative-http",
+ "realnative-notifications",
+ "realnative-photo-picker",
+ "realnative-purchases",
+ "realnative-push",
+ "realnative-review",
+ "realnative-sentry",
+ "realnative-speech",
+ "realnative-speech-recognition",
+ "realnative-storage",
+ "realnative-text-recognition",
 ]
 
 [[package]]
-name = "review"
-version = "0.1.0"
+name = "realnative-notifications"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-photo-picker"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-purchases"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-push"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-review"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-sentry"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "realnative",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-speech"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-speech-recognition"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-storage"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "realnative",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-text-recognition"
+version = "0.1.0-alpha.1"
 dependencies = [
  "async-trait",
  "realnative",
@@ -898,14 +949,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sentry"
-version = "0.1.0"
-dependencies = [
- "realnative",
- "uniffi",
-]
-
-[[package]]
 name = "serde"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -982,26 +1025,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8e2fb0f499abb4d162f2bedad68f5ef91a1682b5a03596ddb67efd37768d100"
 
 [[package]]
-name = "speech"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
-name = "speech-recognition"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
 name = "sqlite-wasm-rs"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1022,19 +1045,6 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
-
-[[package]]
-name = "storage"
-version = "0.1.0"
-dependencies = [
- "realnative",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "uniffi",
-]
 
 [[package]]
 name = "strsim"
@@ -1086,16 +1096,6 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
-]
-
-[[package]]
-name = "text-recognition"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
 ]
 
 [[package]]

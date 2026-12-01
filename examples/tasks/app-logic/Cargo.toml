@@ -11,9 +11,9 @@ crate-type = ["lib", "staticlib", "cdylib"]
 
 [dependencies]
 uniffi = "=0.32.2"
-http = { path = "../../../modules/http" }
-storage = { path = "../../../modules/storage" }
-notifications = { path = "../../../modules/notifications" }
+http = { package = "realnative-http", path = "../../../modules/http" }
+storage = { package = "realnative-storage", path = "../../../modules/storage" }
+notifications = { package = "realnative-notifications", path = "../../../modules/notifications" }
 # Localization: Locon (`locon::t!`) wired into the UI by `realnative_l10n::setup!`
 # (include_dir embeds locales/).
 locon = "0.1"

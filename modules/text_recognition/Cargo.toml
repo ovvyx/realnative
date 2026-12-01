@@ -1,14 +1,22 @@
 [package]
-name = "text-recognition"
-edition = "2024"
-version = "0.1.0"
-publish = false
+name = "realnative-text-recognition"
+edition.workspace = true
+version.workspace = true
+description = "RealNative module: on-device text recognition (Apple Vision on iOS, ML Kit on Android)."
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
 
 [lib]
 name = "text_recognition"
 
 [dependencies]
-realnative = { path = "../../crates/realnative" }
+realnative.workspace = true
 uniffi = "=0.32.2"
 async-trait = "0.1"
 thiserror = "2"

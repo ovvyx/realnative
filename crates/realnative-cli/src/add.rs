@@ -24,6 +24,19 @@ pub fn list(framework: &std::path::Path) -> Vec<String> {
     v
 }
 
+/// `app-logic/Cargo.toml` line of a framework module: the package `realnative-<module>` (its Rust
+/// library keeps the module's name: `use http::..`), from the checkout or crates.io.
+pub fn dependency_line(app: &App, module: &str) -> String {
+    let key = module.replace('_', "-");
+    match &app.config.framework.path {
+        Some(_) => format!(
+            "{key} = {{ package = \"realnative-{key}\", path = \"{}/modules/{module}\" }}",
+            app.framework_rel_from("app-logic")
+        ),
+        None => format!("{key} = {{ package = \"realnative-{key}\", version = \"={}\" }}", crate::framework::VERSION),
+    }
+}
+
 /// The dependency line for `app-logic/Cargo.toml` and the module's README (adapters to pass).
 pub fn add(app: &App, module: &str) -> Result<String> {
     let framework = app.framework_dir();
@@ -33,11 +46,10 @@ pub fn add(app: &App, module: &str) -> Result<String> {
             list(&framework).join(", ")
         );
     }
-    let crate_name = module.replace('_', "-");
-    let path = format!("{}/modules/{module}", app.framework_rel_from("app-logic"));
     let readme =
         std::fs::read_to_string(modules_dir(&framework).join(module).join("README.md")).unwrap_or_default();
     Ok(format!(
-        "Add to app-logic/Cargo.toml [dependencies]:\n    {crate_name} = {{ path = \"{path}\" }}\nthen `realnative generate`.\n\n{readme}"
+        "Add to app-logic/Cargo.toml [dependencies]:\n    {}\nthen `realnative generate`.\n\n{readme}",
+        dependency_line(app, module)
     ))
 }

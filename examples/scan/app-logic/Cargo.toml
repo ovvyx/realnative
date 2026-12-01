@@ -16,8 +16,8 @@ uniffi = "=0.32.2"
 locon = "0.1"
 realnative-l10n = { path = "../../../crates/realnative-l10n" }
 include_dir = "0.7.4"
-photo-picker = { path = "../../../modules/photo_picker" }
-text-recognition = { path = "../../../modules/text_recognition" }
+photo-picker = { package = "realnative-photo-picker", path = "../../../modules/photo_picker" }
+text-recognition = { package = "realnative-text-recognition", path = "../../../modules/text_recognition" }
 
 [dev-dependencies]
 async-trait = "0.1"

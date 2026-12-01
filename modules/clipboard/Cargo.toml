@@ -1,12 +1,20 @@
 [package]
-name = "clipboard"
-edition = "2024"
-version = "0.1.0"
-publish = false
+name = "realnative-clipboard"
+edition.workspace = true
+version.workspace = true
+description = "RealNative module: the system clipboard (UIPasteboard on iOS, ClipboardManager on Android)."
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
 
 [lib]
 name = "clipboard"
 
 [dependencies]
-realnative = { path = "../../crates/realnative" }
+realnative.workspace = true
 uniffi = "=0.32.2"

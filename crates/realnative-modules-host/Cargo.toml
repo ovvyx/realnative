@@ -12,16 +12,16 @@ name = "app_logic"
 crate-type = ["cdylib"]
 
 [dependencies]
-clipboard = { path = "../../modules/clipboard" }
-firebase-push = { path = "../../modules/firebase_push" }
-http = { path = "../../modules/http" }
-notifications = { path = "../../modules/notifications" }
-photo-picker = { path = "../../modules/photo_picker" }
-purchases = { path = "../../modules/purchases" }
-push = { path = "../../modules/push" }
-review = { path = "../../modules/review" }
-sentry = { path = "../../modules/sentry" }
-speech = { path = "../../modules/speech" }
-speech-recognition = { path = "../../modules/speech_recognition" }
-storage = { path = "../../modules/storage" }
-text-recognition = { path = "../../modules/text_recognition" }
+clipboard = { package = "realnative-clipboard", path = "../../modules/clipboard" }
+firebase-push = { package = "realnative-firebase-push", path = "../../modules/firebase_push" }
+http = { package = "realnative-http", path = "../../modules/http" }
+notifications = { package = "realnative-notifications", path = "../../modules/notifications" }
+photo-picker = { package = "realnative-photo-picker", path = "../../modules/photo_picker" }
+purchases = { package = "realnative-purchases", path = "../../modules/purchases" }
+push = { package = "realnative-push", path = "../../modules/push" }
+review = { package = "realnative-review", path = "../../modules/review" }
+sentry = { package = "realnative-sentry", path = "../../modules/sentry" }
+speech = { package = "realnative-speech", path = "../../modules/speech" }
+speech-recognition = { package = "realnative-speech-recognition", path = "../../modules/speech_recognition" }
+storage = { package = "realnative-storage", path = "../../modules/storage" }
+text-recognition = { package = "realnative-text-recognition", path = "../../modules/text_recognition" }

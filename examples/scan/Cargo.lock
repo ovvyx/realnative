@@ -15,10 +15,10 @@ dependencies = [
  "async-trait",
  "include_dir",
  "locon",
- "photo-picker",
  "pollster",
  "realnative-l10n",
- "text-recognition",
+ "realnative-photo-picker",
+ "realnative-text-recognition",
  "uniffi",
 ]
 
@@ -432,16 +432,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
-name = "photo-picker"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
 name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -490,14 +480,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-ir"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -506,7 +496,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "include_dir",
  "locon",
@@ -514,12 +504,32 @@ dependencies = [
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
  "realnative-ir",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "realnative-photo-picker"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-text-recognition"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
 ]
 
 [[package]]
@@ -697,16 +707,6 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys",
-]
-
-[[package]]
-name = "text-recognition"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
 ]
 
 [[package]]

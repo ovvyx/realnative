@@ -67,7 +67,7 @@ fun SettingsScreen(vm: SettingsVm, busy: Boolean, sendThen: (SettingsEvent, ((Se
             } }
             if (vm.activity.isEmpty()) {
             } else {
-                itemsIndexed(vm.activity, key = { _, r -> r.id }) { index, a ->
+                itemsIndexed(vm.activity, key = { _, rnKey -> rnKey.id }) { index, a ->
                     RNListItem(false, false, null) {
                         RNText(a.label, RNTextStyle.BODY, RNColor.text, Modifier.rnBox(paddingV = 12f))
                     }

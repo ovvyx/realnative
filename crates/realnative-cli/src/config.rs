@@ -70,10 +70,14 @@ impl Default for AndroidSection {
     }
 }
 
+/// Where the framework comes from: `version` (the CLI's embedded framework and the crates.io crates
+/// of that version) or `path` (a local checkout of the repository, relative to the app root).
 #[derive(Debug, Deserialize)]
 pub struct FrameworkSection {
-    /// Path to a local checkout of the RealNative repository, relative to the app root.
-    pub path: String,
+    #[serde(default)]
+    pub path: Option<String>,
+    #[serde(default)]
+    pub version: Option<String>,
 }
 
 fn default_lang() -> String {
@@ -95,6 +99,8 @@ fn default_min_sdk() -> u32 {
 pub struct App {
     pub root: PathBuf,
     pub config: Config,
+    /// The framework's root (absolute): the checkout, or the unpacked embedded framework.
+    pub framework: PathBuf,
 }
 
 impl App {
@@ -110,7 +116,19 @@ impl App {
                 let config: Config = toml::from_str(&text)
                     .with_context(|| format!("parsing {}", candidate.display()))?;
                 validate(&config)?;
-                return Ok(App { root: dir, config });
+                let framework = match (&config.framework.path, &config.framework.version) {
+                    (Some(p), None) => {
+                        let f = dir.join(p);
+                        f.canonicalize().unwrap_or(f)
+                    }
+                    (None, Some(v)) if v == crate::framework::VERSION => crate::framework::unpacked()?,
+                    (None, Some(v)) => bail!(
+                        "this app uses RealNative {v}, the `realnative` command is {}: `cargo install realnative-cli --version {v}` (or change `[framework] version` and the realnative crate versions in app-logic and app-ui)",
+                        crate::framework::VERSION
+                    ),
+                    _ => bail!("realnative.toml: `[framework]` needs either `version = \"..\"` or `path = \"..\"` (a checkout)"),
+                };
+                return Ok(App { root: dir, config, framework });
             }
             if !dir.pop() {
                 bail!(
@@ -130,15 +148,21 @@ impl App {
     pub fn generated(&self) -> PathBuf {
         self.root.join("generated")
     }
-    /// Framework checkout (absolute).
+    /// The framework's root (absolute).
     pub fn framework_dir(&self) -> PathBuf {
-        let p = self.root.join(&self.config.framework.path);
-        p.canonicalize().unwrap_or(p)
+        self.framework.clone()
     }
-    /// Framework checkout, as a path relative to `from` (a directory inside the app).
+    /// The framework's root as written into generated files read from `from` (a directory inside
+    /// the app): relative for a checkout (the app and the checkout move together), absolute for the
+    /// unpacked framework.
     pub fn framework_rel_from(&self, from_inside_app: &str) -> String {
-        let depth = from_inside_app.split('/').filter(|s| !s.is_empty()).count();
-        format!("{}{}", "../".repeat(depth), self.config.framework.path)
+        match &self.config.framework.path {
+            Some(p) => {
+                let depth = from_inside_app.split('/').filter(|s| !s.is_empty()).count();
+                format!("{}{}", "../".repeat(depth), p)
+            }
+            None => self.framework.display().to_string(),
+        }
     }
     /// Rust library name of `app-logic` (UniFFI namespace), from its Cargo.toml.
     pub fn logic_lib_name(&self) -> Result<String> {

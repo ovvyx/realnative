@@ -3,6 +3,7 @@ mod add;
 mod check;
 mod config;
 mod dev;
+mod framework;
 mod generate;
 mod identity;
 mod kotlin;
@@ -13,7 +14,7 @@ mod new;
 mod swift;
 mod util;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
@@ -42,6 +43,9 @@ enum DevCmd {
         #[arg(long)]
         check: bool,
     },
+    /// Copy the framework files the CLI embeds into `crates/realnative-cli/assets` (before
+    /// `cargo publish -p realnative-cli`).
+    PackageAssets,
 }
 
 #[derive(Subcommand)]
@@ -146,7 +150,7 @@ fn real_main() -> Result<()> {
             });
             let bundle_id =
                 bundle_id.unwrap_or_else(|| format!("com.example.{}", name.to_lowercase()));
-            let framework = framework.unwrap_or_else(new::default_framework);
+            let framework = framework.or_else(new::default_framework);
             new::new_app(&new::NewOptions {
                 dest: path.clone(),
                 name: name.clone(),
@@ -163,12 +167,16 @@ fn real_main() -> Result<()> {
             );
         }
         Cmd::Dev { what: DevCmd::ModuleBindings { check } } => {
-            dev::module_bindings(&new::default_framework().canonicalize()?, check)?
+            dev::module_bindings(&framework::checkout().context("run in a RealNative checkout")?, check)?
+        }
+        Cmd::Dev { what: DevCmd::PackageAssets } => {
+            let assets = framework::package_assets(&framework::checkout().context("run in a RealNative checkout")?)?;
+            println!("framework files copied to {}", assets.display());
         }
         Cmd::Add { module } => match module {
             None => println!(
                 "framework modules: {}",
-                add::list(&new::default_framework()).join(", ")
+                add::list(&framework::default_root()?).join(", ")
             ),
             Some(m) => {
                 let app = config::App::discover(&here)?;

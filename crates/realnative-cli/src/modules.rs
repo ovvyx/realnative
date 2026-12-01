@@ -121,7 +121,12 @@ pub fn discover(app: &App, diags: &mut Vec<Diagnostic>) -> Result<Vec<Module>> {
     let framework = app.framework_dir();
     let mut dirs: Vec<(PathBuf, bool)> = crate::add::list(&framework)
         .into_iter()
-        .filter(|m| app_logic_toml.contains(&format!("modules/{m}\"")) && !app_logic_toml.contains(&format!("native_modules/{m}\"")))
+        .filter(|m| {
+            // A path into the checkout's modules, or the module's package (from crates.io).
+            (app_logic_toml.contains(&format!("modules/{m}\""))
+                || app_logic_toml.contains(&format!("\"realnative-{}\"", m.replace('_', "-"))))
+                && !app_logic_toml.contains(&format!("native_modules/{m}\""))
+        })
         .map(|m| (crate::add::modules_dir(&framework).join(m), true))
         .collect();
     let root = app.root.join("native_modules");

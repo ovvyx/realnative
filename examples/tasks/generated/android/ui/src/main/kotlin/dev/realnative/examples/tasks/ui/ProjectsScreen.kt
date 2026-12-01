@@ -33,7 +33,7 @@ fun ProjectsScreen(vm: ProjectsVm, sendThen: (ProjectsEvent, ((ProjectsVm) -> Un
                 RNText(rnT("projects.empty"), RNTextStyle.BODY, RNColor.text, Modifier)
             } }
             } else {
-                itemsIndexed(vm.projects, key = { _, r -> r.id }) { index, p ->
+                itemsIndexed(vm.projects, key = { _, rnKey -> rnKey.id }) { index, p ->
                     RNListItem(false, false, if (index == 0) null else { {
                         FlexBox(FlexDirection.COLUMN, Modifier.rnBox(height = 12f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                         }

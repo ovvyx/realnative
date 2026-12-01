@@ -40,7 +40,7 @@ fun ProjectDetailScreen(vm: ProjectDetailVm, sendThen: (ProjectDetailEvent, ((Pr
                 RNText(rnT("project.no_tasks"), RNFontSpec(13f, 18f, 600), rnColor(0x1000002), Modifier)
             } }
             } else {
-                itemsIndexed(vm.tasks, key = { _, r -> r.id }) { index, t ->
+                itemsIndexed(vm.tasks, key = { _, rnKey -> rnKey.id }) { index, t ->
                     RNListItem(false, false, if (index == 0) null else { {
                         FlexBox(FlexDirection.COLUMN, Modifier.rnBox(height = 8f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                         }

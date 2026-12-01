@@ -6,5 +6,5 @@ publish.workspace = true
 
 # Checked by rustc and read by `realnative generate`; never linked into the app.
 [dependencies]
-realnative = { path = "../__FRAMEWORK_PATH__/crates/realnative" }
+realnative = __DEP_REALNATIVE__
 app-logic = { path = "../app-logic" }

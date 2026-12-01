@@ -12,14 +12,14 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 name = "app-logic"
 version = "0.1.0"
 dependencies = [
- "http",
  "include_dir",
  "locon",
- "notifications",
  "pollster",
+ "realnative-http",
  "realnative-l10n",
  "realnative-logic",
- "storage",
+ "realnative-notifications",
+ "realnative-storage",
  "uniffi",
 ]
 
@@ -326,18 +326,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
-name = "http"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "serde",
- "serde_json",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
 name = "icu_locale_core"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -515,16 +503,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "notifications"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "realnative",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -603,14 +581,26 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
+name = "realnative-http"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
 name = "realnative-ir"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -619,7 +609,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "include_dir",
  "locon",
@@ -627,19 +617,41 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "futures-lite",
 ]
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "proc-macro2",
  "quote",
  "realnative-ir",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "realnative-notifications"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-storage"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "realnative",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uniffi",
 ]
 
 [[package]]
@@ -812,18 +824,6 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
-
-[[package]]
-name = "storage"
-version = "0.1.0"
-dependencies = [
- "realnative",
- "rusqlite",
- "serde",
- "serde_json",
- "thiserror",
- "uniffi",
-]
 
 [[package]]
 name = "syn"

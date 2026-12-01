@@ -1,20 +1,21 @@
 //! `realnative new`: create an app from the built-in template (written once; user-owned afterwards).
 use anyhow::{Context, Result, bail};
-use include_dir::{Dir, DirEntry, include_dir};
+use include_dir::{Dir, DirEntry};
 use std::path::{Component, Path, PathBuf};
-
-static TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../templates/app");
 
 pub struct NewOptions {
     pub dest: PathBuf,
     pub name: String,
     pub bundle_id: String,
-    pub framework: PathBuf,
+    /// A framework checkout to use (`[framework] path`); `None`: this CLI's version
+    /// (`[framework] version`, crates from crates.io).
+    pub framework: Option<PathBuf>,
 }
 
-/// Default framework checkout: the repository this CLI was built from.
-pub fn default_framework() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+/// The framework for apps created without `--framework`: the checkout this CLI was built from, when
+/// it is still there (framework development); otherwise this CLI's version.
+pub fn default_framework() -> Option<PathBuf> {
+    crate::framework::checkout()
 }
 
 pub fn new_app(o: &NewOptions) -> Result<()> {
@@ -35,23 +36,42 @@ pub fn new_app(o: &NewOptions) -> Result<()> {
     }
     std::fs::create_dir_all(&o.dest)?;
     let dest = o.dest.canonicalize()?;
-    let framework = o
-        .framework
-        .canonicalize()
-        .with_context(|| format!("framework checkout {}", o.framework.display()))?;
-    if !framework.join("crates/realnative").is_dir() {
-        bail!(
-            "{} is not a RealNative checkout (no crates/realnative)",
-            framework.display()
-        );
-    }
+    // `[framework]` and the framework crates: from a checkout (paths) or this CLI's version.
+    let (framework_line, dep) = match &o.framework {
+        Some(f) => {
+            let framework = f
+                .canonicalize()
+                .with_context(|| format!("framework checkout {}", f.display()))?;
+            if !framework.join("crates/realnative").is_dir() {
+                bail!(
+                    "{} is not a RealNative checkout (no crates/realnative)",
+                    framework.display()
+                );
+            }
+            let rel = relative(&dest, &framework);
+            (
+                format!("# A local checkout of the RealNative repository (framework development).\npath = \"{rel}\""),
+                Box::new(move |krate: &str| format!("{{ path = \"../{rel}/crates/{krate}\" }}")) as Box<dyn Fn(&str) -> String>,
+            )
+        }
+        None => {
+            let v = crate::framework::VERSION;
+            (
+                format!("# The RealNative version: the `realnative` command of this version builds the app.\nversion = \"{v}\""),
+                Box::new(move |_: &str| format!("\"={v}\"")) as Box<dyn Fn(&str) -> String>,
+            )
+        }
+    };
     let kotlin_package = o.bundle_id.replace('-', "_").to_lowercase();
     let vars = [
         ("__APP_NAME__", o.name.clone()),
         ("__BUNDLE_ID__", o.bundle_id.clone()),
         ("__KOTLIN_PACKAGE_PATH__", kotlin_package.replace('.', "/")),
         ("__KOTLIN_PACKAGE__", kotlin_package),
-        ("__FRAMEWORK_PATH__", relative(&dest, &framework)),
+        ("__FRAMEWORK__", framework_line),
+        ("__DEP_REALNATIVE_L10N__", dep("realnative-l10n")),
+        ("__DEP_REALNATIVE_LOGIC__", dep("realnative-logic")),
+        ("__DEP_REALNATIVE__", dep("realnative")),
         ("__IOS_MIN__", crate::config::IOS_MIN.into()),
         (
             "__ANDROID_MIN_SDK__",
@@ -62,7 +82,7 @@ pub fn new_app(o: &NewOptions) -> Result<()> {
         vars.iter()
             .fold(s.to_string(), |acc, (k, v)| acc.replace(k, v))
     };
-    write_dir(&TEMPLATE, &dest, &subst)?;
+    write_dir(crate::framework::template(), &dest, &subst)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -77,7 +97,9 @@ fn write_dir(dir: &Dir, dest: &Path, subst: &dyn Fn(&str) -> String) -> Result<(
         match entry {
             DirEntry::Dir(d) => write_dir(d, dest, subst)?,
             DirEntry::File(f) => {
-                let path = dest.join(subst(&f.path().to_string_lossy()));
+                // Embedded paths start at the framework root (`templates/app/..`).
+                let rel = f.path().strip_prefix("templates/app").unwrap_or(f.path());
+                let path = dest.join(subst(&rel.to_string_lossy()));
                 std::fs::create_dir_all(path.parent().unwrap())?;
                 match std::str::from_utf8(f.contents()) {
                     Ok(text) => std::fs::write(&path, subst(text))?,

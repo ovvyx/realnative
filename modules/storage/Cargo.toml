@@ -1,14 +1,22 @@
 [package]
-name = "storage"
-edition = "2024"
-version = "0.1.0"
-publish = false
+name = "realnative-storage"
+edition.workspace = true
+version.workspace = true
+description = "RealNative module: local key-value and file storage for app logic on iOS and Android."
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
 
 [lib]
 name = "storage"
 
 [dependencies]
-realnative = { path = "../../crates/realnative" }
+realnative.workspace = true
 uniffi = "=0.32.2"
 thiserror = "2"
 # SQLite compiled into the app (same version on both platforms).

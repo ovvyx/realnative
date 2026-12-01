@@ -14,7 +14,7 @@ uniffi = "=0.32.2"
 # Localization: Locon (`locon::t!`) wired into the UI by `realnative_l10n::setup!`
 # (include_dir embeds locales/).
 locon = "0.1"
-realnative-l10n = { path = "../__FRAMEWORK_PATH__/crates/realnative-l10n" }
+realnative-l10n = __DEP_REALNATIVE_L10N__
 # `notify_ui` + query cache (stale-while-revalidate).
-realnative-logic = { path = "../__FRAMEWORK_PATH__/crates/realnative-logic" }
+realnative-logic = __DEP_REALNATIVE_LOGIC__
 include_dir = "0.7.4"
