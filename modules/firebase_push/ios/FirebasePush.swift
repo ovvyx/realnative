@@ -27,6 +27,7 @@ public final class RNFirebasePushAppDelegate: NSObject, UIApplicationDelegate, U
     public func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         // FCM maps it to its own token (`messaging(_:didReceiveRegistrationToken:)`).
         Messaging.messaging().apnsToken = deviceToken
+        PushCenter.shared.apnsRegistered()
     }
 
     public func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
@@ -72,17 +73,23 @@ public final class RNFirebasePushAppDelegate: NSObject, UIApplicationDelegate, U
 
     public nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        let n = response.notification
-        // A local notification with a deep link (the `notifications` module): open the link.
-        if !(n.request.trigger is UNPushNotificationTrigger), n.request.content.userInfo[PushCenter.local] == nil {
-            if let link = n.request.content.userInfo["link"] as? String, let url = URL(string: link) {
-                await MainActor.run { UIApplication.shared.open(url) }
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // UIKit's tap completion must run on main. The async delegate bridge completes on its
+        // executor, so use the callback form and control where it is called explicitly.
+        Task { @MainActor in
+            defer { completionHandler() }
+            let n = response.notification
+            // A local notification with a deep link (the `notifications` module): open the link.
+            if !(n.request.trigger is UNPushNotificationTrigger), n.request.content.userInfo[PushCenter.local] == nil {
+                if let link = n.request.content.userInfo["link"] as? String, let url = URL(string: link) {
+                    UIApplication.shared.open(url)
+                }
+                return
             }
-            return
+            PushCenter.shared.opened(PushCenter.message(n))
         }
-        PushCenter.shared.opened(PushCenter.message(n))
     }
 }
 
@@ -91,38 +98,91 @@ final class PushCenter: @unchecked Sendable {
     static let shared = PushCenter()
     private let lock = NSLock()
     private var token: String?
-    private var tokenWaiters: [CheckedContinuation<String, Error>] = []
+    private var tokenWaiters: [UUID: CheckedContinuation<String, Error>] = [:]
+    private var apnsReady = false
+    private var apnsWaiters: [UUID: CheckedContinuation<Void, Error>] = [:]
     private var events: [PushEvent] = []
     private var waiting: CheckedContinuation<PushEvent, Error>?
     private var launchMessage: PushMessage?
     /// Any adapter has asked for events: taps go to them, not to `launchMessage`.
     private var listening = false
 
+    /// Install the waiter before starting registration: its delegate may reply immediately.
+    @MainActor func registerForRemoteNotifications() async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let id = UUID()
+            let ready = lock.withLock {
+                if apnsReady { return true }
+                apnsWaiters[id] = cont
+                return false
+            }
+            if ready {
+                cont.resume()
+            } else {
+                UIApplication.shared.registerForRemoteNotifications()
+                Task { try? await Task.sleep(for: Self.timeout); self.apnsTimedOut(id) }
+            }
+        }
+    }
+
+    func apnsRegistered() {
+        let waiters = lock.withLock {
+            apnsReady = true
+            defer { apnsWaiters = [:] }
+            return Array(apnsWaiters.values)
+        }
+        waiters.forEach { $0.resume() }
+    }
+
     func registered(token new: String) {
         let (waiters, changed): ([CheckedContinuation<String, Error>], Bool) = lock.withLock {
             let changed = token != nil && token != new
             token = new
-            defer { tokenWaiters = [] }
-            return (tokenWaiters, changed)
+            defer { tokenWaiters = [:] }
+            return (Array(tokenWaiters.values), changed)
         }
         waiters.forEach { $0.resume(returning: new) }
         if changed { post(.tokenChanged(token: PushToken(token: new, kind: .fcm))) }
     }
 
     func failed(_ detail: String) {
-        let waiters = lock.withLock { defer { tokenWaiters = [] }; return tokenWaiters }
-        waiters.forEach { $0.resume(throwing: PushError.Unavailable(detail: detail)) }
+        let (tokens, registrations) = lock.withLock {
+            apnsReady = false
+            defer { tokenWaiters = [:]; apnsWaiters = [:] }
+            return (Array(tokenWaiters.values), Array(apnsWaiters.values))
+        }
+        tokens.forEach { $0.resume(throwing: PushError.Unavailable(detail: detail)) }
+        registrations.forEach { $0.resume(throwing: PushError.Unavailable(detail: detail)) }
     }
 
     func waitToken() async throws -> String {
         try await withCheckedThrowingContinuation { cont in
+            let id = UUID()
             let known: String? = lock.withLock {
                 if let token { return token }
-                tokenWaiters.append(cont)
+                tokenWaiters[id] = cont
                 return nil
             }
-            if let known { cont.resume(returning: known) }
+            if let known {
+                cont.resume(returning: known)
+            } else {
+                Task { try? await Task.sleep(for: Self.timeout); self.tokenTimedOut(id) }
+            }
         }
+    }
+
+    /// The system answers a registration within seconds, or never (no network on the first launch, a
+    /// missing `aps-environment` entitlement): a waiting `token()` fails after this instead of hanging.
+    static let timeout: Duration = .seconds(30)
+
+    private func tokenTimedOut(_ id: UUID) {
+        guard let cont = lock.withLock({ tokenWaiters.removeValue(forKey: id) }) else { return }
+        cont.resume(throwing: PushError.Unavailable(detail: "no push token within 30 s: check the network and the aps-environment entitlement"))
+    }
+
+    private func apnsTimedOut(_ id: UUID) {
+        guard let cont = lock.withLock({ apnsWaiters.removeValue(forKey: id) }) else { return }
+        cont.resume(throwing: PushError.Unavailable(detail: "no answer from APNs within 30 s: check the network and the aps-environment entitlement"))
     }
 
     func forgetToken() { lock.withLock { token = nil } }
@@ -277,7 +337,8 @@ public final class FirebasePush: Push, @unchecked Sendable {
     }
 
     public func token() async throws -> PushToken {
-        await MainActor.run { UIApplication.shared.registerForRemoteNotifications() }
+        // Registration is asynchronous. FCM must only be fetched after the APNs delegate replies.
+        try await PushCenter.shared.registerForRemoteNotifications()
         do {
             return PushToken(token: try await (Messaging.messaging() as FCMTokens).token(), kind: .fcm)
         } catch {

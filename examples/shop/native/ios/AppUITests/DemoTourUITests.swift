@@ -65,8 +65,8 @@ final class DemoTourUITests: XCTestCase {
         // Every gesture waits until the screen is still again: XCUITest inspects the app before each
         // action, which would show as a hitch if something were still moving.
         let settle: UInt32 = 2
-        app.terminate()
-        app.launch()
+        // DEMO_ATTACH=1: the app is already running (started by a profiler): walk through it as it is.
+        if env["DEMO_ATTACH"] == "1" { app.activate() } else { app.terminate(); app.launch() }
         XCTAssertTrue(app.staticTexts["Winter sale"].waitForExistence(timeout: 20))
         sleep(settle)
         for _ in 0..<3 { app.swipeUp(velocity: .fast); sleep(settle) }
@@ -84,6 +84,18 @@ final class DemoTourUITests: XCTestCase {
         for _ in 0..<2 { app.swipeUp(velocity: .fast); sleep(settle) }
         app.swipeLeft(velocity: .fast)
         sleep(settle)
+    }
+
+    /// Only the grid: six flings down, each until the list is still (for profiling scrolling).
+    @MainActor
+    func testGridFlings() throws {
+        let env = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(env["DEMO_TOUR"] == "1", "set DEMO_TOUR=1")
+        let app = env["DEMO_BUNDLE"].map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
+        if env["DEMO_ATTACH"] == "1" { app.activate() } else { app.terminate(); app.launch() }
+        XCTAssertTrue(app.staticTexts["Winter sale"].waitForExistence(timeout: 20))
+        sleep(2)
+        for _ in 0..<6 { app.swipeUp(velocity: .fast); sleep(2) }
     }
 
     /// How many accessibility elements the shop screen exposes (XCUITest snapshots them all before

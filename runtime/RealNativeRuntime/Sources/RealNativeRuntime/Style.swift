@@ -364,34 +364,51 @@ public struct RNBoxModifier: ViewModifier {
         let shape = UnevenRoundedRectangle(
             cornerRadii: .init(topLeading: c.topLeft, bottomLeading: c.bottomLeft, bottomTrailing: c.bottomRight, topTrailing: c.topRight)
         )
-        return content.padding(.horizontal, paddingH)
-            .padding(.vertical, paddingV)
-            .frame(width: width, height: height, alignment: .topLeading)
+        // Only the modifiers this box uses: every SwiftUI modifier is a node in the view graph, built
+        // for each list row as it scrolls in, so unused ones (zero padding, no shadow) cost real time.
+        let hasBackground = gradient != nil || background != nil || shadow != nil
+        return content
+            .rnIf(paddingH != 0 || paddingV != 0) { $0.padding(EdgeInsets(top: paddingV, leading: paddingH, bottom: paddingV, trailing: paddingH)) }
+            .rnIf(width != nil || height != nil) { $0.frame(width: width, height: height, alignment: .topLeading) }
             .rnLimits(minWidth, maxWidth, minHeight, maxHeight)
             .rnAspectRatio(aspectRatio)
-            .frame(maxWidth: fillWidth ? .infinity : nil, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
-            .background {
-                Group {
+            .rnIf(fillWidth || fillHeight) {
+                $0.frame(maxWidth: fillWidth ? .infinity : nil, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
+            }
+            .rnIf(hasBackground) {
+                $0.background {
                     if let gradient {
-                        shape.fill(gradient.linear)
+                        shape.fill(gradient.linear).rnShadow(shadow)
                     } else if let background {
-                        shape.fill(Color(rgb: background))
-                    } else if shadow != nil {
+                        shape.fill(Color(rgb: background)).rnShadow(shadow)
+                    } else {
                         // A shadow needs a shape to fall from: an invisible fill casts it.
-                        shape.fill(Color.white.opacity(0.001))
+                        shape.fill(Color.white.opacity(0.001)).rnShadow(shadow)
                     }
                 }
-                .shadow(color: shadow.map { Color(rgb: $0.color).opacity($0.opacity) } ?? .clear,
-                        radius: shadow?.radius ?? 0, x: shadow?.x ?? 0, y: shadow?.y ?? 0)
             }
-            .overlay {
-                if borderWidth > 0 { shape.strokeBorder(Color(rgb: borderColor), lineWidth: borderWidth) }
-            }
+            .rnIf(borderWidth > 0) { $0.overlay { shape.strokeBorder(Color(rgb: borderColor), lineWidth: borderWidth) } }
             .rnClip(clip ? shape : nil)
-            .opacity(opacity)
-            .padding(.horizontal, marginH)
-            .padding(.vertical, marginV)
-            .offset(x: offsetX, y: offsetY)
+            .rnIf(opacity != 1) { $0.opacity(opacity) }
+            .rnIf(marginH != 0 || marginV != 0) { $0.padding(EdgeInsets(top: marginV, leading: marginH, bottom: marginV, trailing: marginH)) }
+            .rnIf(offsetX != 0 || offsetY != 0) { $0.offset(x: offsetX, y: offsetY) }
+    }
+}
+
+extension View {
+    /// `transform` applied when `condition` holds. The condition is fixed for a given call site (a
+    /// box's settings), so the view's identity does not change between updates.
+    @ViewBuilder func rnIf<V: View>(_ condition: Bool, _ transform: (Self) -> V) -> some View {
+        if condition { transform(self) } else { self }
+    }
+
+    /// A shadow only when there is one (a clear, zero-radius shadow still adds a render pass).
+    @ViewBuilder func rnShadow(_ shadow: RNShadow?) -> some View {
+        if let shadow {
+            self.shadow(color: Color(rgb: shadow.color).opacity(shadow.opacity), radius: shadow.radius, x: shadow.x, y: shadow.y)
+        } else {
+            self
+        }
     }
 }
 
