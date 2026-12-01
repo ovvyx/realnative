@@ -665,14 +665,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-cli"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "anyhow",
  "camino",
@@ -692,7 +692,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-clipboard"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "realnative",
  "uniffi",
@@ -700,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-firebase-push"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -710,7 +710,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-http"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "pollster",
@@ -723,7 +723,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-ir"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "include_dir",
  "locon",
@@ -740,14 +740,14 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "futures-lite",
 ]
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-modules-host"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "realnative-clipboard",
  "realnative-firebase-push",
@@ -776,7 +776,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-notifications"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -786,7 +786,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-photo-picker"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-purchases"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -806,7 +806,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-push"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -816,7 +816,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-review"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -826,7 +826,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-sentry"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "realnative",
  "uniffi",
@@ -834,7 +834,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-speech"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -844,7 +844,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-speech-recognition"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",
@@ -854,7 +854,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-storage"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "realnative",
  "rusqlite",
@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-text-recognition"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
  "realnative",

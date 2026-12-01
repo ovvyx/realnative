@@ -13,11 +13,13 @@ RealNative is an open-source framework for building mobile apps with a single Ru
 
 ## See it
 
-<!-- To play inline on GitHub: edit this file on github.com, drag the demo MP4 here, and replace the image link below with the URL GitHub inserts. -->
+<!-- To change the video: edit this file on github.com, drag the new MP4 here, and replace the URL below with the one GitHub inserts. -->
 
 https://github.com/user-attachments/assets/d4f60b91-fd75-4f9a-ae9f-263e57e07bb9
 
-The [shop example](examples/shop): 3000 products in lazy grids and lists, shelves that scroll sideways, product pages and a cart. One Rust codebase; left an iPhone (SwiftUI), right Android (Jetpack Compose). Screen recordings with the pauses cut, motion at real speed.
+The [shop example](examples/shop): 3000 products in lazy grids and lists, shelves that scroll sideways, product pages and a cart. One Rust codebase. Left: an iPhone XR (2018, iOS 18) scrolled by hand, SwiftUI at 60 fps. Right: Android, Jetpack Compose.
+
+On a budget Android phone (ZTE Blade A51, 2 GB of memory) the same shop is on screen in 1.4 s against 2.5 s for its React Native 0.88 / Expo copy, uses 33 MB of memory against 155 MB, and is a 3 MB download against 28 MB (on iOS: a 5 MB app against 40 MB). [How it was measured](https://realnative.dev/compare).
 
 > **Status: alpha.** A real production app runs on RealNative on both platforms: screens, navigation, lists, input, animation, localization, purchases, push, crash reports. APIs still change, and not every component has its full property set yet. See the [roadmap](ROADMAP.md).
 
@@ -69,7 +71,7 @@ Screens look the same on iOS and Android: layout is a flexbox subset (`gap`, `ju
 Requirements (macOS): Rust (stable, via [rustup](https://rustup.rs)), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`). Step by step from a clean Mac: [realnative.dev/docs/getting-started](https://realnative.dev/docs/getting-started).
 
 ```sh
-cargo install realnative-cli --version 0.1.0-alpha.2   # installs the `realnative` command
+cargo install realnative-cli --version 0.1.0-alpha.3   # installs the `realnative` command
 
 realnative new my-app --name MyApp --bundle-id com.example.myapp
 cd my-app
