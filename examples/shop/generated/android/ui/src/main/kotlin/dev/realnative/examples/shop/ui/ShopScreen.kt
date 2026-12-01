@@ -70,7 +70,8 @@ fun ShopScreen(vm: ShopVm, sendThen: (ShopEvent, ((ShopVm) -> Unit)?) -> Unit) {
                         RNGridItem() {
                             RNPressable(onClick = { nav?.push(RNRoute.Product(p.id)) }, modifier = Modifier.rnAccessibility(label = p.name)) {
                                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingH = 8f, paddingV = 8f, background = 0x100000C, cornerRadius = 16f, shadow = RNShadow(0x100000A, 0.06f, 10f, 0f, 3f)), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                                    RNImage(url = p.imageUrl, Modifier.rnBox(cornerRadius = 16f, aspectRatio = 1f, clip = true))
+                                    FlexBox(FlexDirection.COLUMN, Modifier.rnBox(background = 0x1000002, cornerRadius = 16f, aspectRatio = 1f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+                                    }
                                     FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 4f), gap = 4.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                                         FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 2.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                             RNText(p.name, RNFontSpec(14f, 19f, 600), rnColor(0x1000004), Modifier, maxLines = 1)

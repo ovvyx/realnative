@@ -36,9 +36,9 @@ public struct ShopScreen: View {
                             RNPressable(container: true, action: { nav?.push(.product(p.id)) }) {
                                 RNDeferred {
                                     FlexLayout(FlexStyle(direction: .column, gap: 8, justify: .start, align: .stretch, wrap: false), definiteWidth: true) {
-                                        RNImage(url: p.imageUrl)
-                                            .accessibilityHidden(true)
-                                            .rnBox(fillWidth: true, cornerRadius: 16, aspectRatio: 1, clip: true)
+                                        FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .start, align: .stretch, wrap: false), definiteWidth: true) {
+                                        }
+                                            .rnBox(fillWidth: true, background: 0x1000002, cornerRadius: 16, aspectRatio: 1)
                                         FlexLayout(FlexStyle(direction: .row, gap: 4, justify: .start, align: .start, wrap: false), definiteWidth: true) {
                                             FlexLayout(FlexStyle(direction: .column, gap: 2, justify: .start, align: .stretch, wrap: false), definiteWidth: true) {
                                                 RNText(p.name, style: .custom(RNFontSpec(size: 14, lineHeight: 19, weight: 600)), color: Color(rgb: 0x1000004), maxLines: 1)

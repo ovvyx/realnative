@@ -11,7 +11,7 @@
   "android/ui/src/main/kotlin/dev/realnative/examples/shop/ui/DiscoverScreen.kt": "d50eb9d8dd0e0e01",
   "android/ui/src/main/kotlin/dev/realnative/examples/shop/ui/ProductScreen.kt": "110f60b6a5d46c73",
   "android/ui/src/main/kotlin/dev/realnative/examples/shop/ui/RealNativeRoot.kt": "d4698d898512f7cb",
-  "android/ui/src/main/kotlin/dev/realnative/examples/shop/ui/ShopScreen.kt": "f396411476baac5b",
+  "android/ui/src/main/kotlin/dev/realnative/examples/shop/ui/ShopScreen.kt": "f5e5b28d10d0e987",
   "android/ui/src/main/res/drawable-xxhdpi/tab_cart.png": "672cb037aaf5e6a5",
   "android/ui/src/main/res/drawable-xxhdpi/tab_deals.png": "c911c43ec65aedce",
   "android/ui/src/main/res/drawable-xxhdpi/tab_discover.png": "15e1ada825218653",
@@ -37,5 +37,5 @@
   "ios/UI/Sources/RealNativeApp/Resources/Assets.xcassets/tab_shop.imageset/Contents.json": "cac0af53583ea0a2",
   "ios/UI/Sources/RealNativeApp/Resources/Assets.xcassets/tab_shop.imageset/tab_shop.png": "ab9080de697e809d",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "705f3c98a771c9e4",
-  "ios/UI/Sources/RealNativeApp/ShopScreen.swift": "71e52ca76afcb20b"
+  "ios/UI/Sources/RealNativeApp/ShopScreen.swift": "0bb503838d1dcedf"
 }

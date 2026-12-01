@@ -62,25 +62,28 @@ final class DemoTourUITests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         try XCTSkipUnless(env["DEMO_TOUR"] == "1", "set DEMO_TOUR=1 to walk through the shop")
         let app = env["DEMO_BUNDLE"].map { XCUIApplication(bundleIdentifier: $0) } ?? XCUIApplication()
+        // Every gesture waits until the screen is still again: XCUITest inspects the app before each
+        // action, which would show as a hitch if something were still moving.
+        let settle: UInt32 = 2
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts["Winter sale"].waitForExistence(timeout: 20))
-        sleep(1)
-        for _ in 0..<3 { app.swipeUp(velocity: .fast) }
-        app.swipeDown(velocity: .fast)
-        app.swipeDown(velocity: .fast)
+        sleep(settle)
+        for _ in 0..<3 { app.swipeUp(velocity: .fast); sleep(settle) }
+        for _ in 0..<2 { app.swipeDown(velocity: .fast); sleep(settle) }
         let product = any(app, "label == 'Arc Stool'")
         if product.waitForExistence(timeout: 5) { product.tap() }
-        sleep(1)
+        sleep(settle)
         let add = any(app, "label == 'Add to cart' OR label BEGINSWITH 'In cart'")
         if add.waitForExistence(timeout: 5) { add.tap() }
-        sleep(1)
+        sleep(settle)
         app.navigationBars.buttons.firstMatch.tap()
+        sleep(settle)
         tab(app, "Discover")
-        sleep(1)
-        for _ in 0..<2 { app.swipeUp(velocity: .fast) }
+        sleep(settle)
+        for _ in 0..<2 { app.swipeUp(velocity: .fast); sleep(settle) }
         app.swipeLeft(velocity: .fast)
-        sleep(1)
+        sleep(settle)
     }
 
     /// How many accessibility elements the shop screen exposes (XCUITest snapshots them all before
