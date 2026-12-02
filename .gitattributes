@@ -1,0 +1,4 @@
+# Generated code: UniFFI bindings and `realnative generate` output in the examples.
+# Marked so GitHub hides them in diffs and leaves them out of the language stats.
+modules/*/bindings/** linguist-generated=true
+examples/*/generated/** linguist-generated=true
