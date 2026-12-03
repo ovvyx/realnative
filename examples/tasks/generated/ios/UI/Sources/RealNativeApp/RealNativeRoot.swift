@@ -2,6 +2,8 @@
 import SwiftUI
 import AppLogic
 import RealNativeRuntime
+@_exported import AppleSignInUI
+@_exported import GoogleSignInUI
 @_exported import Http
 @_exported import NotificationsUI
 @_exported import Storage
@@ -104,9 +106,13 @@ public struct RealNativeRoot: View {
     public var body: some View {
         content
             .onAppear {
+                installAppleSignIn(implementation: makeAppleSignIn())
+                installGoogleSignIn(implementation: makeGoogleSignIn())
                 installNotifications(implementation: makeNotifications())
             }
             .onDisappear {
+                uninstallAppleSignIn()
+                uninstallGoogleSignIn()
                 uninstallNotifications()
             }
     }

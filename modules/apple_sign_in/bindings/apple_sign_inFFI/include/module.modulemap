@@ -1,0 +1,4 @@
+module apple_sign_inFFI {
+    header "apple_sign_inFFI.h"
+    export *
+}

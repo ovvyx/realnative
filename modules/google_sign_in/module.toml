@@ -1,0 +1,5 @@
+name = "google_sign_in"
+# iOS: the module's own Swift package (it brings the Google Sign-In SDK, only to apps that use it);
+# Android: Gradle module `:realnative-google-sign-in`.
+ios_product = "GoogleSignInUI"
+ios_package = true

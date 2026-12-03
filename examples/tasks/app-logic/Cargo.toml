@@ -14,6 +14,8 @@ uniffi = "=0.32.2"
 http = { package = "realnative-http", path = "../../../modules/http" }
 storage = { package = "realnative-storage", path = "../../../modules/storage" }
 notifications = { package = "realnative-notifications", path = "../../../modules/notifications" }
+google-sign-in = { package = "realnative-google-sign-in", path = "../../../modules/google_sign_in" }
+apple-sign-in = { package = "realnative-apple-sign-in", path = "../../../modules/apple_sign_in" }
 # Localization: Locon (`locon::t!`) wired into the UI by `realnative_l10n::setup!`
 # (include_dir embeds locales/).
 locon = "0.1"

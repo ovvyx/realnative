@@ -468,6 +468,8 @@ pub struct SettingsVm {
     pub reminder: String,
     /// Whether a session token is in secure storage (Keychain / Keystore).
     pub token: String,
+    /// What happened to the last sign-in.
+    pub account: String,
     /// The app's current language (switchable in the app, instantly).
     pub language: String,
 }
@@ -481,8 +483,10 @@ pub enum SettingsEvent {
     About,
     AboutSeen,
     CheckConnection,
-    /// Stores a demo session token in secure storage.
-    SignIn,
+    /// Sign in with Google / Apple; the ID token goes to secure storage (a real app sends it to its
+    /// server, which verifies it and starts a session).
+    SignInGoogle,
+    SignInApple,
     SignOut,
     German,
     English,
@@ -497,17 +501,27 @@ pub enum SettingsEvent {
 const PAGE: i64 = 30;
 const ACTIVITY: i64 = 90;
 const TOKEN: &str = "session_token";
+// OAuth client IDs from the Google Cloud console ("Web application" and "iOS"). Empty here: the
+// Google button says what is missing. The reversed iOS client ID goes to `[links] schemes`.
+const GOOGLE_SERVER_CLIENT_ID: &str = "";
+const GOOGLE_IOS_CLIENT_ID: &str = "";
 
 #[derive(uniffi::Object)]
 pub struct Settings {
     pages: Mutex<i64>,
     about: Mutex<bool>,
     reminder: Mutex<String>,
+    account: Mutex<String>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { pages: Mutex::new(1), about: Mutex::new(false), reminder: Mutex::new(String::new()) }
+        Self {
+            pages: Mutex::new(1),
+            about: Mutex::new(false),
+            reminder: Mutex::new(String::new()),
+            account: Mutex::new(String::new()),
+        }
     }
 }
 
@@ -547,6 +561,7 @@ impl Settings {
                 Some(Ok(None)) | None => t!("Token: none"),
                 Some(Err(e)) => format!("Token: {e}"),
             },
+            account: self.account.lock().unwrap().clone(),
             language: locon::locale().unwrap_or_default(),
         }
     }
@@ -581,6 +596,17 @@ impl Settings {
             *self.reminder.lock().unwrap() = status;
             return self.view();
         }
+        if let SettingsEvent::SignOut = event {
+            // Forget the Google account on the device too (the next sign-in shows the picker).
+            if let Some(g) = google_sign_in::google_sign_in() {
+                let _ = g.sign_out().await;
+            }
+        }
+        if let SettingsEvent::SignInGoogle | SettingsEvent::SignInApple = event {
+            let status = sign_in(matches!(event, SettingsEvent::SignInGoogle)).await;
+            *self.account.lock().unwrap() = status;
+            return self.view();
+        }
         if let SettingsEvent::CheckConnection = event {
             // Fetches now and waits (the button is disabled meanwhile); shares the cache with `view`.
             CONNECTION.refetch(CONNECTION_KEY, check_connection()).await;
@@ -592,19 +618,19 @@ impl Settings {
             SettingsEvent::Refresh => *p = 1,
             SettingsEvent::About => *self.about.lock().unwrap() = true,
             SettingsEvent::AboutSeen => *self.about.lock().unwrap() = false,
-            SettingsEvent::CheckConnection | SettingsEvent::Remind | SettingsEvent::RemindWeekly => {}
+            SettingsEvent::CheckConnection
+            | SettingsEvent::Remind
+            | SettingsEvent::RemindWeekly
+            | SettingsEvent::SignInGoogle
+            | SettingsEvent::SignInApple => {}
             SettingsEvent::German => realnative_l10n::set_language(Some("de")),
             SettingsEvent::English => realnative_l10n::set_language(Some("en")),
             SettingsEvent::SystemLanguage => realnative_l10n::set_language(None),
-            SettingsEvent::SignIn => {
-                if let Some(s) = storage::secure_storage() {
-                    let _ = s.set(TOKEN.into(), "demo-token".into());
-                }
-            }
             SettingsEvent::SignOut => {
                 if let Some(s) = storage::secure_storage() {
                     let _ = s.delete(TOKEN.into());
                 }
+                self.account.lock().unwrap().clear();
             }
         }
         drop(p);
@@ -647,6 +673,39 @@ mod tests {
 
 /// Schedules the weekly reminder and checks it is pending with its trigger, data and a next showing
 /// within a week.
+/// Signs in with Google or Apple and keeps the ID token. Returns what to show.
+async fn sign_in(google: bool) -> String {
+    let token = if google {
+        let Some(g) = google_sign_in::google_sign_in() else { return t!("Sign-in is not available") };
+        if GOOGLE_SERVER_CLIENT_ID.is_empty() || GOOGLE_IOS_CLIENT_ID.is_empty() {
+            return t!("Add the Google client IDs to try it");
+        }
+        let request = google_sign_in::GoogleSignInRequest {
+            server_client_id: GOOGLE_SERVER_CLIENT_ID.into(),
+            ios_client_id: GOOGLE_IOS_CLIENT_ID.into(),
+            nonce: None,
+        };
+        match g.sign_in(request).await {
+            Ok(c) => c.id_token,
+            Err(google_sign_in::GoogleSignInError::Cancelled) => return t!("Sign-in cancelled"),
+            Err(e) => return t!("Sign-in failed: {detail}", detail = e.to_string()),
+        }
+    } else {
+        let Some(a) = apple_sign_in::apple_sign_in() else { return t!("Sign-in is not available") };
+        // Android signs in on the web: it needs a Services ID and a return URL (`web`).
+        let request = apple_sign_in::AppleSignInRequest { nonce: None, request_name_and_email: true, web: None };
+        match a.sign_in(request).await {
+            Ok(c) => c.id_token,
+            Err(apple_sign_in::AppleSignInError::Cancelled) => return t!("Sign-in cancelled"),
+            Err(e) => return t!("Sign-in failed: {detail}", detail = e.to_string()),
+        }
+    };
+    if let Some(s) = storage::secure_storage() {
+        let _ = s.set(TOKEN.into(), token);
+    }
+    if google { t!("Signed in with Google") } else { t!("Signed in with Apple") }
+}
+
 async fn weekly_reminder(n: &dyn notifications::Notifications) -> Option<String> {
     use notifications::{PermissionStatus, Trigger};
     let status = n.request_permission(Default::default()).await.ok()?;

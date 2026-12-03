@@ -49,6 +49,10 @@ pub fn render(app: &App, a: &Analysis) -> Result<BTreeMap<String, String>> {
     let pkg_path = pkg.replace('.', "/");
     let lib = app.logic_lib_name()?;
     let mut f = BTreeMap::new();
+    // A module under a platform's `[target.'cfg(target_os = ..)'.dependencies]` exists on that
+    // platform only (its SDK is not in the other platform's build).
+    let ios_modules: Vec<_> = a.modules.iter().filter(|m| m.ios).cloned().collect();
+    let android_modules: Vec<_> = a.modules.iter().filter(|m| m.android).cloned().collect();
 
     // ---- iOS ----
     // One package for the app's generated code: the Rust library with its bindings (`AppLogic`) and
@@ -58,8 +62,7 @@ pub fn render(app: &App, a: &Analysis) -> Result<BTreeMap<String, String>> {
     // package's whole directory); SwiftPM names it after the folder.
     let framework = format!("{}/RealNative", app.framework_rel_from("generated/ios"));
     let framework_id = "realnative";
-    let module_products: String = a
-        .modules
+    let module_products: String = ios_modules
         .iter()
         .filter(|m| m.framework)
         .filter_map(|m| m.ios_product.as_ref().map(|p| (m, p)))
@@ -69,8 +72,7 @@ pub fn render(app: &App, a: &Analysis) -> Result<BTreeMap<String, String>> {
             format!("\n                .product(name: \"{p}\", package: \"{package}\"),")
         })
         .collect();
-    let module_packages: String = a
-        .modules
+    let module_packages: String = ios_modules
         .iter()
         .filter(|m| m.framework && m.own_package)
         .map(|m| format!(", .package(path: \"{}/modules/{}\")", app.framework_rel_from("generated/ios"), m.name))
@@ -144,7 +146,7 @@ let package = Package(
             &a.screens,
             &a.root,
             &a.types,
-            &a.modules,
+            &ios_modules,
             &app_fonts(app).0,
             &swift::LinkConfig {
                 links: &a.links,
@@ -186,7 +188,7 @@ gradle.beforeProject {
         if (name.contains("AndroidTest")) exclude(mapOf("group" to "com.google.guava", "module" to "listenablefuture"))
     }
 }
-"#.replace("__MODULES__", &a.modules.iter().filter(|m| m.has_android)
+"#.replace("__MODULES__", &android_modules.iter().filter(|m| m.has_android)
         .map(|m| format!("rn(\"{}\", \"{}\")\n", gradle_project(m), gradle_dir(app, m))).collect::<String>())
         .replace("__RUNTIME__", &format!("{}/runtime/android", app.framework_rel_from(""))));
     f.insert("android/logic/build.gradle.kts".into(), format!(
@@ -241,16 +243,14 @@ dependencies {{
 }}
 "#,
             min = c.android.min_sdk,
-            nm = a
-                .modules
+            nm = android_modules
                 .iter()
                 .filter(|m| m.has_android)
                 .map(|m| format!("\n    api(project(\"{}\"))", gradle_project(m)))
                 .collect::<String>()
         ),
     );
-    let perms: std::collections::BTreeSet<&str> = a
-        .modules
+    let perms: std::collections::BTreeSet<&str> = android_modules
         .iter()
         .flat_map(|m| m.permissions.keys())
         .flat_map(|p| {
@@ -298,7 +298,7 @@ dependencies {{
             &a.root,
             &a.types,
             pkg,
-            &a.modules,
+            &android_modules,
             &app_fonts(app).0,
             &swift::LinkConfig {
                 links: &a.links,
@@ -400,7 +400,7 @@ fn xcconfig(app: &App, a: &Analysis) -> String {
     // The Rust library is built for arm64 simulators only (Release builds every architecture by default).
     o.push_str("EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64\n");
     let mut seen = std::collections::BTreeMap::new();
-    for m in &a.modules {
+    for m in a.modules.iter().filter(|m| m.ios) {
         for (perm, text) in &m.permissions {
             let Some((_, Some(key), _)) = crate::modules::PERMISSIONS
                 .iter()
@@ -448,6 +448,7 @@ fn info_plist(app: &App, a: &Analysis) -> Option<String> {
     let modes: std::collections::BTreeSet<&String> = a
         .modules
         .iter()
+        .filter(|m| m.ios)
         .flat_map(|m| &m.ios_background_modes)
         .collect();
     if !modes.is_empty() {

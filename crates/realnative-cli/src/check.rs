@@ -1181,6 +1181,7 @@ fn check_entitlements(app: &App, modules: &[crate::modules::Module], out: &mut V
     let Ok(pbx) = std::fs::read_to_string(ios.join("App.xcodeproj/project.pbxproj")) else { return };
     let mut needed: Vec<(&str, &str)> = modules
         .iter()
+        .filter(|m| m.ios)
         .flat_map(|m| m.ios_entitlements.iter().map(move |k| (k.as_str(), m.name.as_str())))
         .collect();
     needed.sort();
@@ -1198,6 +1199,7 @@ fn check_entitlements(app: &App, modules: &[crate::modules::Module], out: &mut V
         .collect();
     let example = |k: &str| match k {
         "aps-environment" => "`<key>aps-environment</key><string>development</string>` (an App Store export makes it `production`)".to_string(),
+        "com.apple.developer.applesignin" => "`<key>com.apple.developer.applesignin</key><array><string>Default</string></array>` (the Sign in with Apple capability)".to_string(),
         _ => format!("`<key>{k}</key>`"),
     };
     if files.is_empty() {

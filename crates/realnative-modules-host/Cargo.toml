@@ -12,8 +12,10 @@ name = "app_logic"
 crate-type = ["cdylib"]
 
 [dependencies]
+apple-sign-in = { package = "realnative-apple-sign-in", path = "../../modules/apple_sign_in" }
 clipboard = { package = "realnative-clipboard", path = "../../modules/clipboard" }
 firebase-push = { package = "realnative-firebase-push", path = "../../modules/firebase_push" }
+google-sign-in = { package = "realnative-google-sign-in", path = "../../modules/google_sign_in" }
 http = { package = "realnative-http", path = "../../modules/http" }
 notifications = { package = "realnative-notifications", path = "../../modules/notifications" }
 photo-picker = { package = "realnative-photo-picker", path = "../../modules/photo_picker" }

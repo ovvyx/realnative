@@ -9,7 +9,7 @@ public struct ResultCardView: View {
     let rnFillWidth: Bool
     let rnFillHeight: Bool
 
-    public init(status status: String, words words: String, hasWords hasWords: Bool, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+    public init(status: String, words: String, hasWords: Bool, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
         self.status = status
         self.words = words
         self.hasWords = hasWords

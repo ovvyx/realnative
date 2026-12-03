@@ -54,6 +54,39 @@ pub struct Module {
     pub ios_background_modes: Vec<String>,
     /// iOS entitlement keys (`module.toml` `ios_entitlements`).
     pub ios_entitlements: Vec<String>,
+    /// The platforms the app uses the module on: both for `[dependencies]`, one for a
+    /// `[target.'cfg(target_os = "ios" | "android")'.dependencies]` entry.
+    pub ios: bool,
+    pub android: bool,
+}
+
+/// (iOS, Android): where `app-logic/Cargo.toml` depends on framework module `m` (a path ending in
+/// `modules/<m>` or the package `realnative-<m>`). Not found (the app's own modules): both.
+fn platforms(app_logic_toml: &str, m: &str) -> (bool, bool) {
+    let Ok(doc) = app_logic_toml.parse::<toml::Table>() else { return (true, true) };
+    let package = format!("realnative-{}", m.replace('_', "-"));
+    let names = |deps: Option<&toml::Value>| -> bool {
+        deps.and_then(|d| d.as_table()).is_some_and(|t| {
+            t.iter().any(|(k, v)| {
+                k == &package
+                    || v.get("package").and_then(|p| p.as_str()) == Some(package.as_str())
+                    || v.get("path").and_then(|p| p.as_str()).is_some_and(|p| p.trim_end_matches('/').ends_with(&format!("modules/{m}")))
+            })
+        })
+    };
+    if names(doc.get("dependencies")) {
+        return (true, true);
+    }
+    let (mut ios, mut android) = (false, false);
+    if let Some(targets) = doc.get("target").and_then(|t| t.as_table()) {
+        for (cfg, t) in targets {
+            if names(t.get("dependencies")) {
+                ios |= cfg.contains("target_os = \"ios\"");
+                android |= cfg.contains("target_os = \"android\"");
+            }
+        }
+    }
+    if ios || android { (ios, android) } else { (true, true) }
 }
 
 /// All files with `ext` under `dir`, sorted.
@@ -259,7 +292,11 @@ pub fn discover(app: &App, diags: &mut Vec<Diagnostic>) -> Result<Vec<Module>> {
                 }
             }
         }
+        let (ios, android) =
+            if is_framework { platforms(&app_logic_toml, &folder) } else { (true, true) };
         out.push(Module {
+            ios,
+            android,
             framework: is_framework,
             name: folder,
             has_android,
@@ -278,6 +315,24 @@ pub fn discover(app: &App, diags: &mut Vec<Diagnostic>) -> Result<Vec<Module>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn platform_dependencies_limit_a_module_to_that_platform() {
+        let toml = r#"
+[dependencies]
+review = { package = "realnative-review", path = "../modules/review" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+google-sign-in = { package = "realnative-google-sign-in", version = "0.1" }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-sign-in = { path = "../../realnative/modules/apple_sign_in" }
+"#;
+        assert_eq!(super::platforms(toml, "review"), (true, true));
+        assert_eq!(super::platforms(toml, "google_sign_in"), (false, true));
+        assert_eq!(super::platforms(toml, "apple_sign_in"), (true, false));
+        assert_eq!(super::platforms(toml, "storage"), (true, true));
+    }
+
     /// A framework module whose Android code uses `Manifest.permission.X` declares a permission in
     /// its `module.toml` that puts `android.permission.X` in the app's manifest (without it Android
     /// refuses the request at once: notifications lost theirs once).

@@ -1,0 +1,4 @@
+module google_sign_inFFI {
+    header "google_sign_inFFI.h"
+    export *
+}

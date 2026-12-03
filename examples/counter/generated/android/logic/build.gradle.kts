@@ -3,7 +3,11 @@ plugins { id("com.android.library") }
 android {
     namespace = "dev.realnative.examples.counter.logic"
     compileSdk = 37
-    defaultConfig { minSdk = 24 }
+    defaultConfig {
+        minSdk = 24
+        // Apps that shrink their release build (R8) keep what JNA reaches by reflection.
+        consumerProguardFiles("consumer-rules.pro")
+    }
 }
 dependencies {
     api("net.java.dev.jna:jna:5.19.1@aar")

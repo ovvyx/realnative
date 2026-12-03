@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "RealNativeApp", targets: ["RealNativeApp"]),
         .library(name: "AppLogic", targets: ["AppLogic"]),
     ],
-    dependencies: [.package(path: "../../../../RealNative")],
+    dependencies: [.package(path: "../../../../RealNative"), .package(path: "../../../../modules/google_sign_in")],
     targets: [
         .binaryTarget(name: "AppLogicFFI", path: "AppLogic/AppLogicFFI.xcframework"),
         .target(
@@ -25,6 +25,8 @@ let package = Package(
             dependencies: [
                 "AppLogic",
                 .product(name: "RealNativeRuntime", package: "realnative"),
+                .product(name: "AppleSignInUI", package: "realnative"),
+                .product(name: "GoogleSignInUI", package: "google_sign_in"),
                 .product(name: "Http", package: "realnative"),
                 .product(name: "NotificationsUI", package: "realnative"),
                 .product(name: "Storage", package: "realnative"),

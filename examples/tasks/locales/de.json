@@ -25,7 +25,6 @@
   "settings.about": "Info",
   "settings.website": "Website",
   "settings.check": "Verbindung prüfen",
-  "settings.sign_in": "Anmelden",
   "settings.sign_out": "Abmelden",
   "tasks.count_one": "{count} Aufgabe",
   "tasks.count_other": "{count} Aufgaben",
@@ -59,5 +58,13 @@
   "settings.remind_weekly": "Jeden Montag",
   "notify.weekly": "Jeden Montag um 09:00",
   "notify.failed": "Planen fehlgeschlagen",
-  "notify.plan": "Plane die Woche"
+  "notify.plan": "Plane die Woche",
+  "settings.sign_in_google": "Mit Google anmelden",
+  "settings.sign_in_apple": "Mit Apple anmelden",
+  "account.google": "Mit Google angemeldet",
+  "account.apple": "Mit Apple angemeldet",
+  "account.cancelled": "Anmeldung abgebrochen",
+  "account.unavailable": "Anmeldung nicht verfügbar",
+  "account.failed": "Anmeldung fehlgeschlagen: {detail}",
+  "account.google_ids": "Google-Client-IDs eintragen, um es zu testen"
 }

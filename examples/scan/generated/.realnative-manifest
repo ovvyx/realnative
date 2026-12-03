@@ -1,5 +1,6 @@
 {
-  "android/logic/build.gradle.kts": "3f5bfc69b52fb784",
+  "android/logic/build.gradle.kts": "b7bad1be09dc3e46",
+  "android/logic/consumer-rules.pro": "c285d6eee3032951",
   "android/realnative-settings.gradle.kts": "8f2fe153ffecde2c",
   "android/ui/build.gradle.kts": "b53f2421cfd641b5",
   "android/ui/src/main/AndroidManifest.xml": "4694f0d37bbdc4ad",
@@ -9,8 +10,8 @@
   "android/ui/src/main/kotlin/dev/realnative/examples/scan/ui/ScanScreen.kt": "70ae1c6827c9a12d",
   "android/ui/src/main/res/values/strings.xml": "8d66a20fbc66877b",
   "ios/Package.swift": "25aeb6a9b3f940de",
-  "ios/RealNative.xcconfig": "321fd59455546c81",
-  "ios/UI/Sources/RealNativeApp/Components.swift": "4b12c6d9fbe83589",
+  "ios/RealNative.xcconfig": "30657d40ed196345",
+  "ios/UI/Sources/RealNativeApp/Components.swift": "1bd8df33fcdc9e5d",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "2bc383dc9a5e629b",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "2217d0d335d77ef0",

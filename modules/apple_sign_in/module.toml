@@ -1,0 +1,5 @@
+name = "apple_sign_in"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-apple-sign-in`.
+ios_product = "AppleSignInUI"
+# Without it iOS refuses Sign in with Apple: `realnative check` asks for it.
+ios_entitlements = ["com.apple.developer.applesignin"]

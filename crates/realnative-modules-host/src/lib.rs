@@ -1,7 +1,9 @@
 //! Host library for generating the framework modules' bindings: references every module so the
 //! linker keeps their UniFFI metadata.
+pub use apple_sign_in;
 pub use clipboard;
 pub use firebase_push;
+pub use google_sign_in;
 pub use http;
 pub use notifications;
 pub use photo_picker;

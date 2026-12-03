@@ -7,6 +7,8 @@ fun rn(path: String, dir: String) {
 rn(":realnative-runtime", "../../runtime/android")
 rn(":realnative-logic", "generated/android/logic")
 rn(":realnative-ui", "generated/android/ui")
+rn(":realnative-apple-sign-in", "../../modules/apple_sign_in")
+rn(":realnative-google-sign-in", "../../modules/google_sign_in")
 rn(":realnative-http", "../../modules/http")
 rn(":realnative-notifications", "../../modules/notifications")
 rn(":realnative-storage", "../../modules/storage")

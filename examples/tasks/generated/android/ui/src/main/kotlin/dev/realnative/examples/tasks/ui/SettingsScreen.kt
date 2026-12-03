@@ -35,10 +35,12 @@ fun SettingsScreen(vm: SettingsVm, busy: Boolean, sendThen: (SettingsEvent, ((Se
                         RNText(vm.connection, RNTextStyle.BODY, RNColor.text, Modifier.rnGrow(1.0))
                     }
                     FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
-                        RNButton(rnT("settings.sign_in"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN) }
-                        RNButton(rnT("settings.sign_out"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_OUT) }
+                        RNButton(rnT("settings.sign_in_google"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN_GOOGLE) }
+                        RNButton(rnT("settings.sign_in_apple"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN_APPLE) }
                     }
+                    RNButton(rnT("settings.sign_out"), modifier = Modifier) { send(SettingsEvent.SIGN_OUT) }
                     RNText(vm.token, RNTextStyle.BODY, RNColor.text, Modifier)
+                    RNText(vm.account, RNTextStyle.BODY, RNColor.text, Modifier)
                     FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                         RNButton(rnT("settings.remind"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.REMIND) }
                         RNText(vm.reminder, RNTextStyle.BODY, RNColor.text, Modifier.rnGrow(1.0))

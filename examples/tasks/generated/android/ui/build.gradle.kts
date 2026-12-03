@@ -12,6 +12,8 @@ android {
 dependencies {
     api(project(":realnative-logic"))
     api(project(":realnative-runtime"))
+    api(project(":realnative-apple-sign-in"))
+    api(project(":realnative-google-sign-in"))
     api(project(":realnative-http"))
     api(project(":realnative-notifications"))
     api(project(":realnative-storage"))

@@ -671,6 +671,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "realnative-apple-sign-in"
+version = "0.1.0-alpha.3"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
 name = "realnative-cli"
 version = "0.1.0-alpha.3"
 dependencies = [
@@ -700,6 +710,16 @@ dependencies = [
 
 [[package]]
 name = "realnative-firebase-push"
+version = "0.1.0-alpha.3"
+dependencies = [
+ "async-trait",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "realnative-google-sign-in"
 version = "0.1.0-alpha.3"
 dependencies = [
  "async-trait",
@@ -759,8 +779,10 @@ dependencies = [
 name = "realnative-modules-host"
 version = "0.1.0-alpha.3"
 dependencies = [
+ "realnative-apple-sign-in",
  "realnative-clipboard",
  "realnative-firebase-push",
+ "realnative-google-sign-in",
  "realnative-http",
  "realnative-notifications",
  "realnative-photo-picker",

@@ -6,6 +6,10 @@ import androidx.compose.ui.res.stringResource
 import dev.realnative.runtime.*
 import androidx.compose.runtime.DisposableEffect
 import uniffi.app_logic.*
+import uniffi.apple_sign_in.*
+import dev.realnative.nm.apple_sign_in.rememberAppleSignIn
+import uniffi.google_sign_in.*
+import dev.realnative.nm.google_sign_in.rememberGoogleSignIn
 import uniffi.http.*
 import uniffi.notifications.*
 import dev.realnative.nm.notifications.rememberNotifications
@@ -51,6 +55,16 @@ fun RealNativeRoot(screen: String? = null) {
         val p = rnContext.packageManager.getPackageInfo(rnContext.packageName, 0)
         @Suppress("DEPRECATION") val build = if (android.os.Build.VERSION.SDK_INT >= 28) p.longVersionCode.toString() else p.versionCode.toString()
         rnSetAppInfo(p.versionName ?: "", build)
+    }
+    val appleSignIn = rememberAppleSignIn()
+    DisposableEffect(appleSignIn) {
+        installAppleSignIn(appleSignIn)
+        onDispose { uninstallAppleSignIn() }
+    }
+    val googleSignIn = rememberGoogleSignIn()
+    DisposableEffect(googleSignIn) {
+        installGoogleSignIn(googleSignIn)
+        onDispose { uninstallGoogleSignIn() }
     }
     val notifications = rememberNotifications()
     DisposableEffect(notifications) {
