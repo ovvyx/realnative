@@ -31,6 +31,10 @@ public final class SystemSpeech: NSObject, Speech, AVSpeechSynthesizerDelegate, 
         synthesizer.stopSpeaking(at: .immediate)
     }
 
+    public func prepare(language: String) async throws -> Bool {
+        Self.voice(for: language) != nil
+    }
+
     public func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { finish(u) }
     public func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { finish(u) }
 
@@ -39,8 +43,19 @@ public final class SystemSpeech: NSObject, Speech, AVSpeechSynthesizerDelegate, 
         cont?.resume()
     }
 
+    /// Chosen voices by language tag: listing the system's voices on every phrase is slow.
+    private static let chosenLock = NSLock()
+    nonisolated(unsafe) private static var chosen: [String: AVSpeechSynthesisVoice?] = [:]
+
     /// The same language and region first, then the higher quality (premium, enhanced, default).
     static func voice(for language: String) -> AVSpeechSynthesisVoice? {
+        if let v = chosenLock.withLock({ chosen[language] }) { return v }
+        let v = pick(language)
+        chosenLock.withLock { chosen[language] = v }
+        return v
+    }
+
+    private static func pick(_ language: String) -> AVSpeechSynthesisVoice? {
         let wanted = language.lowercased()
         let base = wanted.split(separator: "-").first.map(String.init) ?? wanted
         return AVSpeechSynthesisVoice.speechVoices()

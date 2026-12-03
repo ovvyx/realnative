@@ -567,6 +567,13 @@ public protocol Speech: AnyObject, Sendable {
     func speak(text: String, language: String, rate: Double) async throws  -> Bool
     
     /**
+     * Starts the engine and loads the voice for `language` now, so the first `speak` starts at once
+     * (on Android the engine and a voice can take seconds the first time). Call it when a screen that
+     * speaks appears. `false`: no voice for the language.
+     */
+    func prepare(language: String) async throws  -> Bool
+    
+    /**
      * Stops speaking at once (the running `speak` completes).
      */
     func stop() 
@@ -647,6 +654,27 @@ open func speak(text: String, language: String, rate: Double)async throws  -> Bo
 }
     
     /**
+     * Starts the engine and loads the voice for `language` now, so the first `speak` starts at once
+     * (on Android the engine and a voice can take seconds the first time). Call it when a screen that
+     * speaks appears. `false`: no voice for the language.
+     */
+open func prepare(language: String)async throws  -> Bool  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_speech_fn_method_speech_prepare(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(language)
+                )
+            },
+            pollFunc: ffi_speech_rust_future_poll_i8,
+            completeFunc: ffi_speech_rust_future_complete_i8,
+            freeFunc: ffi_speech_rust_future_free_i8,
+            liftFunc: FfiConverterBool.lift,
+            errorHandler: FfiConverterTypeSpeechError_lift
+        )
+}
+    
+    /**
      * Stops speaking at once (the running `speak` completes).
      */
 open func stop()  {try! rustCall() {
@@ -703,6 +731,49 @@ fileprivate struct UniffiCallbackInterfaceSpeech {
                      text: try FfiConverterString.lift(text),
                      language: try FfiConverterString.lift(language),
                      rate: try FfiConverterDouble.lift(rate)
+                )
+            }
+
+            let uniffiHandleSuccess = { (returnValue: Bool) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultI8(
+                        returnValue: FfiConverterBool.lower(returnValue),
+                        callStatus: RustCallStatus()
+                    )
+                )
+            }
+            let uniffiHandleError = { (statusCode, errorBuf) in
+                uniffiFutureCallback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultI8(
+                        returnValue: 0,
+                        callStatus: RustCallStatus(code: statusCode, errorBuf: errorBuf)
+                    )
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall: makeCall,
+                handleSuccess: uniffiHandleSuccess,
+                handleError: uniffiHandleError,
+                lowerError: FfiConverterTypeSpeechError_lower,
+                droppedCallback: uniffiOutDroppedCallback
+            )
+        },
+        prepare: { (
+            uniffiHandle: UInt64,
+            language: RustBuffer,
+            uniffiFutureCallback: @escaping UniffiForeignFutureCompleteI8,
+            uniffiCallbackData: UInt64,
+            uniffiOutDroppedCallback: UnsafeMutablePointer<UniffiForeignFutureDroppedCallbackStruct>
+        ) in
+            let makeCall = {
+                () async throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeSpeech.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try await uniffiObj.prepare(
+                     language: try FfiConverterString.lift(language)
                 )
             }
 
@@ -1074,7 +1145,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_speech_checksum_method_speech_speak() != 18516) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_speech_checksum_method_speech_stop() != 61436) {
+    if (uniffi_speech_checksum_method_speech_prepare() != 35999) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_speech_checksum_method_speech_stop() != 15570) {
         return InitializationResult.apiChecksumMismatch
     }
 

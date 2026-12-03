@@ -22,6 +22,10 @@ pub trait Speech: Send + Sync {
     /// region first, then the higher quality) at `rate` (1.0 = the platform's normal speed). Completes
     /// when the text is spoken or `stop` was called. `false`: no voice for the language (nothing said).
     async fn speak(&self, text: String, language: String, rate: f64) -> Result<bool, SpeechError>;
+    /// Starts the engine and loads the voice for `language` now, so the first `speak` starts at once
+    /// (on Android the engine and a voice can take seconds the first time). Call it when a screen that
+    /// speaks appears. `false`: no voice for the language.
+    async fn prepare(&self, language: String) -> Result<bool, SpeechError>;
     /// Stops speaking at once (the running `speak` completes).
     fn stop(&self);
 }

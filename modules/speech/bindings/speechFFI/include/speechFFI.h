@@ -251,7 +251,13 @@ typedef void (*UniffiCallbackInterfaceSpeechMethod0)(uint64_t, RustBuffer, RustB
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_SPEECH_METHOD1
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_SPEECH_METHOD1
-typedef void (*UniffiCallbackInterfaceSpeechMethod1)(uint64_t, void* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceSpeechMethod1)(uint64_t, RustBuffer, UniffiForeignFutureCompleteI8 _Nonnull, uint64_t, UniffiForeignFutureDroppedCallbackStruct* _Nonnull
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_SPEECH_METHOD2
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_SPEECH_METHOD2
+typedef void (*UniffiCallbackInterfaceSpeechMethod2)(uint64_t, void* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -262,7 +268,8 @@ typedef struct UniffiVTableCallbackInterfaceSpeech {
     UniffiCallbackInterfaceFree _Nonnull uniffiFree;
     UniffiCallbackInterfaceClone _Nonnull uniffiClone;
     UniffiCallbackInterfaceSpeechMethod0 _Nonnull speak;
-    UniffiCallbackInterfaceSpeechMethod1 _Nonnull stop;
+    UniffiCallbackInterfaceSpeechMethod1 _Nonnull prepare;
+    UniffiCallbackInterfaceSpeechMethod2 _Nonnull stop;
 } UniffiVTableCallbackInterfaceSpeech;
 
 #endif
@@ -284,6 +291,11 @@ void uniffi_speech_fn_init_callback_vtable_speech(const UniffiVTableCallbackInte
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPEECH_FN_METHOD_SPEECH_SPEAK
 #define UNIFFI_FFIDEF_UNIFFI_SPEECH_FN_METHOD_SPEECH_SPEAK
 uint64_t uniffi_speech_fn_method_speech_speak(uint64_t ptr, RustBuffer text, RustBuffer language, double rate
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SPEECH_FN_METHOD_SPEECH_PREPARE
+#define UNIFFI_FFIDEF_UNIFFI_SPEECH_FN_METHOD_SPEECH_PREPARE
+uint64_t uniffi_speech_fn_method_speech_prepare(uint64_t ptr, RustBuffer language
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPEECH_FN_METHOD_SPEECH_STOP
@@ -565,6 +577,12 @@ uint16_t uniffi_speech_checksum_func_install_speech(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_SPEECH_CHECKSUM_METHOD_SPEECH_SPEAK
 #define UNIFFI_FFIDEF_UNIFFI_SPEECH_CHECKSUM_METHOD_SPEECH_SPEAK
 uint16_t uniffi_speech_checksum_method_speech_speak(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SPEECH_CHECKSUM_METHOD_SPEECH_PREPARE
+#define UNIFFI_FFIDEF_UNIFFI_SPEECH_CHECKSUM_METHOD_SPEECH_PREPARE
+uint16_t uniffi_speech_checksum_method_speech_prepare(void
     
 );
 #endif

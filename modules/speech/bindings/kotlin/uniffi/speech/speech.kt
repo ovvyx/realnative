@@ -661,26 +661,32 @@ internal interface UniffiCallbackInterfaceSpeechMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`text`: RustBuffer.ByValue,`language`: RustBuffer.ByValue,`rate`: Double,`uniffiFutureCallback`: UniffiForeignFutureCompleteI8,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
 }
 internal interface UniffiCallbackInterfaceSpeechMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`language`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteI8,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,)
+}
+internal interface UniffiCallbackInterfaceSpeechMethod2 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
-@Structure.FieldOrder("uniffiFree", "uniffiClone", "speak", "stop")
+@Structure.FieldOrder("uniffiFree", "uniffiClone", "speak", "prepare", "stop")
 internal open class UniffiVTableCallbackInterfaceSpeech(
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
     @JvmField internal var `uniffiClone`: UniffiCallbackInterfaceClone? = null,
     @JvmField internal var `speak`: UniffiCallbackInterfaceSpeechMethod0? = null,
-    @JvmField internal var `stop`: UniffiCallbackInterfaceSpeechMethod1? = null,
+    @JvmField internal var `prepare`: UniffiCallbackInterfaceSpeechMethod1? = null,
+    @JvmField internal var `stop`: UniffiCallbackInterfaceSpeechMethod2? = null,
 ) : Structure() {
     class UniffiByValue(
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
         `uniffiClone`: UniffiCallbackInterfaceClone? = null,
         `speak`: UniffiCallbackInterfaceSpeechMethod0? = null,
-        `stop`: UniffiCallbackInterfaceSpeechMethod1? = null,
-    ): UniffiVTableCallbackInterfaceSpeech(`uniffiFree`,`uniffiClone`,`speak`,`stop`,), Structure.ByValue
+        `prepare`: UniffiCallbackInterfaceSpeechMethod1? = null,
+        `stop`: UniffiCallbackInterfaceSpeechMethod2? = null,
+    ): UniffiVTableCallbackInterfaceSpeech(`uniffiFree`,`uniffiClone`,`speak`,`prepare`,`stop`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceSpeech) {
         `uniffiFree` = other.`uniffiFree`
         `uniffiClone` = other.`uniffiClone`
         `speak` = other.`speak`
+        `prepare` = other.`prepare`
         `stop` = other.`stop`
     }
 
@@ -714,6 +720,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_speech_checksum_method_speech_speak(
     ): Int
+    external fun uniffi_speech_checksum_method_speech_prepare(
+    ): Int
     external fun uniffi_speech_checksum_method_speech_stop(
     ): Int
     external fun ffi_speech_uniffi_contract_version(
@@ -744,6 +752,8 @@ internal object UniffiLib {
     external fun uniffi_speech_fn_init_callback_vtable_speech(`vtable`: UniffiVTableCallbackInterfaceSpeech,
     ): Unit
     external fun uniffi_speech_fn_method_speech_speak(`ptr`: Long,`text`: RustBuffer.ByValue,`language`: RustBuffer.ByValue,`rate`: Double,
+    ): Long
+    external fun uniffi_speech_fn_method_speech_prepare(`ptr`: Long,`language`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_speech_fn_method_speech_stop(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -874,7 +884,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_speech_checksum_method_speech_speak() and 0xFFFF) != 18516) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_speech_checksum_method_speech_stop() and 0xFFFF) != 61436) {
+    if ((lib.uniffi_speech_checksum_method_speech_prepare() and 0xFFFF) != 35999) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_speech_checksum_method_speech_stop() and 0xFFFF) != 15570) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1403,6 +1416,13 @@ public interface Speech {
     suspend fun `speak`(`text`: kotlin.String, `language`: kotlin.String, `rate`: kotlin.Double): kotlin.Boolean
     
     /**
+     * Starts the engine and loads the voice for `language` now, so the first `speak` starts at once
+     * (on Android the engine and a voice can take seconds the first time). Call it when a screen that
+     * speaks appears. `false`: no voice for the language.
+     */
+    suspend fun `prepare`(`language`: kotlin.String): kotlin.Boolean
+    
+    /**
      * Stops speaking at once (the running `speak` completes).
      */
     fun `stop`()
@@ -1542,6 +1562,33 @@ open class SpeechImpl: Disposable, AutoCloseable, Speech
 
     
     /**
+     * Starts the engine and loads the voice for `language` now, so the first `speak` starts at once
+     * (on Android the engine and a voice can take seconds the first time). Call it when a screen that
+     * speaks appears. `false`: no voice for the language.
+     */
+    @Throws(SpeechException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `prepare`(`language`: kotlin.String) : kotlin.Boolean {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_speech_fn_method_speech_prepare(
+                uniffiHandle,
+                
+        FfiConverterString.lower(`language`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_speech_rust_future_poll_i8(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_speech_rust_future_complete_i8(future, continuation) },
+        { future -> UniffiLib.ffi_speech_rust_future_free_i8(future) },
+        // lift function
+        { FfiConverterBoolean.lift(it) },
+        // Error FFI converter
+        SpeechException.ErrorHandler,
+    )
+    }
+
+    
+    /**
      * Stops speaking at once (the running `speak` completes).
      */override fun `stop`()
         = 
@@ -1609,7 +1656,41 @@ internal object uniffiCallbackInterfaceSpeech {
             )
         }
     }
-    internal object `stop`: UniffiCallbackInterfaceSpeechMethod1 {
+    internal object `prepare`: UniffiCallbackInterfaceSpeechMethod1 {
+        override fun callback(`uniffiHandle`: Long,`language`: RustBuffer.ByValue,`uniffiFutureCallback`: UniffiForeignFutureCompleteI8,`uniffiCallbackData`: Long,`uniffiOutDroppedCallback`: UniffiForeignFutureDroppedCallbackStruct,) {
+            val uniffiObj = FfiConverterTypeSpeech.handleMap.get(uniffiHandle)
+            val makeCall = suspend { ->
+                uniffiObj.`prepare`(
+                    FfiConverterString.lift(`language`),
+                )
+            }
+            val uniffiHandleSuccess = { returnValue: kotlin.Boolean ->
+                val uniffiResult = UniffiForeignFutureResultI8.UniffiByValue(
+                    FfiConverterBoolean.lower(returnValue),
+                    UniffiRustCallStatus.ByValue()
+                )
+                uniffiResult.write()
+                uniffiFutureCallback.callback(uniffiCallbackData, uniffiResult)
+            }
+            val uniffiHandleError = { callStatus: UniffiRustCallStatus.ByValue ->
+                uniffiFutureCallback.callback(
+                    uniffiCallbackData,
+                    UniffiForeignFutureResultI8.UniffiByValue(
+                        0.toByte(),
+                        callStatus,
+                    ),
+                )
+            }
+            uniffiTraitInterfaceCallAsyncWithError(
+                makeCall,
+                uniffiHandleSuccess,
+                uniffiHandleError,
+                { e: SpeechException -> FfiConverterTypeSpeechError.lower(e) },
+                uniffiOutDroppedCallback
+            )
+        }
+    }
+    internal object `stop`: UniffiCallbackInterfaceSpeechMethod2 {
         override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeSpeech.handleMap.get(uniffiHandle)
             val makeCall = { ->
@@ -1637,6 +1718,7 @@ internal object uniffiCallbackInterfaceSpeech {
         uniffiFree,
         uniffiClone,
         `speak`,
+        `prepare`,
         `stop`,
     )
 

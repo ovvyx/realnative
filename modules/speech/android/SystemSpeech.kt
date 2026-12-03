@@ -33,7 +33,13 @@ class SystemSpeech(context: Context) : Speech {
     override suspend fun speak(text: String, language: String, rate: Double): Boolean {
         if (!ready.await()) throw SpeechException.Platform("no text-to-speech engine")
         val voice = voice(language) ?: return false
-        tts.voice = voice
+        // Setting a voice can make the engine load it again (seconds on low-end phones): only on a change.
+        synchronized(chosen) {
+            if (current != voice) {
+                tts.voice = voice
+                current = voice
+            }
+        }
         tts.setSpeechRate(rate.toFloat())
         val id = UUID.randomUUID().toString()
         val done = CompletableDeferred<Unit>()
@@ -46,17 +52,35 @@ class SystemSpeech(context: Context) : Speech {
         return true
     }
 
+    override suspend fun prepare(language: String): Boolean {
+        if (!ready.await()) return false
+        val voice = voice(language) ?: return false
+        // Loads the voice now rather than on the first phrase.
+        synchronized(chosen) {
+            if (current != voice) {
+                tts.voice = voice
+                current = voice
+            }
+        }
+        return true
+    }
+
     override fun stop() {
         tts.stop()
         // `stop` reports onStop for the current utterance only; release every waiter.
         pending.keys.toList().forEach { pending.remove(it)?.complete(Unit) }
     }
 
+    /** The voice in use (set by [speak]). */
+    private var current: Voice? = null
+    /** Chosen voices by language tag: listing the engine's voices is slow on some phones. */
+    private val chosen = HashMap<String, Voice?>()
+
     /** The same language and region first, then the higher quality; installed voices only. */
-    private fun voice(language: String): Voice? {
+    private fun voice(language: String): Voice? = synchronized(chosen) { chosen.getOrPut(language) {
         val wanted = Locale.forLanguageTag(language)
-        return tts.voices.orEmpty()
+        tts.voices.orEmpty()
             .filter { it.locale.language == wanted.language && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
             .maxWithOrNull(compareBy<Voice>({ it.locale.country == wanted.country }, { !it.isNetworkConnectionRequired }, { it.quality }))
-    }
+    } }
 }
