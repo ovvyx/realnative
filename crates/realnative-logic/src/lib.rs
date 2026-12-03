@@ -255,6 +255,9 @@ impl<T: Clone + Send + 'static> Query<T> {
             start
         };
         if start {
+            // The state as this read left it (loading): a quick fetch may end on another thread
+            // before `get` returns, and its result comes with the redraw it triggers.
+            let state = self.peek(key);
             let fut = fetch();
             let key = key.to_string();
             let generation = self.generation();
@@ -263,6 +266,7 @@ impl<T: Clone + Send + 'static> Query<T> {
                 self.finish(&key, r, generation);
             };
             spawn(fut);
+            return state;
         }
         self.peek(key)
     }
@@ -431,7 +435,11 @@ mod tests {
     fn get_fetches_once_caches_and_revalidates_after_invalidate() {
         static Q: Query<u32> = Query::new(Duration::from_secs(60));
         static CALLS: AtomicU32 = AtomicU32::new(0);
-        let fetch = || async { Ok::<_, String>(CALLS.fetch_add(1, Ordering::SeqCst) + 1) };
+        // Slow enough that the second read below finds it still running.
+        let fetch = || async {
+            sleep(Duration::from_millis(50)).await;
+            Ok::<_, String>(CALLS.fetch_add(1, Ordering::SeqCst) + 1)
+        };
         let first = Q.get("k", fetch);
         assert!(first.is_initial_load());
         // A second read while loading does not start another fetch.
