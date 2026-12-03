@@ -881,7 +881,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_speech_checksum_func_install_speech() and 0xFFFF) != 37247) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_speech_checksum_method_speech_speak() and 0xFFFF) != 18516) {
+    if ((lib.uniffi_speech_checksum_method_speech_speak() and 0xFFFF) != 14796) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_speech_checksum_method_speech_prepare() and 0xFFFF) != 35999) {
@@ -1409,9 +1409,10 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
 public interface Speech {
     
     /**
-     * Speaks `text` with the best system voice for `language` (a BCP 47 tag: `de-DE`; the same
-     * region first, then the higher quality) at `rate` (1.0 = the platform's normal speed). Completes
-     * when the text is spoken or `stop` was called. `false`: no voice for the language (nothing said).
+     * Speaks `text` with a system voice for `language` (a BCP 47 tag: `de-DE`; on Android the one
+     * chosen for it in the system settings, on iOS the same region first, then the higher quality)
+     * at `rate` (1.0 = the platform's normal speed). Completes when the text is spoken or `stop` was
+     * called. `false`: no voice for the language (nothing said).
      */
     suspend fun `speak`(`text`: kotlin.String, `language`: kotlin.String, `rate`: kotlin.Double): kotlin.Boolean
     
@@ -1533,9 +1534,10 @@ open class SpeechImpl: Disposable, AutoCloseable, Speech
 
     
     /**
-     * Speaks `text` with the best system voice for `language` (a BCP 47 tag: `de-DE`; the same
-     * region first, then the higher quality) at `rate` (1.0 = the platform's normal speed). Completes
-     * when the text is spoken or `stop` was called. `false`: no voice for the language (nothing said).
+     * Speaks `text` with a system voice for `language` (a BCP 47 tag: `de-DE`; on Android the one
+     * chosen for it in the system settings, on iOS the same region first, then the higher quality)
+     * at `rate` (1.0 = the platform's normal speed). Completes when the text is spoken or `stop` was
+     * called. `false`: no voice for the language (nothing said).
      */
     @Throws(SpeechException::class)
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")

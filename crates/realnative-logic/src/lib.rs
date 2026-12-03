@@ -5,6 +5,7 @@
 //!   the others when they are shown. Wired by [`setup!`].
 //! - [`open_link`]: app logic opens a screen by one of the app's deep links (a tapped push, a
 //!   finished sign-in flow).
+//! - [`spawn`], [`sleep`]: background tasks and pauses on a few shared threads.
 //! - [`Query`]: a cache of fetched data shared by screens (stale-while-revalidate): cached
 //!   values, stale-while-revalidate, one request per key at a time, invalidation.
 use std::collections::BTreeMap;
@@ -127,41 +128,10 @@ pub fn __set_app_info(version: String, build: String) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Timers
+// Background tasks and timers
 
-/// Completes after `duration` (pauses inside an async `handle` or a background task: between spoken
-/// phrases, before a retry). Needs no async runtime: a timer thread wakes the task.
-pub fn sleep(duration: Duration) -> impl Future<Output = ()> + Send {
-    struct Sleep {
-        until: Instant,
-        started: bool,
-    }
-    impl Future for Sleep {
-        type Output = ();
-        fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
-            let left = self.until.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return Poll::Ready(());
-            }
-            if !self.started {
-                self.started = true;
-                let waker = cx.waker().clone();
-                std::thread::Builder::new()
-                    .name("realnative-sleep".into())
-                    .spawn(move || {
-                        std::thread::sleep(left);
-                        waker.wake();
-                    })
-                    .expect("spawn a timer thread");
-            }
-            Poll::Pending
-        }
-    }
-    Sleep {
-        until: Instant::now() + duration,
-        started: false,
-    }
-}
+mod tasks;
+pub use tasks::{sleep, spawn};
 
 // ---------------------------------------------------------------------------------------------
 // Query cache
@@ -191,6 +161,8 @@ struct Entry<T> {
     loading: bool,
     /// Invalidated: refetch on the next read even if fresh.
     stale: bool,
+    /// When the last fetches started (at most [`BURST`]): a key fetched that often is held back.
+    starts: std::collections::VecDeque<Instant>,
 }
 
 impl<T> Default for Entry<T> {
@@ -201,9 +173,16 @@ impl<T> Default for Entry<T> {
             fetched: None,
             loading: false,
             stale: false,
+            starts: std::collections::VecDeque::new(),
         }
     }
 }
+
+/// At most this many fetches of one key per [`BURST_WINDOW`]: more is a loop (a read that starts a
+/// fetch whose end makes the screens read again), not a user. The value stays stale and is fetched
+/// once the window has passed.
+const BURST: usize = 20;
+const BURST_WINDOW: Duration = Duration::from_secs(10);
 
 /// A cache of one kind of data by key (`"projects"`, `"project/7"`), shared by all screens:
 ///
@@ -249,10 +228,29 @@ impl<T: Clone + Send + 'static> Query<T> {
             let mut entries = self.entries.lock().unwrap();
             let e = entries.entry(key.to_string()).or_default();
             let fresh = e.fetched.is_some_and(|t| t.elapsed() < self.stale_after) && !e.stale;
-            let start = !e.loading && !fresh && (e.error.is_none() || e.stale || e.data.is_some());
+            // After a failure too: `fetched` is the last attempt, so a failing server is asked again
+            // after `stale_after`, not on every read (each failure redraws the screens, which read
+            // again: a request loop).
+            let mut start = !e.loading && !fresh;
+            if start && e.starts.len() >= BURST && e.starts.front().is_some_and(|t| t.elapsed() < BURST_WINDOW) {
+                if e.starts.len() == BURST {
+                    eprintln!("realnative: query `{key}` fetched {BURST} times in {BURST_WINDOW:?}, held back (a fetch loop?)");
+                    // Logged once per burst; the screens read again (and fetch) after the window.
+                    e.starts.push_back(Instant::now());
+                    spawn(async {
+                        sleep(BURST_WINDOW).await;
+                        notify_ui();
+                    });
+                }
+                start = false;
+            }
             if start {
                 e.loading = true;
                 e.stale = false;
+                e.starts.push_back(Instant::now());
+                while e.starts.len() > BURST {
+                    e.starts.pop_front();
+                }
             }
             start
         };
@@ -264,10 +262,7 @@ impl<T: Clone + Send + 'static> Query<T> {
                 let r = fut.await.map_err(|e| e.to_string());
                 self.finish(&key, r, generation);
             };
-            std::thread::Builder::new()
-                .name("realnative-query".into())
-                .spawn(move || futures_lite::future::block_on(fut))
-                .expect("spawn a query thread");
+            spawn(fut);
         }
         self.peek(key)
     }
@@ -374,7 +369,10 @@ impl<T: Clone + Send + 'static> Query<T> {
                     e.error = None;
                     e.fetched = Some(Instant::now());
                 }
-                Err(m) => e.error = Some(m),
+                Err(m) => {
+                    e.error = Some(m);
+                    e.fetched = Some(Instant::now());
+                }
             }
         }
         notify_ui();
@@ -465,6 +463,45 @@ mod tests {
         wait_until(|| !Q.peek("k").loading);
         let s = Q.peek("k");
         assert_eq!((s.data, s.error.as_deref()), (Some(7), Some("offline")));
+    }
+
+    #[test]
+    fn a_failed_revalidation_waits_before_trying_again() {
+        static Q: Query<u32> = Query::new(Duration::from_secs(60));
+        static CALLS: AtomicU32 = AtomicU32::new(0);
+        let fetch = || async {
+            CALLS.fetch_add(1, Ordering::SeqCst);
+            Err::<u32, _>("server error")
+        };
+        Q.set("k", 7);
+        Q.invalidate("k");
+        Q.get("k", fetch);
+        wait_until(|| !Q.peek("k").loading);
+        // The failure redraws the screens; their reads do not ask the server again at once.
+        for _ in 0..5 {
+            assert!(!Q.get("k", fetch).loading);
+        }
+        assert_eq!(CALLS.load(Ordering::SeqCst), 1);
+        assert_eq!(Q.peek("k").data, Some(7));
+        // An invalidation still asks again.
+        Q.invalidate("k");
+        Q.get("k", fetch);
+        wait_until(|| !Q.peek("k").loading);
+        assert_eq!(CALLS.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_key_fetched_in_a_loop_is_held_back() {
+        // `Duration::ZERO`: every read fetches again, as a screen redrawn by each result would.
+        static Q: Query<u32> = Query::new(Duration::ZERO);
+        static CALLS: AtomicU32 = AtomicU32::new(0);
+        let fetch = || async { Ok::<_, String>(CALLS.fetch_add(1, Ordering::SeqCst)) };
+        for _ in 0..BURST * 3 {
+            Q.get("k", fetch);
+            wait_until(|| !Q.peek("k").loading);
+        }
+        assert_eq!(CALLS.load(Ordering::SeqCst) as usize, BURST);
+        assert!(Q.peek("k").data.is_some());
     }
 
     #[test]

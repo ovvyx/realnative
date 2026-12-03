@@ -6,7 +6,7 @@ exclude = ["examples"]
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0-alpha.5"
+version = "0.1.0-alpha.6"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ovvyx/realnative"
 rust-version = "1.85"
@@ -21,8 +21,8 @@ syn = { version = "2", features = ["full", "extra-traits", "visit"] }
 quote = "1"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 # Framework crates are released together, each pinned to the others' exact version.
-realnative = { path = "crates/realnative", version = "=0.1.0-alpha.5" }
-realnative-ir = { path = "crates/realnative-ir", version = "=0.1.0-alpha.5" }
-realnative-macros = { path = "crates/realnative-macros", version = "=0.1.0-alpha.5" }
-realnative-logic = { path = "crates/realnative-logic", version = "=0.1.0-alpha.5" }
-realnative-l10n = { path = "crates/realnative-l10n", version = "=0.1.0-alpha.5" }
+realnative = { path = "crates/realnative", version = "=0.1.0-alpha.6" }
+realnative-ir = { path = "crates/realnative-ir", version = "=0.1.0-alpha.6" }
+realnative-macros = { path = "crates/realnative-macros", version = "=0.1.0-alpha.6" }
+realnative-logic = { path = "crates/realnative-logic", version = "=0.1.0-alpha.6" }
+realnative-l10n = { path = "crates/realnative-l10n", version = "=0.1.0-alpha.6" }

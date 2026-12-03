@@ -15,6 +15,5 @@ categories.workspace = true
 [lib]
 name = "realnative_logic"
 
-[dependencies]
-# Runs a fetch to completion on its own thread (fetches await native I/O; no async runtime needed).
+[dev-dependencies]
 futures-lite = "2"

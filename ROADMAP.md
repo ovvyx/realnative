@@ -38,6 +38,9 @@ Reached when all of these hold:
   from a Maven repository, the crates from crates.io.
 - Every release passes the full test matrix: iOS 18 and the latest iOS, Android 7.0 (API 24) and the
   latest Android.
+- The site shows the architecture in one diagram: what the developer writes (Rust logic, Rust UI,
+  native views and modules), what is generated from it (SwiftUI, Compose, bindings) and what runs
+  where on the device.
 
 ## 1.0
 

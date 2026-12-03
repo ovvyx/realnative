@@ -167,6 +167,24 @@ pub fn analyze(app: &App) -> Result<Analysis> {
             }
         }
     }
+    // Native views of the view crates app-ui depends on (`cards`): declared in their `src/`.
+    for vc in crate::generate::view_crates(app) {
+        for f in rs_files(&vc.dir.join("src")).unwrap_or_default() {
+            let Ok(file) = syn::parse_file(&std::fs::read_to_string(&f)?) else { continue };
+            for (result, span) in components_in_file(&file) {
+                match result {
+                    Ok(c) if c.native => {
+                        if components.contains_key(&c.name) {
+                            diagnostics.push(diag(app, &f, span, format!("duplicate native view `{}` (also in {})", c.name, vc.name)));
+                        }
+                        components.insert(c.name.clone(), c);
+                    }
+                    Ok(_) => {}
+                    Err(e) => diagnostics.push(diag(app, &f, e.span(), e.to_string())),
+                }
+            }
+        }
+    }
     for f in rs_files(&app.ui_src())? {
         let src = std::fs::read_to_string(&f)?;
         let file = match syn::parse_file(&src) {

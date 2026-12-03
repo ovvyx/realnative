@@ -290,3 +290,122 @@ impl Lab {
         self.view()
     }
 }
+
+/// The card deck demo (`card_deck` screen, `cards` module): countries to swipe through, each with
+/// its capital on the back. Swiped right: known; left: again.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct DeckVm {
+    /// The top card (`key` changes with each card).
+    pub key: String,
+    pub front: String,
+    pub back: String,
+    pub flipped: bool,
+    /// The card under it, shown while the top one flies off.
+    pub next: String,
+    pub has_next: bool,
+    /// "Known 1 · Again 2".
+    pub summary: String,
+    /// The swipe hint until the first answer.
+    pub hint: bool,
+    pub done: bool,
+}
+
+#[derive(uniffi::Enum, Clone, Copy, Debug)]
+pub enum DeckEvent {
+    Flip,
+    Known,
+    Again,
+    Released,
+    Restart,
+}
+
+const DECK: &[(&str, &str)] = &[
+    ("France", "Paris"),
+    ("Japan", "Tokyo"),
+    ("Kenya", "Nairobi"),
+    ("Peru", "Lima"),
+    ("Canada", "Ottawa"),
+];
+
+#[derive(Default)]
+struct DeckState {
+    index: usize,
+    flipped: bool,
+    known: u32,
+    again: u32,
+    answered: bool,
+}
+
+#[derive(uniffi::Object, Default)]
+pub struct Deck {
+    state: Mutex<DeckState>,
+}
+
+#[uniffi::export]
+impl Deck {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn view(&self) -> DeckVm {
+        let s = self.state.lock().unwrap();
+        let card = DECK.get(s.index);
+        let next = DECK.get(s.index + 1);
+        DeckVm {
+            key: s.index.to_string(),
+            front: card.map(|c| c.0).unwrap_or_default().into(),
+            back: card.map(|c| c.1).unwrap_or_default().into(),
+            flipped: s.flipped,
+            next: next.map(|c| c.0).unwrap_or_default().into(),
+            has_next: next.is_some(),
+            summary: format!("Known {} · Again {}", s.known, s.again),
+            hint: !s.answered,
+            done: card.is_none(),
+        }
+    }
+
+    pub fn handle(&self, event: DeckEvent) -> DeckVm {
+        {
+            let mut s = self.state.lock().unwrap();
+            match event {
+                DeckEvent::Flip => s.flipped = !s.flipped,
+                DeckEvent::Released => s.answered = true,
+                DeckEvent::Known | DeckEvent::Again if s.index < DECK.len() => {
+                    if matches!(event, DeckEvent::Known) {
+                        s.known += 1;
+                    } else {
+                        s.again += 1;
+                    }
+                    s.answered = true;
+                    s.index += 1;
+                    s.flipped = false;
+                }
+                DeckEvent::Known | DeckEvent::Again => {}
+                DeckEvent::Restart => *s = DeckState { answered: true, ..Default::default() },
+            }
+        }
+        self.view()
+    }
+}
+
+#[cfg(test)]
+mod deck_tests {
+    use super::*;
+
+    #[test]
+    fn answers_move_through_the_deck() {
+        let d = Deck::new();
+        assert!(d.view().hint);
+        assert!(d.handle(DeckEvent::Flip).flipped);
+        let v = d.handle(DeckEvent::Known);
+        assert_eq!((v.front.as_str(), v.flipped, v.hint), ("Japan", false, false));
+        for _ in 0..4 {
+            d.handle(DeckEvent::Again);
+        }
+        let v = d.handle(DeckEvent::Known);
+        assert!(v.done);
+        assert_eq!(v.summary, "Known 1 · Again 4");
+        assert_eq!(d.handle(DeckEvent::Restart).front, "France");
+    }
+}

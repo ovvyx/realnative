@@ -21,6 +21,45 @@ public struct ChipView: View {
     }
 }
 
+public struct DeckFaceView: View {
+    let word: String
+    let rnFillWidth: Bool
+    let rnFillHeight: Bool
+
+    public init(word: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+        self.word = word
+        self.rnFillWidth = rnFillWidth
+        self.rnFillHeight = rnFillHeight
+    }
+
+    public var body: some View {
+        FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .center, align: .center, wrap: false), definiteWidth: rnFillWidth, definiteHeight: rnFillHeight) {
+            RNText(word, style: .title)
+        }
+            .rnBox(fillWidth: rnFillWidth, fillHeight: rnFillHeight, background: 0xE0E7FF, cornerRadius: 20, borderWidth: 1, borderColor: 0xC7D2FE)
+    }
+}
+
+public struct DeckStampView: View {
+    let label: String
+    let rnFillWidth: Bool
+    let rnFillHeight: Bool
+
+    public init(label: String, rnFillWidth: Bool = false, rnFillHeight: Bool = false) {
+        self.label = label
+        self.rnFillWidth = rnFillWidth
+        self.rnFillHeight = rnFillHeight
+    }
+
+    public var body: some View {
+        FlexLayout(FlexStyle(direction: .column, gap: 0, justify: .start, align: .stretch, wrap: false), definiteWidth: rnFillWidth, definiteHeight: rnFillHeight) {
+            RNText(label, style: .headline, color: Color(rgb: 0x4338CA))
+                .rnBox(paddingH: 8, paddingV: 8, fillWidth: true, cornerRadius: 8, borderWidth: 2, borderColor: 0x4338CA)
+        }
+            .rnBox(paddingH: 24, paddingV: 24, fillWidth: rnFillWidth, fillHeight: rnFillHeight)
+    }
+}
+
 public struct InfoView: View {
     let value: String
     let rnFillWidth: Bool

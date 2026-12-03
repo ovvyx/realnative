@@ -76,11 +76,20 @@ class SystemSpeech(context: Context) : Speech {
     /** Chosen voices by language tag: listing the engine's voices is slow on some phones. */
     private val chosen = HashMap<String, Voice?>()
 
-    /** The same language and region first, then the higher quality; installed voices only. */
+    /**
+     * The voice chosen in the system settings for the language (the engine's default for it, what
+     * the user hears elsewhere); without one, an installed voice of the language, the same region
+     * first. Chosen once per language.
+     */
     private fun voice(language: String): Voice? = synchronized(chosen) { chosen.getOrPut(language) {
         val wanted = Locale.forLanguageTag(language)
-        tts.voices.orEmpty()
+        val default = if (tts.setLanguage(wanted) >= TextToSpeech.LANG_AVAILABLE) {
+            tts.voice?.takeIf { it.locale.language == wanted.language }
+        } else null
+        // `setLanguage` changed the engine's voice: the next phrase sets its own.
+        current = null
+        default ?: tts.voices.orEmpty()
             .filter { it.locale.language == wanted.language && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
-            .maxWithOrNull(compareBy<Voice>({ it.locale.country == wanted.country }, { !it.isNetworkConnectionRequired }, { it.quality }))
+            .maxWithOrNull(compareBy<Voice>({ it.locale.country == wanted.country }, { !it.isNetworkConnectionRequired }))
     } }
 }

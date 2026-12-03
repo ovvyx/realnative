@@ -1,4 +1,5 @@
-use app_logic::{LabEvent, LabVm, ShowcaseEvent, ShowcaseVm};
+use app_logic::{DeckEvent, DeckVm, LabEvent, LabVm, ShowcaseEvent, ShowcaseVm};
+use cards::{flip_card, swipe_card};
 use realnative::prelude::*;
 
 /// A long page: a fixed header and a scroll view that takes the rest of the screen. Inside it:
@@ -429,6 +430,75 @@ pub fn layout_lab(vm: &LabVm, ui: &Ui<LabEvent>) -> View {
             hstack![text("D1"), text("Tight")].gap(8.0).padding(8.0).background(rgb(0xEEF0FA)),
         ]
         .align(Align::Center),
+    ]
+    .gap(12.0)
+    .padding(16.0)
+}
+
+/// One face of a demo card: a word in the middle of a rounded card.
+#[rn::component]
+pub fn deck_face(word: Str) -> View {
+    vstack![text(word).style(TextStyle::Title)]
+        .justify(Justify::Center)
+        .align(Align::Center)
+        .background(rgb(0xE0E7FF))
+        .border(1.0, rgb(0xC7D2FE))
+        .corner_radius(20.0)
+}
+
+/// A stamp over the card while it is dragged to one side.
+#[rn::component]
+pub fn deck_stamp(label: Str) -> View {
+    vstack![
+        text(label).style(TextStyle::Headline).color(rgb(0x4338CA)).padding(8.0).border(2.0, rgb(0x4338CA)).corner_radius(8.0),
+    ]
+    .padding(24.0)
+}
+
+/// The `cards` module: swipe the top card right (known) or left (again), tap it to see the back.
+/// Open it with `realnative run <platform> --screen card_deck`.
+#[rn::screen(logic = Deck)]
+pub fn card_deck(vm: &DeckVm, ui: &Ui<DeckEvent>) -> View {
+    ui.title("Cards");
+    vstack![
+        text(&vm.summary),
+        if vm.done {
+            vstack![
+                text("All done"),
+                button("Again from the start").on_press(ui.send(DeckEvent::Restart)),
+            ]
+            .gap(12.0)
+            .align(Align::Center)
+            .justify(Justify::Center)
+            .flex(1.0)
+        } else {
+            zstack![
+                if vm.has_next {
+                    deck_face(&vm.next).accessibility_hidden().absolute_fill()
+                } else {
+                    empty()
+                },
+                swipe_card(
+                    pressable(flip_card(
+                        vm.flipped,
+                        deck_face(&vm.front),
+                        deck_face(&vm.back),
+                    ))
+                    .on_press(ui.send(DeckEvent::Flip))
+                    .pressed_opacity(1.0),
+                    vstack![deck_stamp("AGAIN")].align(Align::End),
+                    vstack![deck_stamp("KNOWN")].align(Align::Start),
+                    "Again",
+                    "Known",
+                    ui.send(DeckEvent::Again),
+                    ui.send(DeckEvent::Known),
+                    ui.send(DeckEvent::Released),
+                    vm.hint,
+                )
+                .key(&vm.key),
+            ]
+            .flex(1.0)
+        },
     ]
     .gap(12.0)
     .padding(16.0)

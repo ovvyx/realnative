@@ -1,8 +1,8 @@
 # speech
 
 Text to speech with the system voices: **AVSpeechSynthesizer** on iOS, **TextToSpeech** on Android.
-For each language the adapter picks an installed voice of the same region first, then the higher
-quality. `speak` completes when the text is spoken or `stop` is called, and returns `false` when the
+For each language the adapter uses the voice chosen for it in the system settings on Android, and
+on iOS an installed voice of the same region first, then the higher quality. `speak` completes when the text is spoken or `stop` is called, and returns `false` when the
 device has no voice for the language.
 
 ## Setup

@@ -8,3 +8,4 @@ publish.workspace = true
 [dependencies]
 realnative = { path = "../../../crates/realnative" }
 app-logic = { path = "../app-logic" }
+realnative-cards = { path = "../../../modules/cards" }

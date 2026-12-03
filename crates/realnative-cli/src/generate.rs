@@ -8,6 +8,7 @@ use crate::util::{hash, pascal, write_if_changed};
 use crate::{kotlin, swift};
 use anyhow::{Result, bail};
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 pub const MANIFEST: &str = ".realnative-manifest";
 
@@ -326,24 +327,71 @@ dependencies {{
 /// A file of the app's own code: (file name, text).
 pub type SourceFile = (String, String);
 
-/// The app's native views: (file name, text) of `native/ios/Views/*.swift` and
-/// `native/android/views/*.kt`, sorted by name.
+/// A crate of native views that app-ui depends on: a framework module such as `cards`
+/// (`realnative-cards`) or a path dependency. `#[rn::native_view]` declarations in `src/`, their
+/// SwiftUI and Compose implementations in `views/ios/*.swift` and `views/android/*.kt`.
+pub struct ViewCrate {
+    /// The dependency's name in `app-ui/Cargo.toml` (`realnative-cards`).
+    pub name: String,
+    pub dir: PathBuf,
+}
+
+/// The view crates of `app-ui/Cargo.toml` `[dependencies]`, in its order.
+pub fn view_crates(app: &App) -> Vec<ViewCrate> {
+    let Ok(text) = std::fs::read_to_string(app.root.join("app-ui/Cargo.toml")) else { return vec![] };
+    let Ok(doc) = text.parse::<toml::Table>() else { return vec![] };
+    let Some(deps) = doc.get("dependencies").and_then(|d| d.as_table()) else { return vec![] };
+    deps.iter()
+        .filter_map(|(key, v)| {
+            let dir = match v.get("path").and_then(|p| p.as_str()) {
+                Some(p) => app.root.join("app-ui").join(p),
+                None => {
+                    let package = v.get("package").and_then(|p| p.as_str()).unwrap_or(key);
+                    let module = package.strip_prefix("realnative-")?;
+                    app.framework_dir().join("modules").join(module.replace('-', "_"))
+                }
+            };
+            let dir = dir.canonicalize().unwrap_or(dir);
+            dir.join("views").is_dir().then(|| ViewCrate { name: key.clone(), dir })
+        })
+        .collect()
+}
+
+/// The native views of the app and its view crates: (file name, text) of the app's
+/// `native/ios/Views/*.swift` and `native/android/views/*.kt`, then each view crate's
+/// `views/ios/*.swift` and `views/android/*.kt` under `<crate>/`. A view crate's Kotlin files get the
+/// app's UI package (`<kotlin_package>.ui`), where the generated screens call them.
 pub fn native_view_sources(app: &App) -> (Vec<SourceFile>, Vec<SourceFile>) {
-    let read = |dir: &str, ext: &str| {
-        let mut files: Vec<(String, String)> = std::fs::read_dir(app.root.join(dir))
+    let read = |dir: &Path, ext: &str, prefix: &str| {
+        let mut files: Vec<(String, String)> = std::fs::read_dir(dir)
             .into_iter()
             .flatten()
             .flatten()
             .filter(|e| e.path().extension().is_some_and(|x| x == ext))
             .filter_map(|e| {
                 let text = std::fs::read_to_string(e.path()).ok()?;
-                Some((e.file_name().to_string_lossy().into_owned(), text))
+                Some((format!("{prefix}{}", e.file_name().to_string_lossy()), text))
             })
             .collect();
         files.sort();
         files
     };
-    (read("native/ios/Views", "swift"), read("native/android/views", "kt"))
+    let mut swift = read(&app.root.join("native/ios/Views"), "swift", "");
+    let mut kotlin = read(&app.root.join("native/android/views"), "kt", "");
+    let package = format!("package {}.ui", app.config.app.kotlin_package);
+    for c in view_crates(app) {
+        let prefix = format!("{}/", c.name);
+        swift.extend(read(&c.dir.join("views/ios"), "swift", &prefix));
+        kotlin.extend(read(&c.dir.join("views/android"), "kt", &prefix).into_iter().map(|(n, t)| {
+            let t = t
+                .lines()
+                .map(|l| if l.starts_with("package ") { package.as_str() } else { l })
+                .collect::<Vec<_>>()
+                .join("\n");
+            (n, t + "\n")
+        }));
+    }
+    (swift, kotlin)
 }
 
 /// Deep links on Android: intent filters on the app's `MainActivity` (merged into the host

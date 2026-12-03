@@ -560,9 +560,10 @@ fileprivate struct FfiConverterString: FfiConverter {
 public protocol Speech: AnyObject, Sendable {
     
     /**
-     * Speaks `text` with the best system voice for `language` (a BCP 47 tag: `de-DE`; the same
-     * region first, then the higher quality) at `rate` (1.0 = the platform's normal speed). Completes
-     * when the text is spoken or `stop` was called. `false`: no voice for the language (nothing said).
+     * Speaks `text` with a system voice for `language` (a BCP 47 tag: `de-DE`; on Android the one
+     * chosen for it in the system settings, on iOS the same region first, then the higher quality)
+     * at `rate` (1.0 = the platform's normal speed). Completes when the text is spoken or `stop` was
+     * called. `false`: no voice for the language (nothing said).
      */
     func speak(text: String, language: String, rate: Double) async throws  -> Bool
     
@@ -633,9 +634,10 @@ open class SpeechImpl: Speech, @unchecked Sendable {
 
     
     /**
-     * Speaks `text` with the best system voice for `language` (a BCP 47 tag: `de-DE`; the same
-     * region first, then the higher quality) at `rate` (1.0 = the platform's normal speed). Completes
-     * when the text is spoken or `stop` was called. `false`: no voice for the language (nothing said).
+     * Speaks `text` with a system voice for `language` (a BCP 47 tag: `de-DE`; on Android the one
+     * chosen for it in the system settings, on iOS the same region first, then the higher quality)
+     * at `rate` (1.0 = the platform's normal speed). Completes when the text is spoken or `stop` was
+     * called. `false`: no voice for the language (nothing said).
      */
 open func speak(text: String, language: String, rate: Double)async throws  -> Bool  {
     return
@@ -1142,7 +1144,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_speech_checksum_func_install_speech() != 37247) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_speech_checksum_method_speech_speak() != 18516) {
+    if (uniffi_speech_checksum_method_speech_speak() != 14796) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_speech_checksum_method_speech_prepare() != 35999) {

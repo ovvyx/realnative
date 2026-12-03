@@ -18,6 +18,20 @@ fun ChipView(title: String, go: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun DeckFaceView(word: String, modifier: Modifier = Modifier) {
+    FlexBox(FlexDirection.COLUMN, modifier.rnBox(background = 0xE0E7FF, cornerRadius = 20f, borderWidth = 1f, borderColor = 0xC7D2FE), gap = 0.dp, justify = FlexJustify.CENTER, align = FlexAlign.CENTER, wrap = false) {
+        RNText(word, RNTextStyle.TITLE, RNColor.text, Modifier)
+    }
+}
+
+@Composable
+fun DeckStampView(label: String, modifier: Modifier = Modifier) {
+    FlexBox(FlexDirection.COLUMN, modifier.rnBox(paddingH = 24f, paddingV = 24f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+        RNText(label, RNTextStyle.HEADLINE, rnColor(0x4338CA), Modifier.rnBox(paddingH = 8f, paddingV = 8f, cornerRadius = 8f, borderWidth = 2f, borderColor = 0x4338CA))
+    }
+}
+
+@Composable
 fun InfoView(value: String, modifier: Modifier = Modifier) {
     RNText(value, RNTextStyle.CAPTION, rnColor(0x374151), modifier)
 }
