@@ -84,6 +84,9 @@ public func flexLayout(_ s: FlexStyle, _ children: [FlexChild], width: Proposal,
         let totalGrow = line.reduce(0.0) { $0 + max(0, children[$1].grow) }
         let free = max(0, (mainMax ?? used) - used)
         for i in line where children[i].grow > 0 {
+            // No main size to share (an intrinsic or ideal measurement): the child's own size, as CSS
+            // does for an indefinite container. Zero here made a row ask its text at width 0.
+            if mainMax == nil { sizes[i] = m(i, .ideal); used += sizes[i].main; continue }
             let main = totalGrow > 0 ? free * children[i].grow / totalGrow : 0
             let r = m(i, .exactly(main)); sizes[i] = (main, r.cross); used += main
         }

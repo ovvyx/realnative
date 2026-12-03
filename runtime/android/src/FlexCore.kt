@@ -75,6 +75,9 @@ fun flexLayout(s: FlexStyle, children: List<FlexChild>, width: Proposal, height:
         val totalGrow = line.sumOf { maxOf(0.0, children[it].grow) }
         val free = maxOf(0.0, (mainMax ?: used) - used)
         for (i in line) if (children[i].grow > 0) {
+            // No main size to share (an intrinsic or ideal measurement): the child's own size, as CSS
+            // does for an indefinite container. Zero here made a row ask its text at width 0.
+            if (mainMax == null) { sizes[i] = m(i, Proposal.Ideal); used += sizes[i].first; continue }
             val main = if (totalGrow > 0) free * children[i].grow / totalGrow else 0.0
             val r = m(i, Proposal.Exactly(main)); sizes[i] = Pair(main, r.second); used += main
         }

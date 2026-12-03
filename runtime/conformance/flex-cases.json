@@ -687,5 +687,46 @@
     ]
    ]
   }
+ },
+ {
+  "name": "unbounded-grow-keeps-content-size",
+  "style": {
+   "direction": "row",
+   "gap": 8,
+   "align": "center"
+  },
+  "children": [
+   {
+    "w": 32,
+    "h": 32,
+    "fixed": true
+   },
+   {
+    "grow": 1,
+    "text": 10,
+    "charW": 7,
+    "lineH": 18
+   }
+  ],
+  "expect": {
+   "size": [
+    110,
+    32
+   ],
+   "frames": [
+    [
+     0,
+     0,
+     32,
+     32
+    ],
+    [
+     40,
+     7,
+     70,
+     18
+    ]
+   ]
+  }
  }
 ]

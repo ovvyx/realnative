@@ -12,8 +12,9 @@ are not promised; the order is.
   key-value storage, SQLite, secure storage, timers, navigation from logic.
 - Localization with [Locon](https://locon.dev) (CLDR plurals, in-app language switch).
 - Optional modules with the platforms' own SDKs: HTTP, storage, local notifications, push (APNs and
-  Firebase Cloud Messaging), Sentry, in-app purchases and subscriptions, rating prompt, clipboard,
-  photo picker and camera, text recognition, text to speech, speech recognition.
+  Firebase Cloud Messaging), Sentry, in-app purchases and subscriptions, rating prompt, sign in with
+  Google and Apple (both on iOS and Android), clipboard, photo picker and camera, text recognition,
+  text to speech, speech recognition.
 - iOS 18+ and Android 7.0+ (API 24); UI tests on both platforms; a fast rebuild-and-verify loop.
 - A production app migrated from JavaScript to RealNative runs on both platforms (first releases on
   the way).
@@ -26,6 +27,23 @@ are not promised; the order is.
   checkout. Next: the Swift package from git tags and the Android runtime from a Maven repository.
 - **Documentation site** with a page per integration, and a reference for coding agents.
 - **Migration tooling**: a report of what an existing app uses and how each part maps to RealNative.
+
+## Beta
+
+Reached when all of these hold:
+
+- The pilot app, built with RealNative, is live in the App Store and Google Play.
+- The API apps use is stable: a breaking change comes with a version bump and a migration note.
+- Apps build without a framework checkout: the Swift package from git tags, the Android runtime
+  from a Maven repository, the crates from crates.io.
+- Every release passes the full test matrix: iOS 18 and the latest iOS, Android 7.0 (API 24) and the
+  latest Android.
+
+## 1.0
+
+- A few months in production after the beta without critical framework bugs.
+- Documentation covers every module and component, for people and for coding agents.
+- CI builds the examples for both platforms on every commit.
 
 ## More platforms, after mobile 1.0
 
@@ -50,8 +68,7 @@ Each one an optional module with the platforms' own SDKs, documented and tested 
 - Audio player (background playback, lock-screen controls)
 - Video player (full screen, picture in picture)
 - WebRTC
-- Also considered: camera and barcode scanning, WebView and in-app browser, Sign in with Apple and
-  Google, haptics, device and network status, background tasks, calendar and contacts, Firebase
+- Also considered: camera and barcode scanning, WebView and in-app browser, haptics, device and network status, background tasks, calendar and contacts, Firebase
   Analytics / Crashlytics / Remote Config, Bluetooth LE, NFC, widgets and Live Activities,
   HealthKit / Health Connect.
 
