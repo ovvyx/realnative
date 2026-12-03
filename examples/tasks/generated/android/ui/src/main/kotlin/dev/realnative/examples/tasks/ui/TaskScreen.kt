@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -24,7 +25,7 @@ fun TaskScreen(vm: TaskVm, sendThen: (TaskEvent, ((TaskVm) -> Unit)?) -> Unit) {
     RNRoot {
         FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingH = 16f, paddingV = 16f), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
             FlexBox(FlexDirection.COLUMN, Modifier.rnGestures(doubleTap = { send(TaskEvent.TOGGLE_NOTE) }, swipes = mapOf(RNSwipe.LEFT to { send(TaskEvent.NEXT) }, RNSwipe.RIGHT to { send(TaskEvent.PREVIOUS) })).rnBox(paddingH = 16f, paddingV = 16f, background = 0x1000008, cornerRadius = 12f, borderWidth = 1f, borderColor = 0x1000004, shadow = RNShadow(0x1000007, 0.08f, 6f, 0f, 2f)).animateContentSize(RNAnim.easeInOut(200.0)), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                RNText(vm.title, RNTextStyle.TITLE, RNColor.text, Modifier.rnTransform(scale = 1f * animateFloatAsState(if (vm.noteShown) 1.08f else 1f, RNAnim.spring(0.35, 0.6), label = "rn").value, rotate = 0f))
+                RNText(vm.title, RNTextStyle.TITLE, RNColor.text, Modifier.composed { val a0 = animateFloatAsState(if (vm.noteShown) 1.08f else 1f, RNAnim.spring(0.35, 0.6), label = "rn"); Modifier.rnTransform(scale = { 1f * a0.value }, rotate = { 0f }, opacity = { 1f }, x = { 0f }, y = { 0f }) })
                 androidx.compose.animation.AnimatedVisibility(visible = vm.noteShown, enter = slideInVertically(RNAnim.easeInOut(200.0)) { -it }, exit = slideOutVertically(RNAnim.easeInOut(200.0)) { -it }) {
                     RNText(vm.note, RNTextStyle.HEADLINE, RNColor.text, Modifier)
                 }

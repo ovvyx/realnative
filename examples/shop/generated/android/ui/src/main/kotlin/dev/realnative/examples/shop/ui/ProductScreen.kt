@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -32,13 +33,13 @@ fun ProductScreen(vm: ProductVm, sendThen: (ProductEvent, ((ProductVm) -> Unit)?
                                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(width = 12f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                 }
                             } }) {
-                                RNImage(url = ph.url, Modifier.rnBox(width = 300f, height = 300f, cornerRadius = 16f, clip = true))
+                                RNImage(url = ph.url, Modifier.rnBox(width = 300f, height = 300f, cornerRadius = 16f, clip = true).rnFillOffer(width = true, height = false))
                             }
                         }
                     }
                 }
                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingH = 16f), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 4.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                             RNText(vm.name, RNFontSpec(22f, 28f, 700), rnColor(0x1000004), Modifier)
                             FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
@@ -57,7 +58,7 @@ fun ProductScreen(vm: ProductVm, sendThen: (ProductEvent, ((ProductVm) -> Unit)?
                         }
                     }
                     RNText(vm.description, RNFontSpec(16f, 24f, 400), rnColor(0x1000004), Modifier)
-                    RNButton(vm.cartLabel, modifier = Modifier.rnTransform(scale = 1f * animateFloatAsState(if (vm.added) 1.04f else 1f, RNAnim.spring(0.35, 0.55), label = "rn").value, rotate = 0f)) { send(ProductEvent.ADD_TO_CART) }
+                    RNButton(vm.cartLabel, modifier = Modifier.composed { val a0 = animateFloatAsState(if (vm.added) 1.04f else 1f, RNAnim.spring(0.35, 0.55), label = "rn"); Modifier.rnTransform(scale = { 1f * a0.value }, rotate = { 0f }, opacity = { 1f }, x = { 0f }, y = { 0f }) }) { send(ProductEvent.ADD_TO_CART) }
                     androidx.compose.animation.AnimatedVisibility(visible = vm.added, enter = slideInVertically(RNAnim.easeInOut(180.0)) { -it }, exit = slideOutVertically(RNAnim.easeInOut(180.0)) { -it }) {
                         RNText(rnT("product.added"), RNFontSpec(12f, 16f, 400), rnColor(0x1000005), Modifier)
                     }
@@ -73,7 +74,7 @@ fun ProductScreen(vm: ProductVm, sendThen: (ProductEvent, ((ProductVm) -> Unit)?
                             } }) {
                                 RNPressable(onClick = { nav?.push(RNRoute.Product(s.id)) }, modifier = Modifier.rnAccessibility(label = s.name)) {
                                     FlexBox(FlexDirection.COLUMN, Modifier.rnBox(width = 140f), gap = 4.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                                        RNImage(url = s.imageUrl, Modifier.rnBox(width = 140f, height = 140f, cornerRadius = 10f, clip = true))
+                                        RNImage(url = s.imageUrl, Modifier.rnBox(width = 140f, height = 140f, cornerRadius = 10f, clip = true).rnFillOffer(width = true, height = false))
                                         RNText(s.name, RNFontSpec(14f, 19f, 600), rnColor(0x1000004), Modifier, maxLines = 1)
                                         RNText(s.price, RNFontSpec(15f, 20f, 700), rnColor(0x1000004), Modifier)
                                     }

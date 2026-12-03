@@ -868,36 +868,19 @@
         }
       }
     },
-    "settings.sign_in_apple" : {
+    "settings.sign_in" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit Apple anmelden"
+            "value" : "Anmelden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in with Apple"
-          }
-        }
-      }
-    },
-    "settings.sign_in_google" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Google anmelden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in with Google"
+            "value" : "Sign in"
           }
         }
       }

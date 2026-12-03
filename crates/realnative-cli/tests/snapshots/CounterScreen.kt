@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -24,7 +25,7 @@ fun CounterScreen(vm: CounterVm, sendThen: (CounterEvent, ((CounterVm) -> Unit)?
     RNRoot {
         FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingH = 16f, paddingV = 16f), gap = 16.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
             RNText(vm.greeting, RNTextStyle.TITLE, RNColor.text, Modifier.rnAccessibility(heading = true))
-            FlexBox(FlexDirection.ROW, Modifier, gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+            FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                 RNText(vm.label, RNTextStyle.HEADLINE, RNColor.text, Modifier.rnGrow(1.0))
                 RNPressable(onClick = { details = !details }, hitSlop = 8f, hitShape = RNHitShape.Circle, modifier = Modifier.rnAccessibility(label = rnT("counter.details"))) {
                     FlexBox(FlexDirection.COLUMN, Modifier.rnBox(width = 32f, height = 32f, background = 0x1000003, cornerRadius = 16f), gap = 0.dp, justify = FlexJustify.CENTER, align = FlexAlign.CENTER, wrap = false) {
@@ -32,7 +33,7 @@ fun CounterScreen(vm: CounterVm, sendThen: (CounterEvent, ((CounterVm) -> Unit)?
                     }
                 }
             }
-            FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+            FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                 RNButton(rnT("counter.increment"), modifier = Modifier.rnGrow(1.0)) { send(CounterEvent.INCREMENT) }
                 RNButton(rnT("counter.reset"), enabled = vm.canReset, modifier = Modifier.rnGrow(1.0)) { send(CounterEvent.RESET) }
             }

@@ -36,6 +36,7 @@ fun rnLoconSync() {
 @Composable
 fun RealNativeRoot(screen: String? = null) {
     val debug: RNRoute? = when (screen) {
+        "layout_lab" -> RNRoute.LayoutLab
         "showcase" -> RNRoute.Showcase
         else -> null
     }
@@ -53,12 +54,14 @@ private fun RealNativeStacks(debug: RNRoute?) {
 
 /** Every screen of the app as a navigation value (ADR-0013). */
 sealed interface RNRoute {
+    data object LayoutLab : RNRoute
     data object Showcase : RNRoute
 }
 
 @Composable
 internal fun RNDestination(route: Any) {
     when (route) {
+        RNRoute.LayoutLab -> LayoutLabRoute()
         RNRoute.Showcase -> ShowcaseRoute()
     }
 }

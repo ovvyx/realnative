@@ -59,12 +59,11 @@
   "notify.weekly": "Every Monday at 09:00",
   "notify.failed": "Scheduling failed",
   "notify.plan": "Plan the week",
-  "settings.sign_in_google": "Sign in with Google",
-  "settings.sign_in_apple": "Sign in with Apple",
   "account.google": "Signed in with Google",
   "account.apple": "Signed in with Apple",
   "account.cancelled": "Sign-in cancelled",
   "account.unavailable": "Sign-in is not available",
   "account.failed": "Sign-in failed: {detail}",
-  "account.google_ids": "Add the Google client IDs to try it"
+  "account.google_ids": "Add the Google client IDs to try it",
+  "settings.sign_in": "Sign in"
 }

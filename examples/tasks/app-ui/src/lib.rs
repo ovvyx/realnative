@@ -177,13 +177,17 @@ pub fn settings(vm: &SettingsVm, ui: &Ui<SettingsEvent>) -> View {
                 .gap(8.0)
                 .align(Align::Center),
                 hstack![
-                    button(tr!("settings.sign_in_google")).enabled(!ui.busy()).on_press(ui.send(SettingsEvent::SignInGoogle)).flex(1.0),
-                    button(tr!("settings.sign_in_apple")).enabled(!ui.busy()).on_press(ui.send(SettingsEvent::SignInApple)).flex(1.0),
+                    button(tr!("settings.sign_in")).on_press(ui.send(SettingsEvent::SignIn)).flex(1.0),
+                    button(tr!("settings.sign_out")).on_press(ui.send(SettingsEvent::SignOut)).flex(1.0),
                 ]
                 .gap(8.0),
-                button(tr!("settings.sign_out")).on_press(ui.send(SettingsEvent::SignOut)),
+                // Sign in with Google / Apple (the google_sign_in and apple_sign_in modules).
+                hstack![
+                    button("Google").enabled(!ui.busy()).on_press(ui.send(SettingsEvent::SignInGoogle)).flex(1.0),
+                    button("Apple").enabled(!ui.busy()).on_press(ui.send(SettingsEvent::SignInApple)).flex(1.0),
+                ]
+                .gap(8.0),
                 text(&vm.token),
-                text(&vm.account),
                 hstack![
                     button(tr!("settings.remind")).enabled(!ui.busy()).on_press(ui.send(SettingsEvent::Remind)).flex(1.0),
                     text(&vm.reminder).flex(1.0),

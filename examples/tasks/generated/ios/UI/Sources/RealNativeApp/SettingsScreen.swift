@@ -45,19 +45,24 @@ public struct SettingsScreen: View {
                     }
                         .rnBox(fillWidth: true)
                     FlexLayout(FlexStyle(direction: .row, gap: 8, justify: .start, align: .start, wrap: false), definiteWidth: true) {
-                        RNButton(RNStrings.shared.t("settings.sign_in_google"), enabled: !busy, fill: true) { send(.signInGoogle) }
+                        RNButton(RNStrings.shared.t("settings.sign_in"), fill: true) { send(.signIn) }
                             .rnBox(fillWidth: true)
                             .rnGrow(1)
-                        RNButton(RNStrings.shared.t("settings.sign_in_apple"), enabled: !busy, fill: true) { send(.signInApple) }
+                        RNButton(RNStrings.shared.t("settings.sign_out"), fill: true) { send(.signOut) }
                             .rnBox(fillWidth: true)
                             .rnGrow(1)
                     }
                         .rnBox(fillWidth: true)
-                    RNButton(RNStrings.shared.t("settings.sign_out"), fill: true) { send(.signOut) }
+                    FlexLayout(FlexStyle(direction: .row, gap: 8, justify: .start, align: .start, wrap: false), definiteWidth: true) {
+                        RNButton("Google", enabled: !busy, fill: true) { send(.signInGoogle) }
+                            .rnBox(fillWidth: true)
+                            .rnGrow(1)
+                        RNButton("Apple", enabled: !busy, fill: true) { send(.signInApple) }
+                            .rnBox(fillWidth: true)
+                            .rnGrow(1)
+                    }
                         .rnBox(fillWidth: true)
                     RNText(vm.token, style: .body)
-                        .rnBox(fillWidth: true)
-                    RNText(vm.account, style: .body)
                         .rnBox(fillWidth: true)
                     FlexLayout(FlexStyle(direction: .row, gap: 8, justify: .start, align: .center, wrap: false), definiteWidth: true) {
                         RNButton(RNStrings.shared.t("settings.remind"), enabled: !busy, fill: true) { send(.remind) }

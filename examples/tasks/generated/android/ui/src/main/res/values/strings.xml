@@ -52,8 +52,7 @@
     <string name="settings_online">Online</string>
     <string name="settings_remind">Remind me</string>
     <string name="settings_remind_weekly">Every Monday</string>
-    <string name="settings_sign_in_apple">Sign in with Apple</string>
-    <string name="settings_sign_in_google">Sign in with Google</string>
+    <string name="settings_sign_in">Sign in</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_system">System</string>
     <string name="settings_token_none">Token: none</string>

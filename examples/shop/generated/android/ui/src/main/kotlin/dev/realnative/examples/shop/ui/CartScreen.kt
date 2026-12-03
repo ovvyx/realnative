@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -38,8 +39,8 @@ fun CartScreen(vm: CartVm, sendThen: (CartEvent, ((CartVm) -> Unit)?) -> Unit) {
                         FlexBox(FlexDirection.COLUMN, Modifier.rnBox(height = 12f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                         }
                     } }) {
-                        FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 12f, paddingV = 12f, background = 0x100000C, cornerRadius = 16f, shadow = RNShadow(0x100000A, 0.06f, 10f, 0f, 3f)), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
-                            RNImage(url = l.imageUrl, Modifier.rnBox(width = 72f, height = 72f, cornerRadius = 10f, clip = true))
+                        FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 12f, paddingV = 12f, background = 0x100000C, cornerRadius = 16f, shadow = RNShadow(0x100000A, 0.06f, 10f, 0f, 3f)).rnGrowFill(width = true, height = false), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                            RNImage(url = l.imageUrl, Modifier.rnBox(width = 72f, height = 72f, cornerRadius = 10f, clip = true).rnFillOffer(width = true, height = false))
                             FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 2.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                 RNText(l.name, RNFontSpec(14f, 19f, 600), rnColor(0x1000004), Modifier, maxLines = 1)
                                 RNText(l.price, RNFontSpec(12f, 16f, 400), rnColor(0x1000005), Modifier)
@@ -60,7 +61,7 @@ fun CartScreen(vm: CartVm, sendThen: (CartEvent, ((CartVm) -> Unit)?) -> Unit) {
             }
             item(key = "rn:footer") { RNListItem(false, false, null) {
                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingV = 16f), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                         RNText(rnT("cart.subtotal"), RNFontSpec(16f, 24f, 400), rnColor(0x1000004), Modifier.rnGrow(1.0))
                         RNText(vm.subtotal, RNFontSpec(24f, 30f, 700), rnColor(0x1000004), Modifier)
                     }

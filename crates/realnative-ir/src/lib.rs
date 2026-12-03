@@ -330,6 +330,8 @@ pub struct Mods {
     pub corner_radii: Option<[f64; 4]>,
     pub a11y_label: Option<StrExpr>,
     pub a11y_hidden: bool,
+    /// `.test_id(..)`: what UI tests find the view by (iOS accessibility identifier, Android test tag).
+    pub test_id: Option<StrExpr>,
     /// Space outside the box (and its background), counted by the layout.
     pub margin_h: f64,
     pub margin_v: f64,
@@ -3223,6 +3225,7 @@ impl Ctx {
             }
             ("accessibility_label", [a]) => mods.a11y_label = Some(self.str_expr(a)?),
             ("accessibility_hidden", []) => mods.a11y_hidden = true,
+            ("test_id", [a]) => mods.test_id = Some(self.str_expr(a)?),
             ("margin", [a]) => {
                 let v = float(a)?;
                 (mods.margin_h, mods.margin_v) = (v, v);

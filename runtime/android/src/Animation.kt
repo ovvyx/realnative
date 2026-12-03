@@ -41,6 +41,22 @@ fun Modifier.rnTransform(scale: Float = 1f, rotate: Float = 0f, opacity: Float =
         translationY = y.dp.toPx()
     }
 
+/**
+ * The animated form: values read while drawing, so an animation redraws the layer each frame without
+ * composing or laying out the screen again (reading `animateFloatAsState(..).value` in composition
+ * recomposed the whole screen every frame).
+ */
+fun Modifier.rnTransform(scale: () -> Float, rotate: () -> Float, opacity: () -> Float, x: () -> Float, y: () -> Float): Modifier =
+    graphicsLayer {
+        val s = scale()
+        scaleX = s
+        scaleY = s
+        rotationZ = rotate()
+        alpha = opacity()
+        translationX = x().dp.toPx()
+        translationY = y().dp.toPx()
+    }
+
 /** Repeating effects, the same formulas as `RNLoop` in Animation.swift. */
 object RNLoop {
     /** Ease in-out (quadratic) of `x` in 0..1. */

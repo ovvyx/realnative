@@ -3,5 +3,6 @@ package dev.realnative.examples.showcase.ui
 
 /** The drawable of `assets/images/<name>.png`, or 0. */
 fun rnAsset(name: String): Int = when (name) {
+    "lab_picture" -> R.drawable.lab_picture
     else -> 0
 }

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -27,21 +28,23 @@ fun SettingsScreen(vm: SettingsVm, busy: Boolean, sendThen: (SettingsEvent, ((Se
         RNList(Modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp), refreshing = vm.refreshing, onRefresh = { send(SettingsEvent.REFRESH) }, endThreshold = 0.5f, onEndReached = { send(SettingsEvent.LOAD_MORE) }) {
             item(key = "rn:header") { RNListItem(false, false, null) {
                 FlexBox(FlexDirection.COLUMN, Modifier, gap = 4.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                    RNImage(url = vm.logoUrl, Modifier.rnBox(width = 136f, height = 46f).rnAccessibility(label = rnT("settings.logo")), resize = RNResize.CONTAIN)
+                    RNImage(url = vm.logoUrl, Modifier.rnBox(width = 136f, height = 46f).rnAccessibility(label = rnT("settings.logo")).rnFillOffer(width = true, height = false), resize = RNResize.CONTAIN)
                     RNText(vm.total, RNTextStyle.HEADLINE, RNColor.text, Modifier)
                     RNText(vm.loaded, RNTextStyle.BODY, RNColor.text, Modifier)
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                         RNButton(rnT("settings.check"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.CHECK_CONNECTION) }
                         RNText(vm.connection, RNTextStyle.BODY, RNColor.text, Modifier.rnGrow(1.0))
                     }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
-                        RNButton(rnT("settings.sign_in_google"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN_GOOGLE) }
-                        RNButton(rnT("settings.sign_in_apple"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN_APPLE) }
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                        RNButton(rnT("settings.sign_in"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN) }
+                        RNButton(rnT("settings.sign_out"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_OUT) }
                     }
-                    RNButton(rnT("settings.sign_out"), modifier = Modifier) { send(SettingsEvent.SIGN_OUT) }
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                        RNButton("Google", enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN_GOOGLE) }
+                        RNButton("Apple", enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SIGN_IN_APPLE) }
+                    }
                     RNText(vm.token, RNTextStyle.BODY, RNColor.text, Modifier)
-                    RNText(vm.account, RNTextStyle.BODY, RNColor.text, Modifier)
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                         RNButton(rnT("settings.remind"), enabled = !busy, modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.REMIND) }
                         RNText(vm.reminder, RNTextStyle.BODY, RNColor.text, Modifier.rnGrow(1.0))
                     }
@@ -51,17 +54,17 @@ fun SettingsScreen(vm: SettingsVm, busy: Boolean, sendThen: (SettingsEvent, ((Se
                     } else {
                         RNText(rnT("settings.appearance_light"), RNTextStyle.BODY, RNColor.text, Modifier)
                     }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         RNButton(rnT("settings.auto"), enabled = !(RNAppearance.scheme == 0), modifier = Modifier.rnGrow(1.0)) { RNAppearance.set(0) }
                         RNButton(rnT("settings.light"), enabled = !(RNAppearance.scheme == 1), modifier = Modifier.rnGrow(1.0)) { RNAppearance.set(1) }
                         RNButton(rnT("settings.dark"), enabled = !(RNAppearance.scheme == 2), modifier = Modifier.rnGrow(1.0)) { RNAppearance.set(2) }
                     }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         RNButton(rnT("lang.de"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.GERMAN) }
                         RNButton(rnT("lang.en"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.ENGLISH) }
                         RNButton(rnT("settings.system"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.SYSTEM_LANGUAGE) }
                     }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         RNButton(rnT("settings.about"), modifier = Modifier.rnGrow(1.0)) { send(SettingsEvent.ABOUT) }
                         RNButton(rnT("settings.website"), modifier = Modifier.rnGrow(1.0)) { uriHandler.rnOpen(vm.website) }
                     }

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -278,6 +279,9 @@ fun Modifier.rnBox(
     if (borderWidth > 0f) m = m.border(borderWidth.dp, rnColor(borderColor), shape)
     return m.padding(horizontal = paddingH.dp, vertical = paddingV.dp)
 }
+
+/** `test_id(..)` from Rust: what UI tests find the view by (`testTag`). */
+fun Modifier.rnTestId(id: String): Modifier = this.semantics { testTag = id }
 
 /** `accessibility_label` / `accessibility_hidden` / `heading` from Rust. */
 fun Modifier.rnAccessibility(label: String? = null, hidden: Boolean = false, heading: Boolean = false): Modifier = when {

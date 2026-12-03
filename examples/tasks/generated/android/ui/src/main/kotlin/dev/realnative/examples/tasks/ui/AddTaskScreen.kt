@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -22,7 +23,7 @@ fun AddTaskScreen(vm: AddTaskVm, sendThen: (AddTaskEvent, ((AddTaskVm) -> Unit)?
     val nav = LocalRNNav.current
     RNScreen(title = rnT("add.title")) {
     RNRoot {
-        FlexBox(FlexDirection.COLUMN, Modifier.fillMaxHeight().rnBox(paddingH = 16f, paddingV = 16f), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+        FlexBox(FlexDirection.COLUMN, Modifier.fillMaxHeight().rnBox(paddingH = 16f, paddingV = 16f).rnGrowFill(width = false, height = true), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
             RNScroll(Modifier.rnGrow(1.0), fillViewport = true) {
                 FlexBox(FlexDirection.COLUMN, Modifier, gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                     RNInput(vm.title, Modifier, placeholder = rnT("add.title_placeholder"), onChange = { text -> send(AddTaskEvent.TitleChanged(text)) }, returnKey = RNReturnKey.NEXT, autoFocus = true)

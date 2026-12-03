@@ -310,6 +310,12 @@ public extension View {
         if let r { self.aspectRatio(r, contentMode: .fit) } else { self }
     }
 
+    /// `test_id(..)` from Rust: what UI tests find the view by. A container becomes one element that
+    /// keeps its children (`.contain`), so the element's frame is the container's.
+    func rnTestId(_ id: String) -> some View {
+        accessibilityElement(children: .contain).accessibilityIdentifier(id)
+    }
+
     /// `accessibility_label` / `accessibility_hidden` / `heading` from Rust.
     @ViewBuilder
     func rnAccessibility(label: String? = nil, hidden: Bool = false, heading: Bool = false) -> some View {

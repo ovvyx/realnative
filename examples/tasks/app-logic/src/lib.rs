@@ -468,8 +468,6 @@ pub struct SettingsVm {
     pub reminder: String,
     /// Whether a session token is in secure storage (Keychain / Keystore).
     pub token: String,
-    /// What happened to the last sign-in.
-    pub account: String,
     /// The app's current language (switchable in the app, instantly).
     pub language: String,
 }
@@ -483,6 +481,8 @@ pub enum SettingsEvent {
     About,
     AboutSeen,
     CheckConnection,
+    /// Stores a demo session token in secure storage.
+    SignIn,
     /// Sign in with Google / Apple; the ID token goes to secure storage (a real app sends it to its
     /// server, which verifies it and starts a session).
     SignInGoogle,
@@ -556,12 +556,15 @@ impl Settings {
                 }
             },
             reminder: self.reminder.lock().unwrap().clone(),
-            token: match storage::secure_storage().map(|s| s.get(TOKEN.into())) {
-                Some(Ok(Some(_))) => t!("Token: saved"),
-                Some(Ok(None)) | None => t!("Token: none"),
-                Some(Err(e)) => format!("Token: {e}"),
+            token: {
+                let token = match storage::secure_storage().map(|s| s.get(TOKEN.into())) {
+                    Some(Ok(Some(_))) => t!("Token: saved"),
+                    Some(Ok(None)) | None => t!("Token: none"),
+                    Some(Err(e)) => format!("Token: {e}"),
+                };
+                let account = self.account.lock().unwrap().clone();
+                if account.is_empty() { token } else { format!("{token} · {account}") }
             },
-            account: self.account.lock().unwrap().clone(),
             language: locon::locale().unwrap_or_default(),
         }
     }
@@ -626,6 +629,11 @@ impl Settings {
             SettingsEvent::German => realnative_l10n::set_language(Some("de")),
             SettingsEvent::English => realnative_l10n::set_language(Some("en")),
             SettingsEvent::SystemLanguage => realnative_l10n::set_language(None),
+            SettingsEvent::SignIn => {
+                if let Some(s) = storage::secure_storage() {
+                    let _ = s.set(TOKEN.into(), "demo-token".into());
+                }
+            }
             SettingsEvent::SignOut => {
                 if let Some(s) = storage::secure_storage() {
                     let _ = s.delete(TOKEN.into());

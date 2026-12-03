@@ -8,7 +8,8 @@
 //! vertical centre (iOS reports the glyph box centred in the line box, Android the line box).
 //! Interactive elements are compared by centre, and by size where both platforms report at least the
 //! 48-pt touch target: below that, iOS reports the touch area (the control's frame is its touch
-//! area there), Android the visible box.
+//! area there), Android the visible box. Containers labelled `box:..` (`.accessibility_label("box:..")`)
+//! are compared by left edge, width and height: their size is the layout under test.
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::path::Path;
@@ -73,6 +74,10 @@ pub fn compare(ios: &[Frame], android: &[Frame], tolerance: f64) -> Result<Vec<S
             if i.h >= TOUCH && a.h >= TOUCH {
                 check("height", i.h, a.h);
             }
+        } else if i.label.starts_with("box:") {
+            check("x", i.x - i0.x, a.x - a0.x);
+            check("width", i.w, a.w);
+            check("height", i.h, a.h);
         } else {
             check("x", i.x - i0.x, a.x - a0.x);
         }
@@ -112,6 +117,17 @@ mod tests {
             h,
             button,
         }
+    }
+
+    #[test]
+    fn boxes_are_compared_by_size() {
+        let ios = [f("t", 16.0, 40.0, 100.0, 20.0, false), f("box:card", 16.0, 70.0, 328.0, 80.0, false)];
+        let same = [f("t", 16.0, 40.0, 100.0, 20.0, false), f("box:card", 16.0, 70.0, 328.0, 80.0, false)];
+        assert!(compare(&ios, &same, 0.5).unwrap().is_empty());
+        // Narrower on Android (the card took its content's width): a difference.
+        let narrow = [f("t", 16.0, 40.0, 100.0, 20.0, false), f("box:card", 16.0, 70.0, 290.0, 80.0, false)];
+        let p = compare(&ios, &narrow, 0.5).unwrap();
+        assert!(p.iter().any(|p| p.contains("width")), "{p:?}");
     }
 
     #[test]

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -27,7 +28,7 @@ fun ProjectDetailScreen(vm: ProjectDetailVm, sendThen: (ProjectDetailEvent, ((Pr
         RNList(Modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
             item(key = "rn:header") { RNListItem(false, false, null) {
                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingV = 8f), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                    RNImage(R.drawable.project_picture, Modifier.rnBox(width = 96f, height = 96f, cornerRadius = 48f, clip = true).rnAccessibility(label = rnT("project.picture")))
+                    RNImage(R.drawable.project_picture, Modifier.rnBox(width = 96f, height = 96f, cornerRadius = 48f, clip = true).rnAccessibility(label = rnT("project.picture")).rnFillOffer(width = true, height = false))
                     RNText(vm.countLabel, RNTextStyle.HEADLINE, RNColor.text, Modifier)
                     RNButton(rnT("project.add"), modifier = Modifier) { nav?.present(RNRoute.AddTask(vm.id)) }
                     RNButton(vm.sortLabel, modifier = Modifier) { send(ProjectDetailEvent.ToggleSort) }
@@ -45,7 +46,7 @@ fun ProjectDetailScreen(vm: ProjectDetailVm, sendThen: (ProjectDetailEvent, ((Pr
                         FlexBox(FlexDirection.COLUMN, Modifier.rnBox(height = 8f), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                         }
                     } }) {
-                        FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 16f, paddingV = 16f, background = 0x1000008, cornerRadius = 12f, borderWidth = 1f, borderColor = 0x1000004, shadow = RNShadow(0x1000007, 0.08f, 6f, 0f, 2f)), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                        FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 16f, paddingV = 16f, background = 0x1000008, cornerRadius = 12f, borderWidth = 1f, borderColor = 0x1000004, shadow = RNShadow(0x1000007, 0.08f, 6f, 0f, 2f)).rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                             FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                 RNText(t.title, RNTextStyle.HEADLINE, RNColor.text, Modifier)
                                 RNText(t.note, RNFontSpec(13f, 18f, 600), rnColor(0x1000002), Modifier)

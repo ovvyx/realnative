@@ -1,4 +1,4 @@
-use app_logic::{ShowcaseEvent, ShowcaseVm};
+use app_logic::{LabEvent, LabVm, ShowcaseEvent, ShowcaseVm};
 use realnative::prelude::*;
 
 /// A long page: a fixed header and a scroll view that takes the rest of the screen. Inside it:
@@ -346,4 +346,90 @@ pub fn tile(title: Str) -> View {
         .height(48.0)
         .background(rgb(0xE0E7FF))
         .corner_radius(8.0)
+}
+
+/// A native container that only places its content (twins in `native/ios/Views`,
+/// `native/android/views`): its content gets the size it asks for, as inside any native view.
+#[rn::native_view]
+pub fn plain_frame(content: View) -> View;
+
+/// The layout lab: the shapes that must lay out the same on iOS and Android, checked through their
+/// texts (exact on both platforms): a text pushed to a row's end shows the width of what holds the
+/// row, the text under a picture shows the picture's height.
+/// Open it with `realnative run <platform> --screen layout_lab`.
+#[rn::screen(logic = Lab)]
+pub fn layout_lab(vm: &LabVm, ui: &Ui<LabEvent>) -> View {
+    ui.title("Layout lab");
+    vstack![
+        // A card inside a native view: its row with a growing spacer takes the whole width.
+        plain_frame(
+            zstack![
+                vstack![].background(rgb(0xEEF0FA)).corner_radius(12.0).absolute_fill(),
+                vstack![
+                    hstack![text("A1"), vstack![].flex(1.0), text("Mark")].align(Align::Center),
+                    text(&vm.body),
+                ]
+                .gap(4.0)
+                .padding(12.0),
+            ],
+        ),
+        // A picture card inside a native view: the picture takes the card's width (aspect ratio
+        // kept), never its own pixel size.
+        plain_frame(
+            vstack![
+                asset_image("lab_picture").aspect_ratio(2.0).corner_radius(8.0).clip(),
+                hstack![text("Caption"), vstack![].flex(1.0), text("Pic end")],
+            ]
+            .gap(4.0)
+            .padding(8.0)
+            .background(rgb(0xEEF0FA)),
+        ),
+        // A picture in a plain column: as wide as the column (aspect ratio kept).
+        vstack![
+            asset_image("lab_picture").aspect_ratio(4.0),
+            hstack![text("Wide"), vstack![].flex(1.0), text("Wide end")],
+        ],
+        // The same card in a centred column: a row with a growing child fills the offered width.
+        vstack![
+            vstack![hstack![text("B1"), vstack![].flex(1.0), text("End")], text(&vm.body)]
+                .gap(4.0)
+                .padding(12.0)
+                .background(rgb(0xEEF0FA)),
+        ]
+        .align(Align::Center),
+        // An icon and a growing column of text in a centred column.
+        vstack![
+            hstack![
+                vstack![].width(32.0).height(32.0).background(rgb(0xF5C94D)),
+                vstack![text("Lead title"), text(&vm.body)].gap(2.0).flex(1.0),
+            ]
+            .gap(8.0)
+            .align(Align::Center)
+            .padding(8.0)
+            .background(rgb(0xFFF1C9)),
+        ]
+        .align(Align::Center),
+        // An overlay whose row grows: as wide as offered.
+        vstack![
+            zstack![hstack![text("C1"), vstack![].flex(1.0), text("Right")].padding(8.0)]
+                .background(rgb(0xE3F2EA)),
+        ]
+        .align(Align::Center),
+        // A column with a spacer in a fixed-height row: as tall as the row.
+        hstack![
+            vstack![text("Top"), vstack![].flex(1.0), text("Bottom")]
+                .padding(8.0)
+                .background(rgb(0xEEF0FA)),
+            text("Side"),
+        ]
+        .gap(8.0)
+        .height(120.0),
+        // No growing child: as wide as its content, on both platforms.
+        vstack![
+            hstack![text("D1"), text("Tight")].gap(8.0).padding(8.0).background(rgb(0xEEF0FA)),
+        ]
+        .align(Align::Center),
+    ]
+    .gap(12.0)
+    .padding(16.0)
 }

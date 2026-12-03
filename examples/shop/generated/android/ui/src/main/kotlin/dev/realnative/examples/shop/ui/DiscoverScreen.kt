@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -33,8 +34,8 @@ fun DiscoverScreen(vm: DiscoverVm, sendThen: (DiscoverEvent, ((DiscoverVm) -> Un
                                 val p = vm.quick[rnIndex]
                                 RNGridItem(horizontal = true) {
                                     RNPressable(onClick = { nav?.push(RNRoute.Product(p.id)) }, modifier = Modifier.rnAccessibility(label = p.name)) {
-                                        FlexBox(FlexDirection.ROW, Modifier.rnBox(width = 240f), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
-                                            RNImage(url = p.imageUrl, Modifier.rnBox(width = 56f, height = 56f, cornerRadius = 10f, clip = true))
+                                        FlexBox(FlexDirection.ROW, Modifier.rnBox(width = 240f).rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                                            RNImage(url = p.imageUrl, Modifier.rnBox(width = 56f, height = 56f, cornerRadius = 10f, clip = true).rnFillOffer(width = true, height = false))
                                             FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 2.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                                 RNText(p.name, RNFontSpec(14f, 19f, 600), rnColor(0x1000004), Modifier, maxLines = 1)
                                                 RNText(p.price, RNFontSpec(15f, 20f, 700), rnColor(0x1000004), Modifier)
@@ -66,8 +67,8 @@ fun DiscoverScreen(vm: DiscoverVm, sendThen: (DiscoverEvent, ((DiscoverVm) -> Un
                                         } }) {
                                             RNPressable(onClick = { nav?.push(RNRoute.Product(p.id)) }, modifier = Modifier.rnAccessibility(label = p.name)) {
                                                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(width = 150f), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
-                                                    RNImage(url = p.imageUrl, Modifier.rnBox(width = 150f, height = 150f, cornerRadius = 16f, clip = true))
-                                                    FlexBox(FlexDirection.ROW, Modifier, gap = 4.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                                                    RNImage(url = p.imageUrl, Modifier.rnBox(width = 150f, height = 150f, cornerRadius = 16f, clip = true).rnFillOffer(width = true, height = false))
+                                                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 4.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                                                         FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 2.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                                             RNText(p.name, RNFontSpec(14f, 19f, 600), rnColor(0x1000004), Modifier, maxLines = 1)
                                                             RNText(p.price, RNFontSpec(15f, 20f, 700), rnColor(0x1000004), Modifier)

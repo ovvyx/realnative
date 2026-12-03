@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -23,7 +24,7 @@ fun DealsScreen(vm: DealsVm, sendThen: (DealsEvent, ((DealsVm) -> Unit)?) -> Uni
     val jump = remember { RNScrollController() }
     RNScreen(title = rnT("tabs.deals")) {
     RNRoot {
-        FlexBox(FlexDirection.COLUMN, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+        FlexBox(FlexDirection.COLUMN, Modifier.rnGrowFill(width = false, height = true), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
             RNProgressBar(vm.progress, rnColor(0x1000009), Modifier.rnBox(height = 3f, background = 0x1000002))
             RNList(Modifier.rnBox(height = 38f), horizontal = true, indicators = false, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)) {
                 if (vm.chips.isEmpty()) {
@@ -48,7 +49,7 @@ fun DealsScreen(vm: DealsVm, sendThen: (DealsEvent, ((DealsVm) -> Unit)?) -> Uni
                 } else {
                     for (s in vm.sections) {
                         rnSectionHeader(key = "rn:section:${s.id}", sticky = true) { RNListItem(false, false, null) {
-                            FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingV = 8f, background = 0x1000007), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                            FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingV = 8f, background = 0x1000007).rnGrowFill(width = true, height = false), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
                                 RNText(s.title, RNFontSpec(22f, 28f, 700), rnColor(0x1000004), Modifier.rnGrow(1.0))
                                 RNText(s.count, RNFontSpec(12f, 16f, 400), rnColor(0x1000005), Modifier)
                             }
@@ -59,8 +60,8 @@ fun DealsScreen(vm: DealsVm, sendThen: (DealsEvent, ((DealsVm) -> Unit)?) -> Uni
                                 }
                                         } }) {
                                 RNPressable(onClick = { nav?.push(RNRoute.Product(r.id)) }, modifier = Modifier.rnAccessibility(label = r.name)) {
-                                    FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 12f, paddingV = 12f, background = 0x100000C, cornerRadius = 16f, shadow = RNShadow(0x100000A, 0.06f, 10f, 0f, 3f)), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
-                                        RNImage(url = r.imageUrl, Modifier.rnBox(width = 72f, height = 72f, cornerRadius = 10f, clip = true))
+                                    FlexBox(FlexDirection.ROW, Modifier.rnBox(paddingH = 12f, paddingV = 12f, background = 0x100000C, cornerRadius = 16f, shadow = RNShadow(0x100000A, 0.06f, 10f, 0f, 3f)).rnGrowFill(width = true, height = false), gap = 12.dp, justify = FlexJustify.START, align = FlexAlign.CENTER, wrap = false) {
+                                        RNImage(url = r.imageUrl, Modifier.rnBox(width = 72f, height = 72f, cornerRadius = 10f, clip = true).rnFillOffer(width = true, height = false))
                                         FlexBox(FlexDirection.COLUMN, Modifier.rnGrow(1.0), gap = 2.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                                             RNText(r.name, RNFontSpec(14f, 19f, 600), rnColor(0x1000004), Modifier, maxLines = 1)
                                             RNText(r.category, RNFontSpec(12f, 16f, 400), rnColor(0x1000005), Modifier)

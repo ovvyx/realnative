@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.realnative.runtime.*
@@ -24,7 +25,7 @@ fun ShowcaseScreen(vm: ShowcaseVm, sendThen: (ShowcaseEvent, ((ShowcaseVm) -> Un
     val inset = remember { RNScrollController() }
     RNScreen(title = null) {
     RNRoot {
-        FlexBox(FlexDirection.COLUMN, Modifier, gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
+        FlexBox(FlexDirection.COLUMN, Modifier.rnGrowFill(width = false, height = true), gap = 0.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
             FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingH = 16f, paddingV = 16f), gap = 2.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                 RNText(rnT("showcase.title"), RNTextStyle.TITLE, RNColor.text, Modifier.rnAccessibility(heading = true))
                 RNText(vm.status, RNTextStyle.BODY, RNColor.text, Modifier)
@@ -39,11 +40,11 @@ fun ShowcaseScreen(vm: ShowcaseVm, sendThen: (ShowcaseEvent, ((ShowcaseVm) -> Un
             RNScroll(Modifier.rnGrow(1.0), refreshing = vm.refreshing, refreshTint = 0x2563EB, refreshTitle = rnT("showcase.pull"), refreshEnabled = !locked, onRefresh = { send(ShowcaseEvent.Refresh) }, controller = page, throttleMs = 100, onScroll = { m -> send(ShowcaseEvent.MainScrolled(MainPos(y = m.y, contentHeight = m.contentHeight, viewportHeight = m.viewportHeight))) }, onMomentumScrollBegin = { _ -> send(ShowcaseEvent.MomentumBegan) }, onMomentumScrollEnd = { _ -> send(ShowcaseEvent.MomentumEnded) }) {
                 FlexBox(FlexDirection.COLUMN, Modifier.rnBox(paddingH = 16f, paddingV = 16f), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.STRETCH, wrap = false) {
                     RNButton(rnT("showcase.first"), modifier = Modifier) { send(ShowcaseEvent.First) }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         RNButton(rnT("showcase.start_refresh"), modifier = Modifier.rnGrow(1.0)) { send(ShowcaseEvent.StartRefresh) }
                         RNButton(rnT("showcase.finish_refresh"), modifier = Modifier.rnGrow(1.0)) { send(ShowcaseEvent.FinishRefresh) }
                     }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         RNButton(rnT("showcase.to_end"), modifier = Modifier.rnGrow(1.0)) { page.scrollToEnd(animated = true) }
                         RNButton(rnT("showcase.flash"), modifier = Modifier.rnGrow(1.0)) { page.flashIndicators() }
                     }
@@ -79,7 +80,7 @@ fun ShowcaseScreen(vm: ShowcaseVm, sendThen: (ShowcaseEvent, ((ShowcaseVm) -> Un
                             RNText("Inner 8", RNTextStyle.BODY, RNColor.text, Modifier.rnBox(paddingH = 8f, paddingV = 8f))
                         }
                     }
-                    FlexBox(FlexDirection.ROW, Modifier, gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
+                    FlexBox(FlexDirection.ROW, Modifier.rnGrowFill(width = true, height = false), gap = 8.dp, justify = FlexJustify.START, align = FlexAlign.START, wrap = false) {
                         RNButton(rnT("showcase.scroll_inset_start"), modifier = Modifier.rnGrow(1.0)) { inset.scrollTo(x = 0f, y = 0f, animated = true) }
                         RNButton(rnT("showcase.scroll_inset_end"), modifier = Modifier.rnGrow(1.0)) { inset.scrollToEnd(animated = true) }
                     }

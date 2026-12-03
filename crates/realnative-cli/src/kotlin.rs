@@ -54,6 +54,7 @@ pub fn screen(
         "androidx.compose.runtime.*",
         "androidx.compose.runtime.saveable.rememberSaveable",
         "androidx.compose.ui.Modifier",
+        "androidx.compose.ui.composed",
         "androidx.compose.ui.res.stringResource",
         "androidx.compose.ui.unit.dp",
         "dev.realnative.runtime.*",
@@ -654,6 +655,7 @@ pub fn components(comps: &Components, t: &LogicTypes, pkg: &str) -> String {
         "androidx.compose.runtime.Composable",
         "androidx.compose.runtime.getValue",
         "androidx.compose.ui.Modifier",
+        "androidx.compose.ui.composed",
         "androidx.compose.ui.res.stringResource",
         "androidx.compose.ui.unit.dp",
         "dev.realnative.runtime.*",
@@ -740,10 +742,18 @@ impl Gen<'_> {
                     Direction::Column => Align::Stretch,
                     Direction::Row => Align::Start,
                 });
+                // A growing child makes the stack take what it is offered along its main axis, as the
+                // iOS layout measures it (`rnGrowFill`); intrinsics alone would report the content size.
+                let grows = children.iter().any(|c| c.mods().and_then(|m| m.flex).is_some_and(|g| g > 0.0));
+                let mut m = modifier(n);
+                if grows {
+                    let row = matches!(direction, Direction::Row);
+                    m.push_str(&format!(".rnGrowFill(width = {row}, height = {})", !row));
+                }
                 let _ = writeln!(
                     o,
                     "{i}FlexBox(FlexDirection.{dir}, {}, gap = {}.dp, justify = FlexJustify.{}, align = FlexAlign.{}, wrap = {wrap}) {{",
-                    modifier(n),
+                    m,
                     num(*gap),
                     justify_name(*justify),
                     align_name(align)
@@ -897,7 +907,11 @@ impl Gen<'_> {
                     // The generated `rnAsset` maps the name to its drawable (0: none).
                     realnative_ir::ImageSrc::AssetNamed(n) => format!("rnAsset({})", string(n)),
                 }];
-                a.push(modifier(n));
+                // Resizable, as on iOS: the offered width, and the offered height too unless an
+                // aspect ratio or a height sets it (explicit sizes win in the layout anyway).
+                let mods = n.mods();
+                let fixed_h = mods.is_some_and(|m| m.aspect_ratio.is_some() || m.height.is_some());
+                a.push(format!("{}.rnFillOffer(width = true, height = {})", modifier(n), !fixed_h));
                 match resize {
                     realnative_ir::Resize::Cover => {}
                     realnative_ir::Resize::Contain => a.push("resize = RNResize.CONTAIN".into()),
@@ -1595,6 +1609,9 @@ fn modifier_chain(base: &str, m: &Mods, grow: Option<f64>, heading: bool) -> Str
         box_args.push(format!("corners = RNCorners({}f, {}f, {}f, {}f)", num(a), num(b), num(c), num(d)));
     }
     box_args.extend(crate::swift::style_args(m, true));
+    // Transforms outside the box, as on iOS: the whole box turns, scales and moves (background,
+    // border and shadow included), not only its content.
+    out.push_str(&transform_kotlin(m));
     if !box_args.is_empty() {
         let _ = write!(out, ".rnBox({})", box_args.join(", "));
     }
@@ -1614,7 +1631,9 @@ fn modifier_chain(base: &str, m: &Mods, grow: Option<f64>, heading: bool) -> Str
     if !a11y.is_empty() {
         let _ = write!(out, ".rnAccessibility({})", a11y.join(", "));
     }
-    out.push_str(&transform_kotlin(m));
+    if let Some(t) = &m.test_id {
+        let _ = write!(out, ".rnTestId({})", string(t));
+    }
     if let Some((c, s, t)) = &m.pulse {
         let _ = write!(out, ".rnPulse({}, {}f, {}f)", boolean(c), num(*s), num(*t));
     }
@@ -1639,7 +1658,8 @@ pub(crate) fn anim_kotlin(a: &realnative_ir::Anim) -> String {
     }
 }
 
-/// Static and conditional transforms; conditional values animate with `animateFloatAsState`.
+/// Static and conditional transforms; conditional values animate with `animateFloatAsState`, whose
+/// values are read in the layer (drawing), not in composition: `Modifier.composed` keeps the states.
 fn transform_kotlin(m: &Mods) -> String {
     use realnative_ir::Effect;
     if m.scale.is_none() && m.rotate.is_none() && m.effects.is_empty() {
@@ -1649,12 +1669,15 @@ fn transform_kotlin(m: &Mods) -> String {
         .anim
         .as_ref()
         .map_or("RNAnim.easeInOut(250.0)".to_string(), anim_kotlin);
-    let animated = |c: &str, on: f64, off: f64| {
-        format!(
-            "animateFloatAsState(if ({c}) {}f else {}f, {spec}, label = \"rn\").value",
+    let mut states: Vec<String> = vec![];
+    let mut animated = |c: &str, on: f64, off: f64| {
+        let n = states.len();
+        states.push(format!(
+            "val a{n} = animateFloatAsState(if ({c}) {}f else {}f, {spec}, label = \"rn\")",
             num(on),
             num(off)
-        )
+        ));
+        format!("a{n}.value")
     };
     let (mut scale, mut rotate, mut opacity, mut x, mut y) = (
         vec![format!("{}f", num(m.scale.unwrap_or(1.0)))],
@@ -1675,18 +1698,19 @@ fn transform_kotlin(m: &Mods) -> String {
             }
         }
     }
-    let mut args = vec![
-        format!("scale = {}", scale.join(" * ")),
-        format!("rotate = {}", rotate.join(" + ")),
-    ];
-    if !opacity.is_empty() {
-        args.push(format!("opacity = {}", opacity.join(" * ")));
+    if states.is_empty() {
+        return format!(".rnTransform(scale = {}, rotate = {})", scale.join(" * "), rotate.join(" + "));
     }
-    if !x.is_empty() {
-        args.push(format!("x = {}", x.join(" + ")));
-        args.push(format!("y = {}", y.join(" + ")));
-    }
-    format!(".rnTransform({})", args.join(", "))
+    let or = |v: &Vec<String>, op: &str, zero: &str| if v.is_empty() { zero.to_string() } else { v.join(op) };
+    format!(
+        ".composed {{ {}; Modifier.rnTransform(scale = {{ {} }}, rotate = {{ {} }}, opacity = {{ {} }}, x = {{ {} }}, y = {{ {} }}) }}",
+        states.join("; "),
+        scale.join(" * "),
+        rotate.join(" + "),
+        or(&opacity, " * ", "1f"),
+        or(&x, " + ", "0f"),
+        or(&y, " + ", "0f"),
+    )
 }
 
 fn justify_name(j: Justify) -> &'static str {

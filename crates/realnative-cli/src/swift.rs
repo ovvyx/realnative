@@ -1726,6 +1726,9 @@ fn modifiers(o: &mut String, i: &str, m: &Mods, fill: &Fill, heading: bool, over
     if !a11y.is_empty() {
         let _ = writeln!(o, "{i}    .rnAccessibility({})", a11y.join(", "));
     }
+    if let Some(t) = &m.test_id {
+        let _ = writeln!(o, "{i}    .rnTestId({})", string(t));
+    }
     transform_swift(o, i, m);
     if let Some((c, s, t)) = &m.pulse {
         let _ = writeln!(o, "{i}    .rnPulse({}, scale: {}, halfPeriod: {})", boolean(c), num(*s), num(*t));

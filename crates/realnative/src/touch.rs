@@ -67,6 +67,13 @@ impl View {
         self
     }
 
+    /// What UI tests find the view by (React Native `testID`): the accessibility identifier on iOS
+    /// (a container becomes one element that keeps its children) and the test tag on Android.
+    /// VoiceOver and TalkBack do not read it.
+    pub fn test_id(self, id: impl Into<Str>) -> View {
+        self
+    }
+
     /// Hidden from VoiceOver/TalkBack (decorative content).
     pub fn accessibility_hidden(self) -> View {
         self

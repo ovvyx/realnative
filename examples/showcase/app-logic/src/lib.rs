@@ -259,3 +259,34 @@ mod tests {
         );
     }
 }
+
+/// The layout lab: fixed texts only, so the iOS and Android layout-identity tests compare the same
+/// boxes (cards, rows with a growing child, a column with a spacer).
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct LabVm {
+    pub body: String,
+}
+
+#[derive(uniffi::Enum, Clone, Copy, Debug)]
+pub enum LabEvent {
+    Refresh,
+}
+
+#[derive(uniffi::Object, Default)]
+pub struct Lab;
+
+#[uniffi::export]
+impl Lab {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub fn view(&self) -> LabVm {
+        LabVm { body: "Short body text".into() }
+    }
+
+    pub fn handle(&self, _event: LabEvent) -> LabVm {
+        self.view()
+    }
+}

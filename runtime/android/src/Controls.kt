@@ -3,6 +3,8 @@
 // least 48 × 48 dp and can be larger / shaped (HitArea.kt).
 package dev.realnative.runtime
 
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import android.app.Activity
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.background
@@ -88,7 +90,12 @@ fun RNPressable(
         modifier
             .rnPressSemantics(enabled, onClick, onLongPress)
             .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
-            .alpha(if (!enabled) 0.4f else if (pressed) pressedOpacity else 1f),
+            // Read while drawing and multiplied into each draw (no offscreen copy): a press neither
+            // recomposes the content nor re-renders a big view (a card with a picture blinked).
+            .graphicsLayer {
+                alpha = if (!enabled) 0.4f else if (pressed) pressedOpacity else 1f
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            },
         propagateMinConstraints = true,
     ) { content() }
 }
