@@ -27,3 +27,43 @@ jobs:
             echo "== $e"
             (cd "$e" && cargo check -p app-ui -p app-logic)
           done
+
+  # Each example built as an app on both platforms (scripts/ci-example.sh): its committed generated
+  # code must match `realnative generate`, then the Rust library and the iOS / Android app build.
+  example-android:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [counter, scan, shop, showcase, tasks]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup show
+      - name: Install cargo-ndk and the CLI
+        run: |
+          cargo install cargo-ndk --version 4.1.2 --locked
+          cargo install --path crates/realnative-cli --locked
+      - name: Build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          scripts/ci-example.sh android ${{ matrix.example }}
+
+  example-ios:
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [counter, scan, shop, showcase, tasks]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup show
+      - name: Install the CLI
+        run: cargo install --path crates/realnative-cli --locked
+      - name: Build
+        run: scripts/ci-example.sh ios ${{ matrix.example }}
