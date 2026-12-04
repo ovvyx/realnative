@@ -8,6 +8,7 @@ mod generate;
 mod identity;
 mod kotlin;
 mod l10n;
+mod linux;
 mod modules;
 mod native;
 mod new;
@@ -22,7 +23,7 @@ use std::path::PathBuf;
 #[command(
     name = "realnative",
     version,
-    about = "Write native iOS/Android apps once in Rust."
+    about = "Write native mobile and Linux desktop apps in Rust."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -33,6 +34,18 @@ struct Cli {
 enum Platform {
     Ios,
     Android,
+    LinuxGtk,
+    LinuxQt,
+}
+
+impl Platform {
+    fn desktop(self) -> Option<linux::Backend> {
+        match self {
+            Self::LinuxGtk => Some(linux::Backend::Gtk),
+            Self::LinuxQt => Some(linux::Backend::Qt),
+            Self::Ios | Self::Android => None,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -81,13 +94,19 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Generate SwiftUI/Compose sources and host hooks into generated/.
+    /// Generate native sources and host hooks into generated/.
     Generate {
         /// Discard hand edits in generated files.
         #[arg(long)]
         force: bool,
+        /// Generate a Linux desktop target. Defaults to generating iOS and Android.
+        #[arg(long, value_enum)]
+        platform: Option<linux::Backend>,
+        /// Select a desktop screen instead of the app's start screen.
+        #[arg(long, requires = "platform")]
+        screen: Option<String>,
     },
-    /// Build the Rust library and bindings for a platform (runs `generate` first).
+    /// Build native libraries or a Linux desktop app (runs `generate` first).
     Build {
         platform: Platform,
         #[arg(long)]
@@ -95,8 +114,11 @@ enum Cmd {
         /// iOS: also build the device slice (always on with --release).
         #[arg(long)]
         device: bool,
+        /// Select a Linux desktop screen instead of the app's start screen.
+        #[arg(long)]
+        screen: Option<String>,
     },
-    /// Build, install and launch on a simulator/emulator; optionally open a screen directly.
+    /// Build and launch on a mobile simulator/emulator or Linux Wayland.
     Run {
         platform: Platform,
         #[arg(long)]
@@ -108,7 +130,7 @@ enum Cmd {
         /// that one.
         #[arg(long, num_args = 0..=1, default_missing_value = "")]
         device: Option<String>,
-        /// Android: the release build (optimized library for every ABI, the project's signing).
+        /// Build an optimized Android or Linux app.
         #[arg(long)]
         release: bool,
     },
@@ -200,9 +222,16 @@ fn real_main() -> Result<()> {
                 std::process::exit(1);
             }
         }
-        Cmd::Generate { force } => {
+        Cmd::Generate {
+            force,
+            platform,
+            screen,
+        } => {
             let app = config::App::discover(&here)?;
-            let o = generate::generate(&app, force)?;
+            let o = match platform {
+                Some(backend) => linux::generate(&app, backend, screen.as_deref(), force)?,
+                None => generate::generate(&app, force)?,
+            };
             println!(
                 "generated: {} written, {} unchanged, {} removed",
                 o.written, o.unchanged, o.removed
@@ -212,14 +241,31 @@ fn real_main() -> Result<()> {
             platform,
             release,
             device,
+            screen,
         } => {
             let app = config::App::discover(&here)?;
+            if let Some(backend) = platform.desktop() {
+                anyhow::ensure!(!device, "`--device` is only available for iOS builds");
+                let binary = linux::build(&app, backend, screen.as_deref(), release)?;
+                println!(
+                    "built {} for {} at {}",
+                    app.config.app.name,
+                    backend.target(),
+                    binary.display()
+                );
+                return Ok(());
+            }
+            anyhow::ensure!(
+                screen.is_none(),
+                "`build --screen` is only available for desktop targets"
+            );
             let before = native::swift_sources(&app);
             generate::generate(&app, false)?;
             let o = native::BuildOptions { release, device };
             match platform {
                 Platform::Ios => native::build_ios(&app, &o)?,
                 Platform::Android => native::build_android(&app, &o)?,
+                _ => unreachable!(),
             }
             if matches!(platform, Platform::Ios) {
                 native::mark_new_sources(&app, &before)?;
@@ -254,6 +300,13 @@ fn real_main() -> Result<()> {
             release,
         } => {
             let app = config::App::discover(&here)?;
+            if let Some(backend) = platform.desktop() {
+                anyhow::ensure!(
+                    device.is_none() && simulator.is_none(),
+                    "desktop apps launch on the Wayland session"
+                );
+                return linux::run(&app, backend, screen.as_deref(), release);
+            }
             generate::generate(&app, false)?;
             match platform {
                 Platform::Ios => {
@@ -263,6 +316,7 @@ fn real_main() -> Result<()> {
                     native::run_ios(&app, screen.as_deref(), simulator.as_deref())?
                 }
                 Platform::Android => native::run_android(&app, screen.as_deref(), device.as_deref(), release)?,
+                _ => unreachable!(),
             }
         }
         Cmd::Identity {
