@@ -13,7 +13,7 @@ are not promised; the order is.
 - Localization with [Locon](https://locon.dev) (CLDR plurals, in-app language switch).
 - Optional modules with the platforms' own SDKs: HTTP, storage, local notifications, push (APNs and
   Firebase Cloud Messaging), Sentry, in-app purchases and subscriptions, rating prompt, sign in with
-  Google and Apple (both on iOS and Android), clipboard, photo picker and camera, text recognition,
+  Google and Apple (both on iOS and Android), clipboard, photo picker and camera, QR and barcode scanning, text recognition,
   text to speech, speech recognition.
 - iOS 18+ and Android 7.0+ (API 24); UI tests on both platforms; a fast rebuild-and-verify loop.
 - A production app migrated from JavaScript to RealNative runs on both platforms (first releases on
@@ -71,7 +71,7 @@ Each one an optional module with the platforms' own SDKs, documented and tested 
 - Audio player (background playback, lock-screen controls)
 - Video player (full screen, picture in picture)
 - WebRTC
-- Also considered: camera and barcode scanning, WebView and in-app browser, haptics, device and network status, background tasks, calendar and contacts, Firebase
+- Also considered: a camera for photos and video, WebView and in-app browser, haptics, device and network status, background tasks, calendar and contacts, Firebase
   Analytics / Crashlytics / Remote Config, Bluetooth LE, NFC, widgets and Live Activities,
   HealthKit / Health Connect.
 

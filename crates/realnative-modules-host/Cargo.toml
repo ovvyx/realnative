@@ -13,6 +13,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 apple-sign-in = { package = "realnative-apple-sign-in", path = "../../modules/apple_sign_in" }
+barcode-scanner = { package = "realnative-barcode-scanner", path = "../../modules/barcode_scanner" }
 clipboard = { package = "realnative-clipboard", path = "../../modules/clipboard" }
 firebase-push = { package = "realnative-firebase-push", path = "../../modules/firebase_push" }
 google-sign-in = { package = "realnative-google-sign-in", path = "../../modules/google_sign_in" }

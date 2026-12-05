@@ -1,0 +1,17 @@
+# RealNative app configuration (user-owned).
+[app]
+name = "Barcode"
+bundle_id = "dev.realnative.examples.barcode"
+kotlin_package = "dev.realnative.examples.barcode"
+start_screen = "scanner"
+source_language = "en"
+
+[ios]
+min_version = "18.0"
+
+[android]
+min_sdk = 24
+
+[framework]
+# A local checkout of the RealNative repository (framework development).
+path = "../.."

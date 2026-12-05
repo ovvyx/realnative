@@ -1,0 +1,4 @@
+module barcode_scannerFFI {
+    header "barcode_scannerFFI.h"
+    export *
+}

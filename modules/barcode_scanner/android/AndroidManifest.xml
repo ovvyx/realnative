@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app's CAMERA permission comes from module.toml (`realnative generate`). A phone without a
+         camera can still install the app (scanning images works). -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+</manifest>

@@ -1213,6 +1213,32 @@ fn ios_and_android_ids_may_differ_and_must_match_the_host_projects() {
 }
 
 #[test]
+fn orientation_is_set_on_both_platforms() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    // The default: every orientation, nothing generated for it.
+    assert!(rn(&app, &["generate"]).status.success());
+    assert!(!app.join("generated/ios/Info.plist").exists());
+    let manifest = app.join("generated/android/ui/src/main/AndroidManifest.xml");
+    assert!(!read(&manifest).contains("screenOrientation"));
+
+    let toml = app.join("realnative.toml");
+    std::fs::write(&toml, read(&toml).replace("[app]\n", "[app]\norientation = \"portrait\"\n")).unwrap();
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let plist = read(&app.join("generated/ios/Info.plist"));
+    assert!(plist.contains("<key>UISupportedInterfaceOrientations</key>\n\t<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t</array>"), "{plist}");
+    assert!(plist.contains("<key>UISupportedInterfaceOrientations~ipad</key>") && plist.contains("<key>UIRequiresFullScreen</key>"), "{plist}");
+    assert!(read(&app.join("generated/ios/RealNative.xcconfig")).contains("INFOPLIST_FILE = $(SRCROOT)/../../generated/ios/Info.plist"));
+    let m = read(&manifest);
+    assert!(m.contains("android:name=\"com.example.demo.MainActivity\" android:screenOrientation=\"portrait\" android:exported=\"true\">"), "{m}");
+
+    std::fs::write(&toml, read(&toml).replace("orientation = \"portrait\"", "orientation = \"sideways\"")).unwrap();
+    let err = String::from_utf8_lossy(&rn(&app, &["generate"]).stderr).to_string();
+    assert!(err.contains("orientation"), "{err}");
+}
+
+#[test]
 fn each_builds_every_row_inside_the_stack() {
     let tmp = tempfile::tempdir().unwrap();
     let app = new_app(tmp.path());

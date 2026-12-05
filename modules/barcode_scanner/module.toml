@@ -1,0 +1,7 @@
+name = "barcode_scanner"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-barcode-scanner`.
+ios_product = "BarcodeScannerUI"
+
+# The live camera (`barcode_camera`). Images (`scan_image`) need no permission.
+[permissions]
+camera = "Scans QR codes and barcodes."

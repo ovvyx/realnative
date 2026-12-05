@@ -33,6 +33,22 @@ pub struct AppSection {
     pub start_screen: String,
     #[serde(default = "default_lang")]
     pub source_language: String,
+    /// The screen orientations the app runs in (`portrait`, `landscape` or `all`, the default).
+    #[serde(default)]
+    pub orientation: Orientation,
+}
+
+/// `[app] orientation`.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Orientation {
+    /// Every orientation the device allows (the platforms' default).
+    #[default]
+    All,
+    /// Upright only.
+    Portrait,
+    /// Either landscape side.
+    Landscape,
 }
 
 #[derive(Debug, Deserialize)]

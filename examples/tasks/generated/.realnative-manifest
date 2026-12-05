@@ -19,7 +19,7 @@
   "android/ui/src/main/res/font/rn_notoserif_700.ttf": "e22bec7288f6af39",
   "android/ui/src/main/res/values-de/strings.xml": "c393c2be7891069f",
   "android/ui/src/main/res/values/strings.xml": "d167034a6d8fa9e4",
-  "ios/Info.plist": "7312d0a830b2f327",
+  "ios/Info.plist": "2d7703e2d1e59d7b",
   "ios/Package.swift": "063d951ea9bee755",
   "ios/RealNative.xcconfig": "02ca90820e87300f",
   "ios/UI/Sources/RealNativeApp/AddTaskScreen.swift": "473eeda1c77e9221",
