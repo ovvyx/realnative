@@ -125,6 +125,120 @@ fn generation_is_deterministic_and_incremental() {
 }
 
 #[test]
+fn desktop_targets_generate_independently_and_protect_their_sources() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let mobile_manifest = app.join("generated/.realnative-manifest");
+    let mobile_before = read(&mobile_manifest);
+    for platform in ["linux-gtk", "linux-qt"] {
+        let out = rn(&app, &["generate", "--platform", platform]);
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    }
+
+    let gtk = app.join("generated/linux-gtk");
+    let qt = app.join("generated/linux-qt");
+    let gtk_screen = read(&gtk.join("app.rs"));
+    assert_eq!(gtk_screen, read(&qt.join("app.rs")));
+    assert!(gtk_screen.contains("&vm.greeting"));
+    assert!(gtk_screen.contains("vm.can_reset"));
+    assert!(gtk_screen.contains("rn_app_logic::CounterEvent::Increment"));
+    assert!(gtk_screen.contains("Action::Toggle(0)"));
+    assert!(read(&gtk.join("widgets.cpp")).contains("gtk_button_new"));
+    assert!(read(&qt.join("widgets.cpp")).contains("new QPushButton"));
+    assert_eq!(read(&mobile_manifest), mobile_before);
+
+    std::fs::write(qt.join("app.rs"), "// changed by hand\n").unwrap();
+    assert!(rn(&app, &["generate"]).status.success());
+    assert!(rn(&app, &["generate", "--platform", "linux-gtk"]).status.success());
+    let out = rn(&app, &["generate", "--platform", "linux-qt"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("generated/linux-qt/app.rs: edited"));
+    assert!(rn(&app, &["generate", "--platform", "linux-qt", "--force"]).status.success());
+    assert_eq!(read(&qt.join("app.rs")), gtk_screen);
+}
+
+#[test]
+fn desktop_generation_reports_unsupported_ui() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let ui = app.join("app-ui/src/lib.rs");
+    let source = read(&ui).replace(
+        ".hit_slop(theme::HIT_SLOP)",
+        ".on_long_press(details.toggle())",
+    );
+    std::fs::write(ui, source).unwrap();
+    let out = rn(&app, &["generate", "--platform", "linux-gtk", "--screen", "counter"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("long presses"));
+    assert!(!app.join("generated/linux-gtk").exists());
+    assert!(rn(&app, &["generate"]).status.success());
+}
+
+#[test]
+fn desktop_generates_native_input_and_keyed_list_events() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = new_app(tmp.path());
+    let logic = app.join("app-logic/src/lib.rs");
+    let src = read(&logic)
+        .replace(
+            "pub can_reset: bool,",
+            "pub can_reset: bool,\n    pub rows: Vec<Row>,\n    pub fraction: f64,",
+        )
+        .replace(
+            "can_reset: c != 0,",
+            "can_reset: c != 0,\n            rows: vec![],\n            fraction: 0.5,",
+        )
+        .replace(
+            "    Increment,",
+            "    Increment,\n    Pick(String),\n    Changed(String),",
+        )
+        .replace(
+            "CounterEvent::Reset => *c = 0,",
+            "CounterEvent::Reset => *c = 0,\n                CounterEvent::Pick(_) | CounterEvent::Changed(_) => {},",
+        );
+    std::fs::write(
+        logic,
+        src + "\n#[derive(uniffi::Record, Clone, Debug, PartialEq)]\npub struct Row { pub id: String, pub label: String }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        app.join("app-ui/src/lib.rs"),
+        r#"use app_logic::{CounterEvent, CounterVm};
+use realnative::prelude::*;
+
+#[rn::screen(logic = Counter)]
+pub fn counter(vm: &CounterVm, ui: &Ui<CounterEvent>) -> View {
+    vstack![
+        input(&vm.label).on_change(ui.send_with(CounterEvent::Changed)),
+        list(&vm.rows, |row| {
+            button(&row.label).on_press(ui.send(CounterEvent::Pick(row.id.clone())))
+        }).empty(text("No rows")),
+        scroll(text("More")).horizontal().shows_indicators(false),
+        progress_bar(vm.fraction).height(8.0),
+        spinner(),
+    ]
+}
+"#,
+    )
+    .unwrap();
+    for target in ["linux-gtk", "linux-qt"] {
+        let out = rn(&app, &["generate", "--platform", target]);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let rust = read(&app.join(format!("generated/{target}/app.rs")));
+        assert!(rust.contains("Action::Text(rn_app_logic::CounterEvent::Changed)"));
+        assert!(rust.contains("rn_row_row.id.to_owned()"));
+        assert!(rust.contains("vm.rows.iter()"));
+        assert!(rust.contains("props.horizontal = 1; props.indicators = 0"));
+        assert!(rust.contains("props.fraction = vm.fraction"));
+        assert!(rust.contains("Kind::Spinner"));
+    }
+}
+
+#[test]
 fn strings_xcode_adds_to_the_catalog_do_not_stop_generation() {
     let tmp = tempfile::tempdir().unwrap();
     let app = new_app(tmp.path());

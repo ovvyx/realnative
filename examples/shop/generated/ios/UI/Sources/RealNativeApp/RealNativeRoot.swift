@@ -48,6 +48,7 @@ public enum RealNative {
 /// Every screen of the app as a navigation value (ADR-0013).
 public enum RNRoute: Hashable {
     case cart
+    case catalog
     case deals
     case discover
     case product(String)
@@ -60,6 +61,7 @@ public typealias RNNav = RNNavigator<RNRoute>
 func rnDestination(_ route: RNRoute) -> some View {
     switch route {
     case .cart: CartRoute()
+    case .catalog: CatalogRoute()
     case .deals: DealsRoute()
     case .discover: DiscoverRoute()
     case let .product(id): ProductRoute(id: id)
@@ -80,6 +82,7 @@ public struct RealNativeRoot: View {
         if let i = args.firstIndex(of: "-rn-screen"), i + 1 < args.count {
             switch args[i + 1] {
             case "cart": screen = .cart
+            case "catalog": screen = .catalog
             case "deals": screen = .deals
             case "discover": screen = .discover
             case "shop": screen = .shop

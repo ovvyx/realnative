@@ -45,6 +45,7 @@ fun RealNativeRoot(screen: String? = null) {
     }
     val debug: RNRoute? = when (screen) {
         "cart" -> RNRoute.Cart
+        "catalog" -> RNRoute.Catalog
         "deals" -> RNRoute.Deals
         "discover" -> RNRoute.Discover
         "shop" -> RNRoute.Shop
@@ -65,6 +66,7 @@ private fun RealNativeStacks(debug: RNRoute?) {
 /** Every screen of the app as a navigation value (ADR-0013). */
 sealed interface RNRoute {
     data object Cart : RNRoute
+    data object Catalog : RNRoute
     data object Deals : RNRoute
     data object Discover : RNRoute
     data class Product(val id: String) : RNRoute
@@ -75,6 +77,7 @@ sealed interface RNRoute {
 internal fun RNDestination(route: Any) {
     when (route) {
         RNRoute.Cart -> CartRoute()
+        RNRoute.Catalog -> CatalogRoute()
         RNRoute.Deals -> DealsRoute()
         RNRoute.Discover -> DiscoverRoute()
         is RNRoute.Product -> ProductRoute(route.id)
