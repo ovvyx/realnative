@@ -77,7 +77,7 @@ private fun RealNativeStacks(debug: RNRoute?) {
         RNStack(debug) { RNDestination(it) }
         return
     }
-    RNTabs(listOf(rnT("tabs.scan"), rnT("tabs.history")), listOf(RNRoute.Scanner, RNRoute.History), listOf(null, null)) { RNDestination(it) }
+    RNTabs(listOf(rnT("tabs.scan"), rnT("tabs.history")), listOf(RNRoute.Scanner, RNRoute.History), listOf(R.drawable.tab_scan, R.drawable.tab_history)) { RNDestination(it) }
 }
 
 /** Every screen of the app as a navigation value (ADR-0013). */

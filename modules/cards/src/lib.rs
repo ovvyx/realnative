@@ -10,7 +10,8 @@ use realnative::prelude::*;
 /// Let go past a fifth of its width, or flung, it flies off that way: `on_release` runs at once (show
 /// the next card underneath now), `on_left` / `on_right` when it is gone. Otherwise it springs back.
 ///
-/// `left_label` / `right_label` name the two answers for VoiceOver and TalkBack (actions on the card).
+/// `left_label` / `right_label` name the two answers for VoiceOver and TalkBack: actions of the
+/// `pressable` inside the card (the one a screen reader focuses; make the card's content one).
 /// `hint`: a second after it appears the card sways right, back, left and back (600 ms each, a tenth
 /// of its width) showing the stamps, so a new user sees how to answer; a touch stops it, and it is
 /// skipped with Reduce Motion on iOS.

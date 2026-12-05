@@ -70,14 +70,14 @@ class CardDeckTest {
         assertEquals(x, rule.onNodeWithText("Kenya").centerX(), 1f)
     }
 
-    // The card's node with the two answers (the tap target inside it is a node of its own).
-    private fun card() = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
-
+    // The answers are actions of the card's button, the element TalkBack focuses (it reads the word).
     @Test fun talkBackActionsAnswer() = launch {
-        card().performCustomAccessibilityActionWithLabel("Known")
+        rule.onNodeWithText("France").performCustomAccessibilityActionWithLabel("Known")
         waitFor("Known 1 · Again 0")
         waitFor("Japan")
-        card().performCustomAccessibilityActionWithLabel("Again")
+        rule.onNodeWithText("Japan").performCustomAccessibilityActionWithLabel("Again")
         waitFor("Known 1 · Again 1")
+        // Only that button has them: no other node offers the answers.
+        assertEquals(1, rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNodes().size)
     }
 }

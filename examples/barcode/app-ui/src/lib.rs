@@ -8,7 +8,7 @@ pub mod theme;
 
 #[rn::app]
 pub fn app() -> App {
-    tabs![tab(scanner, tr!("tabs.scan")), tab(history, tr!("tabs.history"))]
+    tabs![tab(scanner, tr!("tabs.scan")).icon("tab_scan"), tab(history, tr!("tabs.history")).icon("tab_history")]
 }
 
 /// The camera fills the screen; a code it reads shows on a card at the bottom, with what can be

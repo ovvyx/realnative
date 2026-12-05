@@ -62,7 +62,16 @@ public struct RNPressable<Content: View>: View {
         self.content = content()
     }
 
+    @Environment(\.rnInheritedActions) private var inherited
+
     public var body: some View {
+        pressable
+            .modifier(RNInheritedActionsModifier(actions: inherited))
+            // Buttons inside this one do not take the actions again.
+            .environment(\.rnInheritedActions, [])
+    }
+
+    @ViewBuilder private var pressable: some View {
         if container {
             // A touch area over the content would take the taps of the controls inside it. A tap
             // gesture on the content instead loses to them (the innermost control wins, as in UIKit
@@ -148,4 +157,43 @@ public struct RNDeferred<Content: View>: View {
     let make: () -> Content
     public init(@ViewBuilder _ make: @escaping () -> Content) { self.make = make }
     public var body: some View { make() }
+}
+
+/// A screen reader action an enclosing native view offers (a swipe card's answers).
+public struct RNInheritedAction: Sendable {
+    public let name: String
+    public let action: @MainActor @Sendable () -> Void
+    public init(name: String, action: @escaping @MainActor @Sendable () -> Void) {
+        self.name = name
+        self.action = action
+    }
+}
+
+private struct RNInheritedActionsKey: EnvironmentKey {
+    static let defaultValue: [RNInheritedAction] = []
+}
+
+public extension EnvironmentValues {
+    /// Actions of an enclosing native view: the first `RNPressable` inside takes them as its own, as
+    /// VoiceOver focuses that button and not the view.
+    var rnInheritedActions: [RNInheritedAction] {
+        get { self[RNInheritedActionsKey.self] }
+        set { self[RNInheritedActionsKey.self] = newValue }
+    }
+}
+
+private struct RNInheritedActionsModifier: ViewModifier {
+    let actions: [RNInheritedAction]
+    func body(content: Content) -> some View {
+        if actions.isEmpty {
+            content
+        } else {
+            content.accessibilityActions {
+                ForEach(actions.indices, id: \.self) { i in
+                    // Verbatim: a literal key would be extracted into the app's String Catalog.
+                    Button { actions[i].action() } label: { Text(verbatim: actions[i].name) }
+                }
+            }
+        }
+    }
 }

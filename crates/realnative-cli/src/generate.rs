@@ -359,7 +359,7 @@ pub fn view_crates(app: &App) -> Vec<ViewCrate> {
 
 /// The native views of the app and its view crates: (file name, text) of the app's
 /// `native/ios/Views/*.swift` and `native/android/views/*.kt`, then each view crate's
-/// `views/ios/*.swift` and `views/android/*.kt` under `<crate>/`. A view crate's Kotlin files get the
+/// `views/ios/*.swift` and `views/android/*.kt` as `<crate>/<crate>-<file>`. A view crate's Kotlin files get the
 /// app's UI package (`<kotlin_package>.ui`), where the generated screens call them.
 pub fn native_view_sources(app: &App) -> (Vec<SourceFile>, Vec<SourceFile>) {
     let read = |dir: &Path, ext: &str, prefix: &str| {
@@ -380,7 +380,9 @@ pub fn native_view_sources(app: &App) -> (Vec<SourceFile>, Vec<SourceFile>) {
     let mut kotlin = read(&app.root.join("native/android/views"), "kt", "");
     let package = format!("package {}.ui", app.config.app.kotlin_package);
     for c in view_crates(app) {
-        let prefix = format!("{}/", c.name);
+        // In a folder of the crate, and named after it too: a Swift target cannot have two files
+        // of the same name (the app's own `SwipeCard.swift` and the crate's).
+        let prefix = format!("{0}/{0}-", c.name);
         swift.extend(read(&c.dir.join("views/ios"), "swift", &prefix));
         kotlin.extend(read(&c.dir.join("views/android"), "kt", &prefix).into_iter().map(|(n, t)| {
             let t = t
@@ -720,8 +722,13 @@ pub fn generate(app: &App, force: bool) -> Result<Outcome> {
     // A Swift file of the iOS package that is no longer generated stays, empty: Xcode lists the
     // package's files before the scheme's pre-action runs, and a listed file that is gone fails the
     // build ("Build input file cannot be found").
+    // Not when another Swift file has its name: a Swift target cannot compile two files of the same
+    // name (a removed `SwipeCard.swift` and a module's `SwipeCard.swift`); that one is deleted.
+    let name = |p: &str| p.rsplit('/').next().unwrap_or(p).to_string();
+    let mut names: std::collections::BTreeSet<String> =
+        files.keys().filter(|p| p.starts_with("ios/") && p.ends_with(".swift")).map(|p| name(p)).collect();
     for p in old.keys() {
-        if p.starts_with("ios/") && p.ends_with(".swift") && !files.contains_key(p) {
+        if p.starts_with("ios/") && p.ends_with(".swift") && !files.contains_key(p) && names.insert(name(p)) {
             files.insert(p.clone(), REMOVED_SWIFT.as_bytes().to_vec());
         }
     }

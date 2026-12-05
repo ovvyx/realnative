@@ -5,7 +5,7 @@ Android. A view module: no adapters to pass, the views are compiled with the app
 
 | View | What |
 |---|---|
-| `swipe_card(content, left_stamp, right_stamp, left_label, right_label, on_left, on_right, on_release, hint)` | The top card of a deck: follows the finger (tilts, shrinks), shows a stamp per side, flies off past a fifth of its width or when flung, springs back otherwise. VoiceOver / TalkBack: the two labels are actions on the card. `hint`: sways right and left once, a second after it appears. |
+| `swipe_card(content, left_stamp, right_stamp, left_label, right_label, on_left, on_right, on_release, hint)` | The top card of a deck: follows the finger (tilts, shrinks), shows a stamp per side, flies off past a fifth of its width or when flung, springs back otherwise. VoiceOver / TalkBack: the two labels are actions of the `pressable` inside the card. `hint`: sways right and left once, a second after it appears. |
 | `flip_card(flipped, front, back)` | Two faces turned around the vertical axis (300 ms). Only the face shown takes touches and is read by screen readers. |
 
 ## Setup

@@ -121,12 +121,12 @@ public struct RealNativeRoot: View {
                 Tab(value: 0) {
                     RNStack(root: RNRoute.scanner, linkTab: 0, destination: rnDestination)
                 } label: {
-                    Text(RNStrings.shared.t("tabs.scan"))
+                    Label { Text(RNStrings.shared.t("tabs.scan")) } icon: { Image("tab_scan", bundle: .module).renderingMode(.template) }
                 }
                 Tab(value: 1) {
                     RNStack(root: RNRoute.history, linkTab: 1, destination: rnDestination)
                 } label: {
-                    Text(RNStrings.shared.t("tabs.history"))
+                    Label { Text(RNStrings.shared.t("tabs.history")) } icon: { Image("tab_history", bundle: .module).renderingMode(.template) }
                 }
             }
             .onChange(of: RNLinks.shared.tabRequest?.id) {

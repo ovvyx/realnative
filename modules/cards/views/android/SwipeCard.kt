@@ -27,9 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
+import dev.realnative.runtime.LocalRNInheritedActions
 import dev.realnative.runtime.rnFillOffer
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -40,7 +40,7 @@ import kotlin.math.abs
  * shrinking to 80 % across a width; each stamp fades in while it is dragged to its side (fully shown
  * at a tenth of the width). Let go past a fifth of the width (or flung), it flies off: [onRelease]
  * runs at once, [onLeft] / [onRight] when it is gone. Otherwise it springs back. TalkBack: the two
- * labels are actions on the card. Twin of `SwipeCardView` in `views/ios/SwipeCard.swift`.
+ * labels are actions of the pressable inside the card. Twin of `SwipeCardView` in `views/ios/SwipeCard.swift`.
  *
  * The drag lives in plain state read only while drawing, and the card is drawn once into a moving
  * texture: no recomposition or text rasterization per frame, smooth on low-end phones.
@@ -164,16 +164,15 @@ fun SwipeCardView(
             },
         propagateMinConstraints = true,
     ) {
-        // The card and its two answers are one TalkBack element.
-        Box(
-            Modifier.semantics(mergeDescendants = true) {
-                customActions = listOf(
-                    CustomAccessibilityAction(leftLabel) { left(); true },
-                    CustomAccessibilityAction(rightLabel) { right(); true },
-                )
-            },
-            propagateMinConstraints = true,
-        ) { content() }
+        // The answers as actions of the card's button (the pressable inside), which TalkBack focuses.
+        CompositionLocalProvider(
+            LocalRNInheritedActions provides listOf(
+                CustomAccessibilityAction(leftLabel) { left(); true },
+                CustomAccessibilityAction(rightLabel) { right(); true },
+            ),
+        ) {
+            Box(propagateMinConstraints = true) { content() }
+        }
         Box(Modifier.clearAndSetSemantics {}.graphicsLayer { alpha = (-share / REVEAL).coerceIn(0f, 1f) }, propagateMinConstraints = true) { leftStamp() }
         Box(Modifier.clearAndSetSemantics {}.graphicsLayer { alpha = (share / REVEAL).coerceIn(0f, 1f) }, propagateMinConstraints = true) { rightStamp() }
     }

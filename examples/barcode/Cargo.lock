@@ -548,14 +548,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-barcode-scanner"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "async-trait",
  "realnative",
@@ -565,7 +565,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-clipboard"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "realnative",
  "uniffi",
@@ -573,7 +573,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-ir"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -582,7 +582,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "include_dir",
  "locon",
@@ -590,11 +590,11 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -604,7 +604,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-photo-picker"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "async-trait",
  "realnative",
@@ -614,7 +614,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-storage"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "realnative",
  "rusqlite",

@@ -1,10 +1,11 @@
+import RealNativeRuntime
 import SwiftUI
 
 /// `swipe_card(..)` of the `cards` module: the card follows the finger, tilting up to ±15° and
 /// shrinking to 80 % across a width; each stamp fades in while it is dragged to its side (fully shown
 /// at a tenth of the width). Let go past a fifth of the width (or flung), it flies off: `onRelease`
 /// runs at once, `onLeft` / `onRight` when it is gone. Otherwise it springs back. VoiceOver: the two
-/// labels are actions on the card. Twin of `SwipeCardView` in `views/android/SwipeCard.kt`.
+/// labels are actions of the pressable inside the card. Twin of `SwipeCardView` in `views/android/SwipeCard.kt`.
 struct SwipeCardView<Content: View, Left: View, Right: View>: View {
     let content: Content
     let leftStamp: Left
@@ -50,10 +51,12 @@ struct SwipeCardView<Content: View, Left: View, Right: View>: View {
         ZStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityActions {
-                    Button { onLeft() } label: { Text(verbatim: leftLabel) }
-                    Button { onRight() } label: { Text(verbatim: rightLabel) }
-                }
+                // The answers as actions of the card's button (the pressable inside), which
+                // VoiceOver focuses.
+                .environment(\.rnInheritedActions, [
+                    RNInheritedAction(name: leftLabel) { onLeft() },
+                    RNInheritedAction(name: rightLabel) { onRight() },
+                ])
             leftStamp
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .opacity(min(max(-share / SwipeCardLimits.reveal, 0), 1))
@@ -69,7 +72,9 @@ struct SwipeCardView<Content: View, Left: View, Right: View>: View {
         .rotationEffect(.degrees(Double(share) * SwipeCardLimits.tilt))
         .scaleEffect(1 - abs(share) * SwipeCardLimits.shrink)
         .offset(drag)
-        .simultaneousGesture(dragGesture)
+        // The drag wins once the finger moved: a short drag that springs back is not also a tap on
+        // the card's button. A tap without moving still reaches the button.
+        .highPriorityGesture(dragGesture)
         .task(id: hint) {
             // Right, back, left, back, 600 ms each, a second after the card appears.
             guard hint, !reduceMotion else { return }

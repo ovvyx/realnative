@@ -27,7 +27,9 @@ case "$PLATFORM" in
       -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
     ;;
   android)
-    (cd native/android && ./gradlew --no-daemon -q assembleDebug)
+    # Once more after a failure: a plugin or dependency download can fail on a runner for a moment
+    # ("could not resolve plugin artifact"); a real build error fails twice.
+    (cd native/android && { ./gradlew --no-daemon -q assembleDebug || { sleep 30; ./gradlew --no-daemon -q assembleDebug; }; })
     ;;
   *) echo "usage: $0 ios|android <example>" >&2; exit 2 ;;
 esac

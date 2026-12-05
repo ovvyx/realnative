@@ -39,6 +39,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -59,9 +63,11 @@ fun RNButton(
     onClick: () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val inherited = LocalRNInheritedActions.current
     Box(
         modifier
             .rnPressSemantics(enabled, onClick, onLongPress)
+            .then(if (inherited.isEmpty()) Modifier else Modifier.semantics { customActions = inherited })
             .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
             .alpha(if (enabled && pressed) pressedOpacity else 1f)
             .heightIn(min = 48.dp)
@@ -72,6 +78,12 @@ fun RNButton(
         RNText(title, RNTextStyle.BUTTON, if (enabled) RNColor.onPrimary else RNColor.onDisabled)
     }
 }
+
+/**
+ * Screen reader actions an enclosing native view offers (a swipe card's answers): the first
+ * [RNPressable] inside takes them as its own, as TalkBack focuses that button and not the view.
+ */
+val LocalRNInheritedActions = compositionLocalOf<List<CustomAccessibilityAction>> { emptyList() }
 
 /** `pressable(content)`: any content as one accessible button, with `hit_slop` / `hit_shape`. */
 @Composable
@@ -86,9 +98,11 @@ fun RNPressable(
     content: @Composable () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val inherited = LocalRNInheritedActions.current
     Box(
         modifier
             .rnPressSemantics(enabled, onClick, onLongPress)
+            .then(if (inherited.isEmpty()) Modifier else Modifier.semantics { customActions = inherited })
             .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
             // Read while drawing and multiplied into each draw (no offscreen copy): a press neither
             // recomposes the content nor re-renders a big view (a card with a picture blinked).
@@ -97,7 +111,10 @@ fun RNPressable(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             },
         propagateMinConstraints = true,
-    ) { content() }
+    ) {
+        // Buttons inside this one do not take the actions again.
+        if (inherited.isEmpty()) content() else CompositionLocalProvider(LocalRNInheritedActions provides emptyList()) { content() }
+    }
 }
 
 /**

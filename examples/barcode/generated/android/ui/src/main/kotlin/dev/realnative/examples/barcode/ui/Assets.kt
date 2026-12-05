@@ -3,5 +3,7 @@ package dev.realnative.examples.barcode.ui
 
 /** The drawable of `assets/images/<name>.png`, or 0. */
 fun rnAsset(name: String): Int = when (name) {
+    "tab_history" -> R.drawable.tab_history
+    "tab_scan" -> R.drawable.tab_scan
     else -> 0
 }
