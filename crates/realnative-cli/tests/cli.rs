@@ -145,7 +145,7 @@ fn hand_edits_are_detected_and_user_files_are_untouched() {
     assert!(rn(&app, &["generate"]).status.success());
 
     // User-owned host file edited: regeneration keeps it.
-    let host = app.join("native/ios/App/App.swift");
+    let host = app.join("native/ios/Demo/App.swift");
     let edited_host = read(&host) + "// my change\n";
     std::fs::write(&host, &edited_host).unwrap();
 
@@ -322,13 +322,13 @@ fn a_module_with_its_own_package_and_background_modes_is_wired_in() {
     // app target has an entitlements file with it.
     let err = String::from_utf8_lossy(&rn(&app, &["generate"]).stderr).to_string();
     assert!(err.contains("module `firebase_push` needs the iOS entitlement `aps-environment`: add an `.entitlements` file"), "{err}");
-    let pbx = app.join("native/ios/App.xcodeproj/project.pbxproj");
-    std::fs::write(&pbx, read(&pbx).replace("PRODUCT_BUNDLE_IDENTIFIER =", "CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER =")).unwrap();
-    let ent = app.join("native/ios/App/App.entitlements");
+    let pbx = app.join("native/ios/Demo.xcodeproj/project.pbxproj");
+    std::fs::write(&pbx, read(&pbx).replace("PRODUCT_BUNDLE_IDENTIFIER =", "CODE_SIGN_ENTITLEMENTS = Demo/App.entitlements;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER =")).unwrap();
+    let ent = app.join("native/ios/Demo/App.entitlements");
     let plist = |keys: &str| format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n{keys}</dict>\n</plist>\n");
     std::fs::write(&ent, plist("")).unwrap();
     let err = String::from_utf8_lossy(&rn(&app, &["generate"]).stderr).to_string();
-    assert!(err.contains("native/ios/App/App.entitlements:1:1: module `firebase_push` needs the iOS entitlement `aps-environment`, missing here"), "{err}");
+    assert!(err.contains("native/ios/Demo/App.entitlements:1:1: module `firebase_push` needs the iOS entitlement `aps-environment`, missing here"), "{err}");
     std::fs::write(&ent, plist("\t<key>aps-environment</key>\n\t<string>development</string>\n")).unwrap();
     let out = rn(&app, &["generate"]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
@@ -395,7 +395,7 @@ fn permissions_come_from_module_toml_and_respect_the_host_plist() {
 
     // A key the user already has in their own Info.plist is not overridden.
     std::fs::write(
-        app.join("native/ios/App/Info.plist"),
+        app.join("native/ios/Demo/Info.plist"),
         "<plist><dict><key>NSMicrophoneUsageDescription</key><string>Mine</string></dict></plist>",
     )
     .unwrap();
@@ -1199,7 +1199,7 @@ fn ios_and_android_ids_may_differ_and_must_match_the_host_projects() {
     std::fs::write(&toml, read(&toml).replace("[ios]\n", "[ios]\nbundle_id = \"com.example.demo.app\"\n")).unwrap();
     let err = String::from_utf8_lossy(&rn(&app, &["check"]).stderr).to_string();
     assert!(err.contains("realnative.toml says `com.example.demo.app`"), "{err}");
-    let pbx = app.join("native/ios/App.xcodeproj/project.pbxproj");
+    let pbx = app.join("native/ios/Demo.xcodeproj/project.pbxproj");
     std::fs::write(&pbx, read(&pbx).replace("PRODUCT_BUNDLE_IDENTIFIER = com.example.demo;", "PRODUCT_BUNDLE_IDENTIFIER = com.example.demo.app;")).unwrap();
     let out = rn(&app, &["check"]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));

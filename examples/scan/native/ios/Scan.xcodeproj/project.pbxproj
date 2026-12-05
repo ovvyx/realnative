@@ -16,25 +16,25 @@
 			containerPortal = A10000000000000000000010 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000020;
-			remoteInfo = App;
+			remoteInfo = Scan;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000004 /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000005 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000004 /* Scan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Scan.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000005 /* ScanUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ScanUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000080 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000006 /* App */ = {
+		A10000000000000000000006 /* Scan */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = App;
+			path = Scan;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000007 /* AppUITests */ = {
+		A10000000000000000000007 /* ScanUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AppUITests;
+			path = ScanUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -62,8 +62,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000080 /* Config/Base.xcconfig */,
-				A10000000000000000000006 /* App */,
-				A10000000000000000000007 /* AppUITests */,
+				A10000000000000000000006 /* Scan */,
+				A10000000000000000000007 /* ScanUITests */,
 				A10000000000000000000012 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -71,8 +71,8 @@
 		A10000000000000000000012 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000004 /* App.app */,
-				A10000000000000000000005 /* AppUITests.xctest */,
+				A10000000000000000000004 /* Scan.app */,
+				A10000000000000000000005 /* ScanUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,9 +80,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000020 /* App */ = {
+		A10000000000000000000020 /* Scan */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */;
+			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Scan" */;
 			buildPhases = (
 				A10000000000000000000021 /* Sources */,
 				A10000000000000000000008 /* Frameworks */,
@@ -93,19 +93,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000006 /* App */,
+				A10000000000000000000006 /* Scan */,
 			);
-			name = App;
+			name = Scan;
 			packageProductDependencies = (
 				A10000000000000000000002 /* RealNativeApp */,
 			);
-			productName = App;
-			productReference = A10000000000000000000004 /* App.app */;
+			productName = Scan;
+			productReference = A10000000000000000000004 /* Scan.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A10000000000000000000030 /* AppUITests */ = {
+		A10000000000000000000030 /* ScanUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "AppUITests" */;
+			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "ScanUITests" */;
 			buildPhases = (
 				A10000000000000000000031 /* Sources */,
 				A10000000000000000000009 /* Frameworks */,
@@ -117,11 +117,11 @@
 				A10000000000000000000033 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000007 /* AppUITests */,
+				A10000000000000000000007 /* ScanUITests */,
 			);
-			name = AppUITests;
-			productName = AppUITests;
-			productReference = A10000000000000000000005 /* AppUITests.xctest */;
+			name = ScanUITests;
+			productName = ScanUITests;
+			productReference = A10000000000000000000005 /* ScanUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -143,7 +143,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "App" */;
+			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "Scan" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -160,8 +160,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000020 /* App */,
-				A10000000000000000000030 /* AppUITests */,
+				A10000000000000000000020 /* Scan */,
+				A10000000000000000000030 /* ScanUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -203,7 +203,7 @@
 /* Begin PBXTargetDependency section */
 		A10000000000000000000033 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A10000000000000000000020 /* App */;
+			target = A10000000000000000000020 /* Scan */;
 			targetProxy = A10000000000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -217,14 +217,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Counter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Scan";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.counter;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -238,14 +238,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Counter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Scan";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.counter;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -256,10 +256,10 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.counter.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = App;
+				TEST_TARGET_NAME = Scan;
 			};
 			name = Debug;
 		};
@@ -268,10 +268,10 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.counter.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = App;
+				TEST_TARGET_NAME = Scan;
 			};
 			name = Release;
 		};
@@ -311,7 +311,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */ = {
+		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Scan" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000041 /* Debug */,
@@ -320,7 +320,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "AppUITests" */ = {
+		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "ScanUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000051 /* Debug */,
@@ -329,7 +329,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000060 /* Build configuration list for PBXProject "App" */ = {
+		A10000000000000000000060 /* Build configuration list for PBXProject "Scan" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000061 /* Debug */,

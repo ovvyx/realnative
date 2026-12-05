@@ -10,15 +10,15 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "realnative build ios"
-               scriptText = "# Rust library, bindings and generated screens, before Xcode builds the packages.&#10;# Output: generated/realnative-build.log; a failure stops the build in the &quot;RealNative&quot; phase.&#10;cd &quot;${PROJECT_DIR}/../..&quot; || exit 0&#10;# Appended: a `realnative` on the PATH Xcode was started with comes first.&#10;export PATH=&quot;$PATH:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin&quot;&#10;ARGS=()&#10;[ &quot;${PLATFORM_NAME}&quot; = &quot;iphoneos&quot; ] &amp;&amp; ARGS=(--device)&#10;# Archive (Release): the optimized library, without debug assertions.&#10;[ &quot;${CONFIGURATION}&quot; = &quot;Release&quot; ] &amp;&amp; ARGS=(--release)&#10;FRAMEWORK=$(sed -n &apos;s/^path *= *&quot;\(.*\)&quot;/\1/p&apos; realnative.toml | head -1)&#10;# A clean environment: Xcode&apos;s build settings (SDKROOT, deployment targets) would make cargo rebuild&#10;# dependencies built from the terminal. The framework checkout named in realnative.toml, else the&#10;# installed `realnative`.&#10;rn() {&#10;  if [ -n &quot;$FRAMEWORK&quot; ] &amp;&amp; [ -f &quot;$FRAMEWORK/Cargo.toml&quot; ]; then&#10;    env -i HOME=&quot;$HOME&quot; USER=&quot;$USER&quot; PATH=&quot;$PATH&quot; cargo run -q --manifest-path &quot;$FRAMEWORK/Cargo.toml&quot; -p realnative-cli -- &quot;$@&quot;&#10;  else&#10;    env -i HOME=&quot;$HOME&quot; USER=&quot;$USER&quot; PATH=&quot;$PATH&quot; REALNATIVE_HOME=&quot;${REALNATIVE_HOME:-}&quot; realnative &quot;$@&quot;&#10;  fi&#10;}&#10;if rn build ios &quot;${ARGS[@]}&quot; &gt; generated/realnative-build.log 2&gt;&amp;1; then&#10;  rm -f generated/realnative-build.failed&#10;else&#10;  touch generated/realnative-build.failed&#10;fi&#10;"
+               scriptText = "# Rust library, bindings and generated screens, before Xcode builds the packages.&#10;# Output: generated/realnative-build.log; a failure stops the build in the &quot;RealNative&quot; phase.&#10;cd &quot;${PROJECT_DIR}/../..&quot; || exit 0&#10;export PATH=&quot;$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH&quot;&#10;ARGS=()&#10;[ &quot;${PLATFORM_NAME}&quot; = &quot;iphoneos&quot; ] &amp;&amp; ARGS=(--device)&#10;# Archive (Release): the optimized library, without debug assertions.&#10;[ &quot;${CONFIGURATION}&quot; = &quot;Release&quot; ] &amp;&amp; ARGS=(--release)&#10;FRAMEWORK=$(sed -n &apos;s/^path *= *&quot;\(.*\)&quot;/\1/p&apos; realnative.toml | head -1)&#10;# A clean environment: Xcode&apos;s build settings (SDKROOT, deployment targets) would make cargo rebuild&#10;# dependencies built from the terminal. The framework checkout named in realnative.toml, else the&#10;# installed `realnative`.&#10;rn() {&#10;  if [ -n &quot;$FRAMEWORK&quot; ] &amp;&amp; [ -f &quot;$FRAMEWORK/Cargo.toml&quot; ]; then&#10;    env -i HOME=&quot;$HOME&quot; USER=&quot;$USER&quot; PATH=&quot;$PATH&quot; cargo run -q --manifest-path &quot;$FRAMEWORK/Cargo.toml&quot; -p realnative-cli -- &quot;$@&quot;&#10;  else&#10;    env -i HOME=&quot;$HOME&quot; USER=&quot;$USER&quot; PATH=&quot;$PATH&quot; realnative &quot;$@&quot;&#10;  fi&#10;}&#10;if rn build ios &quot;${ARGS[@]}&quot; &gt; generated/realnative-build.log 2&gt;&amp;1; then&#10;  rm -f generated/realnative-build.failed&#10;else&#10;  touch generated/realnative-build.failed&#10;fi&#10;"
                shellToInvoke = "/bin/zsh">
                <EnvironmentBuildable>
                   <BuildableReference
                      BuildableIdentifier = "primary"
                      BlueprintIdentifier = "A10000000000000000000020"
-                     BuildableName = "App.app"
-                     BlueprintName = "App"
-                     ReferencedContainer = "container:App.xcodeproj">
+                     BuildableName = "Shop.app"
+                     BlueprintName = "Shop"
+                     ReferencedContainer = "container:Shop.xcodeproj">
                   </BuildableReference>
                </EnvironmentBuildable>
             </ActionContent>
@@ -34,9 +34,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000020"
-               BuildableName = "App.app"
-               BlueprintName = "App"
-               ReferencedContainer = "container:App.xcodeproj">
+               BuildableName = "Shop.app"
+               BlueprintName = "Shop"
+               ReferencedContainer = "container:Shop.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -52,9 +52,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A10000000000000000000030"
-               BuildableName = "AppUITests.xctest"
-               BlueprintName = "AppUITests"
-               ReferencedContainer = "container:App.xcodeproj">
+               BuildableName = "ShopUITests.xctest"
+               BlueprintName = "ShopUITests"
+               ReferencedContainer = "container:Shop.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -74,9 +74,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A10000000000000000000020"
-            BuildableName = "App.app"
-            BlueprintName = "App"
-            ReferencedContainer = "container:App.xcodeproj">
+            BuildableName = "Shop.app"
+            BlueprintName = "Shop"
+            ReferencedContainer = "container:Shop.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -91,9 +91,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A10000000000000000000020"
-            BuildableName = "App.app"
-            BlueprintName = "App"
-            ReferencedContainer = "container:App.xcodeproj">
+            BuildableName = "Shop.app"
+            BlueprintName = "Shop"
+            ReferencedContainer = "container:Shop.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

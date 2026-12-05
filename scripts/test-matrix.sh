@@ -36,14 +36,16 @@ ios_build() {  # the Rust library twice when the first build added Swift files (
   cd "$ROOT/examples/$e" || continue
   echo "== $e: iOS"
   dd=$OUT/dd-$e
-  if ! ios_build "$e" || ! xcodebuild -project native/ios/App.xcodeproj -scheme App -derivedDataPath "$dd" \
+  # The app's project, named like the app (`<Name>.xcodeproj`, scheme `<Name>`).
+  p=$(basename native/ios/*.xcodeproj .xcodeproj)
+  if ! ios_build "$e" || ! xcodebuild -project "native/ios/$p.xcodeproj" -scheme "$p" -derivedDataPath "$dd" \
       -destination 'generic/platform=iOS Simulator' build-for-testing > "$OUT/$e-ios-build.log" 2>&1; then
     for d in "${IOS_DEST[@]}"; do record "$e" "iOS ${d##*OS=}" "build failed ($OUT/$e-ios-build.log)"; done
     continue
   fi
   for d in "${IOS_DEST[@]}"; do
     rb=$OUT/$e-ios-${d##*OS=}.xcresult
-    xcodebuild -project native/ios/App.xcodeproj -scheme App -derivedDataPath "$dd" -destination "platform=iOS Simulator,$d" \
+    xcodebuild -project "native/ios/$p.xcodeproj" -scheme "$p" -derivedDataPath "$dd" -destination "platform=iOS Simulator,$d" \
       -parallel-testing-enabled NO -resultBundlePath "$rb" test-without-building > "$OUT/$e-ios-${d##*OS=}.log" 2>&1
     r=$(xcrun xcresulttool get test-results summary --path "$rb" --format json 2>/dev/null | python3 -I -c "$IOS_SUMMARY")
     record "$e" "iOS ${d##*OS=}" "$r"

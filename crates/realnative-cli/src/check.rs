@@ -1161,12 +1161,14 @@ fn check_app_ids(app: &App, out: &mut Vec<Diagnostic>) {
                 .collect(),
         )
     };
-    let ios = app.root.join("native/ios/App.xcodeproj/project.pbxproj");
-    if let Some(found) = ids(&ios, "PRODUCT_BUNDLE_IDENTIFIER") {
+    let pbx = crate::native::ios_project(&app.root).map(|n| format!("native/ios/{n}.xcodeproj/project.pbxproj"));
+    if let Ok(pbx) = &pbx
+        && let Some(found) = ids(&app.root.join(pbx), "PRODUCT_BUNDLE_IDENTIFIER")
+    {
         let want = app.config.ios_bundle_id();
         if !found.is_empty() && !found.iter().any(|f| f == want) {
             out.push(Diagnostic {
-                file: "native/ios/App.xcodeproj/project.pbxproj".into(),
+                file: pbx.clone(),
                 line: 1,
                 column: 1,
                 message: format!(
@@ -1196,7 +1198,9 @@ fn check_app_ids(app: &App, out: &mut Vec<Diagnostic>) {
 /// time does iOS refuse, e.g. no push token, so no pushes.
 fn check_entitlements(app: &App, modules: &[crate::modules::Module], out: &mut Vec<Diagnostic>) {
     let ios = app.root.join("native/ios");
-    let Ok(pbx) = std::fs::read_to_string(ios.join("App.xcodeproj/project.pbxproj")) else { return };
+    let Ok(project) = crate::native::ios_project(&app.root) else { return };
+    let pbx_path = format!("native/ios/{project}.xcodeproj/project.pbxproj");
+    let Ok(pbx) = std::fs::read_to_string(app.root.join(&pbx_path)) else { return };
     let mut needed: Vec<(&str, &str)> = modules
         .iter()
         .filter(|m| m.ios)
@@ -1223,7 +1227,7 @@ fn check_entitlements(app: &App, modules: &[crate::modules::Module], out: &mut V
     if files.is_empty() {
         for (k, m) in needed {
             out.push(d_at(
-                "native/ios/App.xcodeproj/project.pbxproj",
+                &pbx_path,
                 format!("module `{m}` needs the iOS entitlement `{k}`: add an `.entitlements` file to the app target (CODE_SIGN_ENTITLEMENTS) with {}", example(k)),
             ));
         }

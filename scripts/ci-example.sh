@@ -21,7 +21,9 @@ realnative build "$PLATFORM"
 if [ "$PLATFORM" = ios ] && [ -f generated/realnative-build.newfiles ]; then realnative build ios; fi
 case "$PLATFORM" in
   ios)
-    xcodebuild -project native/ios/App.xcodeproj -scheme App \
+    # The app's project, named like the app (`<Name>.xcodeproj`, scheme `<Name>`).
+    PROJECT=$(basename native/ios/*.xcodeproj .xcodeproj)
+    xcodebuild -project "native/ios/$PROJECT.xcodeproj" -scheme "$PROJECT" \
       -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
     ;;
   android)

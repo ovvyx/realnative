@@ -18,10 +18,12 @@ echo "== iOS"
 realnative build ios > "$OUT/ios-build.log" 2>&1
 [ -f generated/realnative-build.newfiles ] && realnative build ios >> "$OUT/ios-build.log" 2>&1
 rm -f "$OUT/ios.json"
-TEST_RUNNER_RN_FRAMES_OUT="$OUT/ios.json" xcodebuild -project native/ios/App.xcodeproj -scheme App \
+# The app's project, named like the app (`<Name>.xcodeproj`, scheme `<Name>`, tests `<Name>UITests`).
+P=$(basename native/ios/*.xcodeproj .xcodeproj)
+TEST_RUNNER_RN_FRAMES_OUT="$OUT/ios.json" xcodebuild -project "native/ios/$P.xcodeproj" -scheme "$P" \
   -destination "platform=iOS Simulator,${IOS_DESTINATION:-name=iPhone 17 Pro,OS=27.0}" \
   -derivedDataPath "$ROOT/target/layout-identity/dd-$EXAMPLE" -parallel-testing-enabled NO \
-  -only-testing:"AppUITests/$IOS_TEST" test > "$OUT/ios-test.log" 2>&1 || { tail -20 "$OUT/ios-test.log"; exit 1; }
+  -only-testing:"${P}UITests/$IOS_TEST" test > "$OUT/ios-test.log" 2>&1 || { tail -20 "$OUT/ios-test.log"; exit 1; }
 
 echo "== Android"
 if [ "$(adb -s $SERIAL shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]; then

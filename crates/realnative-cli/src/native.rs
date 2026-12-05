@@ -15,6 +15,27 @@ pub struct BuildOptions {
     pub device: bool,
 }
 
+/// The app's Xcode project in `native/ios`: its name (`Wortkarten` for `Wortkarten.xcodeproj`), also
+/// the name of its app target and shared scheme. Any name works; there must be exactly one project.
+pub fn ios_project(root: &Path) -> Result<String> {
+    let dir = root.join("native/ios");
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .with_context(|| format!("{}", dir.display()))?
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".xcodeproj").map(String::from))
+        .collect();
+    names.sort();
+    match names.as_slice() {
+        [one] => Ok(one.clone()),
+        [] => bail!("no Xcode project (*.xcodeproj) in {}", dir.display()),
+        many => bail!(
+            "several Xcode projects in {}: {}; keep the app's one there",
+            dir.display(),
+            many.iter().map(|n| format!("{n}.xcodeproj")).collect::<Vec<_>>().join(", ")
+        ),
+    }
+}
+
 fn run(cmd: &mut Command) -> Result<()> {
     let shown = format!("{cmd:?}");
     let status = cmd.status().with_context(|| format!("starting {shown}"))?;
@@ -302,7 +323,10 @@ pub fn build_android(app: &App, o: &BuildOptions) -> Result<()> {
 
 // ---------------- run ----------------
 
-fn pick_simulator(requested: Option<&str>) -> Result<(String, bool)> {
+/// A simulator that runs the app (its iOS at least `min`, e.g. "18.0"): the one asked for, else a
+/// booted iPhone, else the iPhone with the newest iOS.
+fn pick_simulator(requested: Option<&str>, min: &str) -> Result<(String, bool)> {
+    let min: Vec<u32> = min.split('.').filter_map(|n| n.parse().ok()).collect();
     let json =
         output(Command::new("xcrun").args(["simctl", "list", "devices", "available", "--json"]))?;
     let v: serde_json::Value = serde_json::from_str(&json)?;
@@ -330,14 +354,19 @@ fn pick_simulator(requested: Option<&str>) -> Result<(String, bool)> {
     let found = match requested {
         Some(r) => all.into_iter().find(|d| d.1 == r || d.2 == r),
         None => {
-            let iphones = all.into_iter().filter(|d| d.1.starts_with("iPhone"));
+            // A booted simulator with an older iOS cannot run the app.
+            let iphones = all.into_iter().filter(|d| d.1.starts_with("iPhone") && d.0 >= min);
             let mut v: Vec<_> = iphones.collect();
             v.sort_by(|a, b| (a.3, &a.0).cmp(&(b.3, &b.0)));
             v.pop()
         }
     };
-    let d =
-        found.context("no matching iOS simulator (see `xcrun simctl list devices available`)")?;
+    let d = found.with_context(|| {
+        format!(
+            "no matching iOS simulator with iOS {} or later (see `xcrun simctl list devices available`)",
+            min.iter().map(u32::to_string).collect::<Vec<_>>().join(".")
+        )
+    })?;
     Ok((d.2, d.3))
 }
 
@@ -349,7 +378,7 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
             device: false,
         },
     )?;
-    let (udid, booted) = pick_simulator(simulator)?;
+    let (udid, booted) = pick_simulator(simulator, &app.config.ios.min_version)?;
     if !booted {
         run(Command::new("xcrun").args(["simctl", "boot", &udid]))?;
     }
@@ -357,15 +386,14 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
         .args(["simctl", "bootstatus", &udid, "-b"])
         .stdout(std::process::Stdio::null()))?;
     let dd = app.root.join("target/realnative/xcode");
+    let project = ios_project(&app.root)?;
     run(Command::new("xcodebuild")
         .current_dir(app.root.join("native/ios"))
+        .args(["build", "-quiet", "-project"])
+        .arg(format!("{project}.xcodeproj"))
         .args([
-            "build",
-            "-quiet",
-            "-project",
-            "App.xcodeproj",
             "-scheme",
-            "App",
+            &project,
             "-configuration",
             "Debug",
             "-destination",
@@ -376,7 +404,7 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
         // Signed ad hoc ("Sign to Run Locally"): unsigned simulator apps get no Keychain
         // (errSecMissingEntitlement), so secure storage would fail. No team or profile needed.
         .args(["CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER="]))?;
-    let app_path = dd.join("Build/Products/Debug-iphonesimulator/App.app");
+    let app_path = dd.join(format!("Build/Products/Debug-iphonesimulator/{project}.app"));
     run(Command::new("xcrun")
         .args(["simctl", "install", &udid])
         .arg(&app_path))?;

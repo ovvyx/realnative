@@ -16,25 +16,25 @@
 			containerPortal = A10000000000000000000010 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000020;
-			remoteInfo = App;
+			remoteInfo = Showcase;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000004 /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000005 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000004 /* Showcase.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Showcase.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000005 /* ShowcaseUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShowcaseUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000080 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000006 /* App */ = {
+		A10000000000000000000006 /* Showcase */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = App;
+			path = Showcase;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000007 /* AppUITests */ = {
+		A10000000000000000000007 /* ShowcaseUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AppUITests;
+			path = ShowcaseUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -62,8 +62,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000080 /* Config/Base.xcconfig */,
-				A10000000000000000000006 /* App */,
-				A10000000000000000000007 /* AppUITests */,
+				A10000000000000000000006 /* Showcase */,
+				A10000000000000000000007 /* ShowcaseUITests */,
 				A10000000000000000000012 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -71,8 +71,8 @@
 		A10000000000000000000012 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000004 /* App.app */,
-				A10000000000000000000005 /* AppUITests.xctest */,
+				A10000000000000000000004 /* Showcase.app */,
+				A10000000000000000000005 /* ShowcaseUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,11 +80,10 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000020 /* App */ = {
+		A10000000000000000000020 /* Showcase */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */;
+			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Showcase" */;
 			buildPhases = (
-				A1000000000000000000F010 /* RealNative */,
 				A10000000000000000000021 /* Sources */,
 				A10000000000000000000008 /* Frameworks */,
 				A10000000000000000000022 /* Resources */,
@@ -94,19 +93,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000006 /* App */,
+				A10000000000000000000006 /* Showcase */,
 			);
-			name = App;
+			name = Showcase;
 			packageProductDependencies = (
 				A10000000000000000000002 /* RealNativeApp */,
 			);
-			productName = App;
-			productReference = A10000000000000000000004 /* App.app */;
+			productName = Showcase;
+			productReference = A10000000000000000000004 /* Showcase.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A10000000000000000000030 /* AppUITests */ = {
+		A10000000000000000000030 /* ShowcaseUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "AppUITests" */;
+			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "ShowcaseUITests" */;
 			buildPhases = (
 				A10000000000000000000031 /* Sources */,
 				A10000000000000000000009 /* Frameworks */,
@@ -118,11 +117,11 @@
 				A10000000000000000000033 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000007 /* AppUITests */,
+				A10000000000000000000007 /* ShowcaseUITests */,
 			);
-			name = AppUITests;
-			productName = AppUITests;
-			productReference = A10000000000000000000005 /* AppUITests.xctest */;
+			name = ShowcaseUITests;
+			productName = ShowcaseUITests;
+			productReference = A10000000000000000000005 /* ShowcaseUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -144,7 +143,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "App" */;
+			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "Showcase" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -161,8 +160,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000020 /* App */,
-				A10000000000000000000030 /* AppUITests */,
+				A10000000000000000000020 /* Showcase */,
+				A10000000000000000000030 /* ShowcaseUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -184,24 +183,6 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		A1000000000000000000F010 /* RealNative */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = RealNative;
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# Reports a failure of the scheme pre-action `realnative build ios` (Xcode hides pre-action output).\nG=\"$PROJECT_DIR/../../generated\"\nif [ -f \"$G/realnative-build.failed\" ]; then\n  echo \"error: realnative build ios failed (generated/realnative-build.log):\"\n  tail -40 \"$G/realnative-build.log\" | sed 's/^/error: /'\n  exit 1\nfi\n# Screens added or removed: Xcode listed the package's files before the pre-action generated them.\nif [ -f \"$G/realnative-build.newfiles\" ]; then\n  echo \"error: RealNative added or removed generated Swift files, which this build does not see yet. Build again (no clean needed).\"\n  sed 's/^/error:   /' \"$G/realnative-build.newfiles\"\n  exit 1\nfi\n";
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000021 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -222,7 +203,7 @@
 /* Begin PBXTargetDependency section */
 		A10000000000000000000033 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A10000000000000000000020 /* App */;
+			target = A10000000000000000000020 /* Showcase */;
 			targetProxy = A10000000000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -236,14 +217,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "__APP_NAME__";
+				INFOPLIST_KEY_CFBundleDisplayName = "Showcase";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.showcase;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -257,14 +238,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "__APP_NAME__";
+				INFOPLIST_KEY_CFBundleDisplayName = "Showcase";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.showcase;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -275,10 +256,10 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.showcase.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = App;
+				TEST_TARGET_NAME = Showcase;
 			};
 			name = Debug;
 		};
@@ -287,10 +268,10 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.showcase.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = App;
+				TEST_TARGET_NAME = Showcase;
 			};
 			name = Release;
 		};
@@ -302,7 +283,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				IPHONEOS_DEPLOYMENT_TARGET = __IOS_MIN__;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -318,7 +299,7 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				IPHONEOS_DEPLOYMENT_TARGET = __IOS_MIN__;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -330,7 +311,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */ = {
+		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Showcase" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000041 /* Debug */,
@@ -339,7 +320,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "AppUITests" */ = {
+		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "ShowcaseUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000051 /* Debug */,
@@ -348,7 +329,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000060 /* Build configuration list for PBXProject "App" */ = {
+		A10000000000000000000060 /* Build configuration list for PBXProject "Showcase" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000061 /* Debug */,

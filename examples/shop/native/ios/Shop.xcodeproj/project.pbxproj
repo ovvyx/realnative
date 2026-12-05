@@ -16,25 +16,25 @@
 			containerPortal = A10000000000000000000010 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000000020;
-			remoteInfo = App;
+			remoteInfo = Shop;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000000000000000004 /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000005 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000004 /* Shop.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000005 /* ShopUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShopUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000080 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A10000000000000000000006 /* App */ = {
+		A10000000000000000000006 /* Shop */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = App;
+			path = Shop;
 			sourceTree = "<group>";
 		};
-		A10000000000000000000007 /* AppUITests */ = {
+		A10000000000000000000007 /* ShopUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AppUITests;
+			path = ShopUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -62,8 +62,8 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000080 /* Config/Base.xcconfig */,
-				A10000000000000000000006 /* App */,
-				A10000000000000000000007 /* AppUITests */,
+				A10000000000000000000006 /* Shop */,
+				A10000000000000000000007 /* ShopUITests */,
 				A10000000000000000000012 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -71,8 +71,8 @@
 		A10000000000000000000012 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000004 /* App.app */,
-				A10000000000000000000005 /* AppUITests.xctest */,
+				A10000000000000000000004 /* Shop.app */,
+				A10000000000000000000005 /* ShopUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,10 +80,11 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A10000000000000000000020 /* App */ = {
+		A10000000000000000000020 /* Shop */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */;
+			buildConfigurationList = A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Shop" */;
 			buildPhases = (
+				A1000000000000000000F010 /* RealNative */,
 				A10000000000000000000021 /* Sources */,
 				A10000000000000000000008 /* Frameworks */,
 				A10000000000000000000022 /* Resources */,
@@ -93,19 +94,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000006 /* App */,
+				A10000000000000000000006 /* Shop */,
 			);
-			name = App;
+			name = Shop;
 			packageProductDependencies = (
 				A10000000000000000000002 /* RealNativeApp */,
 			);
-			productName = App;
-			productReference = A10000000000000000000004 /* App.app */;
+			productName = Shop;
+			productReference = A10000000000000000000004 /* Shop.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A10000000000000000000030 /* AppUITests */ = {
+		A10000000000000000000030 /* ShopUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "AppUITests" */;
+			buildConfigurationList = A10000000000000000000050 /* Build configuration list for PBXNativeTarget "ShopUITests" */;
 			buildPhases = (
 				A10000000000000000000031 /* Sources */,
 				A10000000000000000000009 /* Frameworks */,
@@ -117,11 +118,11 @@
 				A10000000000000000000033 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A10000000000000000000007 /* AppUITests */,
+				A10000000000000000000007 /* ShopUITests */,
 			);
-			name = AppUITests;
-			productName = AppUITests;
-			productReference = A10000000000000000000005 /* AppUITests.xctest */;
+			name = ShopUITests;
+			productName = ShopUITests;
+			productReference = A10000000000000000000005 /* ShopUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -143,7 +144,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "App" */;
+			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "Shop" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -160,8 +161,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A10000000000000000000020 /* App */,
-				A10000000000000000000030 /* AppUITests */,
+				A10000000000000000000020 /* Shop */,
+				A10000000000000000000030 /* ShopUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -183,6 +184,24 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A1000000000000000000F010 /* RealNative */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = RealNative;
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Reports a failure of the scheme pre-action `realnative build ios` (Xcode hides pre-action output).\nG=\"$PROJECT_DIR/../../generated\"\nif [ -f \"$G/realnative-build.failed\" ]; then\n  echo \"error: realnative build ios failed (generated/realnative-build.log):\"\n  tail -40 \"$G/realnative-build.log\" | sed 's/^/error: /'\n  exit 1\nfi\n# Screens added or removed: Xcode listed the package's files before the pre-action generated them.\nif [ -f \"$G/realnative-build.newfiles\" ]; then\n  echo \"error: RealNative added or removed generated Swift files, which this build does not see yet. Build again (no clean needed).\"\n  sed 's/^/error:   /' \"$G/realnative-build.newfiles\"\n  exit 1\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000021 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -203,7 +222,7 @@
 /* Begin PBXTargetDependency section */
 		A10000000000000000000033 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A10000000000000000000020 /* App */;
+			target = A10000000000000000000020 /* Shop */;
 			targetProxy = A10000000000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -217,14 +236,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Scan";
+				INFOPLIST_KEY_CFBundleDisplayName = "Shop";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.shop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -238,14 +257,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Scan";
+				INFOPLIST_KEY_CFBundleDisplayName = "Shop";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.shop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -256,10 +275,10 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.shop.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = App;
+				TEST_TARGET_NAME = Shop;
 			};
 			name = Debug;
 		};
@@ -268,10 +287,10 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.scan.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.realnative.examples.shop.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
-				TEST_TARGET_NAME = App;
+				TEST_TARGET_NAME = Shop;
 			};
 			name = Release;
 		};
@@ -311,7 +330,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "App" */ = {
+		A10000000000000000000040 /* Build configuration list for PBXNativeTarget "Shop" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000041 /* Debug */,
@@ -320,7 +339,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "AppUITests" */ = {
+		A10000000000000000000050 /* Build configuration list for PBXNativeTarget "ShopUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000051 /* Debug */,
@@ -329,7 +348,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A10000000000000000000060 /* Build configuration list for PBXProject "App" */ = {
+		A10000000000000000000060 /* Build configuration list for PBXProject "Shop" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000061 /* Debug */,
