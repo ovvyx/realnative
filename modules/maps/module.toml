@@ -1,0 +1,4 @@
+name = "maps"
+# iOS: product of the RealNative Swift package (Apple MapKit); Android: Gradle module `:realnative-maps`
+# (Google Maps: the app sets its API key, see README).
+ios_product = "MapsUI"

@@ -1,0 +1,10 @@
+name = "maps_google"
+# iOS only: the module's own Swift package (it brings the Google Maps SDK for iOS, only to apps that
+# use it). `map_view(.., "google", ..)` of the `maps` module then draws Google Maps on iOS too.
+ios_product = "GoogleMapsUI"
+ios_package = true
+
+# The app's Maps SDK for iOS key, from a build setting kept out of git:
+# `GOOGLE_MAPS_IOS_API_KEY = ..` in native/ios/Config/Local.xcconfig.
+[ios_info_plist]
+GoogleMapsAPIKey = "$(GOOGLE_MAPS_IOS_API_KEY)"

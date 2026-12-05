@@ -523,6 +523,12 @@ fn info_plist(app: &App, a: &Analysis) -> Option<String> {
             "\t<key>UIBackgroundModes</key>\n\t<array>\n{items}\t</array>\n"
         ));
     }
+    // Keys modules read at run time (an SDK key from a build setting kept out of git).
+    let plist_keys: BTreeMap<&String, &String> =
+        a.modules.iter().filter(|m| m.ios).flat_map(|m| &m.ios_info_plist).collect();
+    for (k, v) in plist_keys {
+        keys.push_str(&format!("\t<key>{k}</key>\n\t<string>{v}</string>\n"));
+    }
     // `[app] orientation`, on iPhone and iPad; an iPad app that does not rotate freely runs full
     // screen (App Store rule for apps without every orientation).
     let sides: &[&str] = match app.config.app.orientation {

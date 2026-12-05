@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [barcode, counter, scan, shop, showcase, tasks]
+        example: [barcode, counter, places, scan, shop, showcase, tasks]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [barcode, counter, scan, shop, showcase, tasks]
+        example: [barcode, counter, places, scan, shop, showcase, tasks]
     steps:
       - uses: actions/checkout@v6
         with:

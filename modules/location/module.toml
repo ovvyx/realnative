@@ -1,0 +1,8 @@
+name = "location"
+# iOS: product of the RealNative Swift package (Core Location); Android: Gradle module
+# `:realnative-location` (the system LocationManager: no Google Play services needed).
+ios_product = "LocationUI"
+
+# While the app is in use (iOS NSLocationWhenInUseUsageDescription, Android fine and coarse location).
+[permissions]
+location_when_in_use = "Shows where you are."

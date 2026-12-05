@@ -1,0 +1,22 @@
+{
+  "tabs.map": "Карта",
+  "tabs.places": "Места",
+  "map.my_location": "Где я",
+  "place.close": "Закрыть",
+  "place.remove": "Удалить место",
+  "places.title": "Места",
+  "places.empty": "Мест пока нет. Нажмите и удерживайте на карте, чтобы сохранить место.",
+  "logic.m": "{n} м",
+  "logic.km": "{n} км",
+  "logic.away": "{distance} от вас",
+  "logic.hint": "Нажмите и удерживайте на карте, чтобы сохранить место",
+  "logic.place": "Место",
+  "logic.services_off": "Геолокация выключена: включите её в настройках системы",
+  "logic.no_position": "Сейчас не удаётся определить место: попробуйте на улице",
+  "logic.not_allowed": "Доступ к геолокации не разрешён: разрешите его в настройках системы",
+  "logic.type_map": "Схема",
+  "logic.type_satellite": "Спутник",
+  "logic.type_hybrid": "Гибрид",
+  "logic.type_terrain": "Рельеф",
+  "logic.zoom_in": "Нажмите, чтобы приблизить"
+}

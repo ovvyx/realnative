@@ -1,0 +1,22 @@
+{
+  "tabs.map": "Karte",
+  "tabs.places": "Orte",
+  "map.my_location": "Mein Standort",
+  "place.close": "Schließen",
+  "place.remove": "Ort löschen",
+  "places.title": "Orte",
+  "places.empty": "Noch keine Orte. Halte auf der Karte gedrückt, um einen zu speichern.",
+  "logic.m": "{n} m",
+  "logic.km": "{n} km",
+  "logic.away": "{distance} entfernt",
+  "logic.hint": "Halte auf der Karte gedrückt, um einen Ort zu speichern",
+  "logic.place": "Ort",
+  "logic.services_off": "Die Ortungsdienste sind aus: schalte sie in den Systemeinstellungen ein",
+  "logic.no_position": "Gerade kein Standort: versuche es draußen noch einmal",
+  "logic.not_allowed": "Standort nicht erlaubt: erlaube ihn in den Systemeinstellungen",
+  "logic.type_map": "Standard",
+  "logic.type_satellite": "Satellit",
+  "logic.type_hybrid": "Hybrid",
+  "logic.type_terrain": "Gelände",
+  "logic.zoom_in": "Tippen zum Vergrößern"
+}

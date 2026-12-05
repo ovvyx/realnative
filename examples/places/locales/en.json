@@ -1,0 +1,22 @@
+{
+  "tabs.map": "Map",
+  "tabs.places": "Places",
+  "map.my_location": "My location",
+  "place.close": "Close",
+  "place.remove": "Remove place",
+  "places.title": "Places",
+  "places.empty": "No places yet. Press and hold on the map to save one.",
+  "logic.m": "{n} m",
+  "logic.km": "{n} km",
+  "logic.away": "{distance} away",
+  "logic.hint": "Press and hold on the map to save a place",
+  "logic.place": "Place",
+  "logic.services_off": "Location services are off: turn them on in the system settings",
+  "logic.no_position": "No position right now: try again outside",
+  "logic.not_allowed": "Location is not allowed: allow it in the system settings",
+  "logic.type_map": "Standard",
+  "logic.type_satellite": "Satellite",
+  "logic.type_hybrid": "Hybrid",
+  "logic.type_terrain": "Terrain",
+  "logic.zoom_in": "Tap to zoom in"
+}

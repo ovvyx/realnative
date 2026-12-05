@@ -1,0 +1,17 @@
+# RealNative app configuration (user-owned).
+[app]
+name = "Places"
+bundle_id = "dev.realnative.examples.places"
+kotlin_package = "dev.realnative.examples.places"
+start_screen = "explore"
+source_language = "en"
+
+[ios]
+min_version = "18.0"
+
+[android]
+min_sdk = 24
+
+[framework]
+# A local checkout of the RealNative repository (framework development).
+path = "../.."

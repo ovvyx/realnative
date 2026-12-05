@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fine and coarse location come from module.toml (`location_when_in_use`, `realnative generate`). -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+</manifest>

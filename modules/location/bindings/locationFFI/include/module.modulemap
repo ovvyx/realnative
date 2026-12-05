@@ -1,0 +1,4 @@
+module locationFFI {
+    header "locationFFI.h"
+    export *
+}

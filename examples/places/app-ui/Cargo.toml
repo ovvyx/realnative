@@ -1,0 +1,11 @@
+[package]
+name = "app-ui"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+# Checked by rustc and read by `realnative generate`; never linked into the app.
+[dependencies]
+realnative = { path = "../../../crates/realnative" }
+app-logic = { path = "../app-logic" }
+realnative-maps = { path = "../../../modules/maps" }

@@ -18,6 +18,9 @@ clipboard = { package = "realnative-clipboard", path = "../../modules/clipboard"
 firebase-push = { package = "realnative-firebase-push", path = "../../modules/firebase_push" }
 google-sign-in = { package = "realnative-google-sign-in", path = "../../modules/google_sign_in" }
 http = { package = "realnative-http", path = "../../modules/http" }
+location = { package = "realnative-location", path = "../../modules/location" }
+maps = { package = "realnative-maps", path = "../../modules/maps" }
+maps-google = { package = "realnative-maps-google", path = "../../modules/maps_google" }
 notifications = { package = "realnative-notifications", path = "../../modules/notifications" }
 photo-picker = { package = "realnative-photo-picker", path = "../../modules/photo_picker" }
 purchases = { package = "realnative-purchases", path = "../../modules/purchases" }

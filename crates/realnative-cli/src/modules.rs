@@ -29,6 +29,10 @@ struct ModuleToml {
     /// pushes): without them the system refuses the capability at run time, silently for the user.
     #[serde(default)]
     ios_entitlements: Vec<String>,
+    /// String keys the module reads from the app's Info.plist, with their values: usually a build
+    /// setting the app defines out of git (`"$(GOOGLE_MAPS_IOS_API_KEY)"` from Config/Local.xcconfig).
+    #[serde(default)]
+    ios_info_plist: BTreeMap<String, String>,
     #[serde(default)]
     permissions: BTreeMap<String, String>,
 }
@@ -54,6 +58,8 @@ pub struct Module {
     pub ios_background_modes: Vec<String>,
     /// iOS entitlement keys (`module.toml` `ios_entitlements`).
     pub ios_entitlements: Vec<String>,
+    /// Info.plist string keys (`module.toml` `ios_info_plist`).
+    pub ios_info_plist: BTreeMap<String, String>,
     /// The platforms the app uses the module on: both for `[dependencies]`, one for a
     /// `[target.'cfg(target_os = "ios" | "android")'.dependencies]` entry.
     pub ios: bool,
@@ -133,7 +139,8 @@ pub const PERMISSIONS: &[(&str, Option<&str>, &[&str])] = &[
     (
         "location_when_in_use",
         Some("NSLocationWhenInUseUsageDescription"),
-        &["android.permission.ACCESS_FINE_LOCATION"],
+        // Android 12+ asks for both together (the user may allow only the approximate one).
+        &["android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"],
     ),
 ];
 
@@ -308,6 +315,7 @@ pub fn discover(app: &App, diags: &mut Vec<Diagnostic>) -> Result<Vec<Module>> {
             permissions: mt.permissions,
             ios_background_modes: mt.ios_background_modes,
             ios_entitlements: mt.ios_entitlements,
+            ios_info_plist: mt.ios_info_plist,
         });
     }
     Ok(out)

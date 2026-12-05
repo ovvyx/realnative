@@ -1,0 +1,22 @@
+[package]
+name = "realnative-maps-google"
+edition.workspace = true
+version.workspace = true
+description = "RealNative module: Google Maps on iOS for the maps module (Google Maps SDK for iOS)."
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[lib]
+name = "maps_google"
+
+[dependencies]
+realnative.workspace = true
+uniffi = "=0.32.2"
+async-trait = "0.1"
+thiserror = "2"

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -12,6 +14,11 @@ android {
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The Google Maps key of the `maps` module: `MAPS_API_KEY=..` in native/android/maps.properties
+        // (git-ignored, never committed). Without it the app builds and maps show no tiles.
+        val maps = Properties()
+        rootDir.resolve("maps.properties").takeIf { it.isFile }?.reader()?.use { maps.load(it) }
+        manifestPlaceholders["MAPS_API_KEY"] = maps.getProperty("MAPS_API_KEY", "")
     }
     buildFeatures {
         compose = true

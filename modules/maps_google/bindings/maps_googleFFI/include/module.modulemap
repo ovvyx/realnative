@@ -1,0 +1,4 @@
+module maps_googleFFI {
+    header "maps_googleFFI.h"
+    export *
+}
