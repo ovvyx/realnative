@@ -11,6 +11,10 @@
     <string name="cart_more">More</string>
     <string name="cart_subtotal">Subtotal</string>
     <string name="cart_thanks">Thank you!</string>
+    <string name="catalog_empty">No products match your search.</string>
+    <string name="catalog_loaded">Catalog loaded</string>
+    <string name="catalog_more">Load more</string>
+    <string name="catalog_title">Product catalog</string>
     <string name="category_audio">Audio</string>
     <string name="category_bags">Bags</string>
     <string name="category_ceramics">Ceramics</string>

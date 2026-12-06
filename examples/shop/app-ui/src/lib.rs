@@ -103,6 +103,60 @@ pub fn shop(vm: &ShopVm, ui: &Ui<ShopEvent>) -> View {
     ]
 }
 
+/// A catalog browser that can be opened directly on desktop and mobile.
+#[rn::screen(logic = Shop)]
+pub fn catalog(vm: &ShopVm, ui: &Ui<ShopEvent>) -> View {
+    ui.title(tr!("catalog.title"));
+    vstack![
+        hstack![
+            text(tr!("catalog.title")).style(TextStyle::Title).heading().flex(1.0),
+            text(&vm.count).style(TextStyle::Caption),
+        ].align(Align::Center),
+        input(&vm.search)
+            .placeholder(tr!("Search products"))
+            .accessibility_label(tr!("Search products"))
+            .on_change(ui.send_with(ShopEvent::Search)),
+        list(&vm.categories, |category| {
+            button(&category.label)
+                .enabled(!category.selected)
+                .on_press(ui.send(ShopEvent::Category(category.id.clone())))
+        })
+        .horizontal()
+        .separator(vstack![].width(theme::SPACE_S))
+        .height(48.0),
+        list(&vm.products, |product| {
+            hstack![
+                vstack![
+                    text(&product.name).style(TextStyle::Headline),
+                    hstack![
+                        text(&product.price),
+                        if product.has_old_price { text(&product.old_price).style(TextStyle::Caption) } else { empty() },
+                        text(&product.rating).style(TextStyle::Caption),
+                    ].align(Align::Center).gap(theme::SPACE_S),
+                ].gap(theme::SPACE_XS).flex(1.0),
+                button(&product.favorite_label)
+                    .on_press(ui.send(ShopEvent::ToggleFavorite(product.id.clone()))),
+            ]
+            .align(Align::Center)
+            .gap(theme::SPACE_M)
+            .padding(theme::SPACE_M)
+        })
+        .separator(vstack![].height(1.0).background(theme::CHIP))
+        .empty(text(tr!("catalog.empty")).padding(theme::SPACE_M))
+        .flex(1.0),
+        hstack![
+            progress_bar(vm.loaded_fraction)
+                .tint(theme::PRIMARY)
+                .height(8.0)
+                .accessibility_label(tr!("catalog.loaded"))
+                .flex(1.0),
+            button(tr!("catalog.more"))
+                .enabled(vm.can_load_more)
+                .on_press(ui.send(ShopEvent::LoadMore)),
+        ].align(Align::Center).gap(theme::SPACE_M),
+    ].gap(theme::SPACE_M).padding(theme::SPACE_L)
+}
+
 /// Shelves of products: a vertical list whose rows are horizontal lists, each built as it scrolls in.
 #[rn::screen(logic = Discover)]
 pub fn discover(vm: &DiscoverVm, ui: &Ui<DiscoverEvent>) -> View {

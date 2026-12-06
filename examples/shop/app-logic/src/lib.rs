@@ -169,6 +169,8 @@ pub struct ShopVm {
     pub products: Vec<ProductCard>,
     pub count: String,
     pub cart: String,
+    pub can_load_more: bool,
+    pub loaded_fraction: f64,
 }
 
 #[derive(uniffi::Enum, Clone, Debug)]
@@ -240,6 +242,7 @@ impl Shop {
             ),
             _ => String::new(),
         };
+        let loaded = st.shown.min(matching.len());
         ShopVm {
             seen,
             search: st.search.clone(),
@@ -247,6 +250,8 @@ impl Shop {
             products: matching.iter().take(st.shown).map(|i| card(i, &store)).collect(),
             count: t!("{count} products", count = matching.len()),
             cart: t!("Cart: {count}", count = cart_count(&store)),
+            can_load_more: loaded < matching.len(),
+            loaded_fraction: if matching.is_empty() { 0.0 } else { loaded as f64 / matching.len() as f64 },
         }
     }
 
@@ -725,12 +730,18 @@ mod tests {
         let vm = shop.view();
         assert_eq!(vm.products.len(), PAGE);
         assert_eq!(vm.count, "3000 products");
+        assert!(vm.can_load_more);
+        assert_eq!(vm.loaded_fraction, 0.02);
         let vm = shop.handle(ShopEvent::LoadMore);
         assert_eq!(vm.products.len(), 2 * PAGE);
+        assert_eq!(vm.loaded_fraction, 0.04);
         let vm = shop.handle(ShopEvent::Category("2".into()));
         assert!(vm.categories[3].selected && vm.products.len() == PAGE);
         let vm = shop.handle(ShopEvent::Search("fern".into()));
         assert!(!vm.products.is_empty() && vm.products.iter().all(|p| p.name.contains("Fern")), "{vm:?}");
+        let vm = shop.handle(ShopEvent::Search("no-matching-product".into()));
+        assert!(vm.products.is_empty() && !vm.can_load_more);
+        assert_eq!(vm.loaded_fraction, 0.0);
     }
 
     #[test]

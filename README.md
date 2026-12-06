@@ -89,6 +89,31 @@ Other commands: `realnative check [--json]` (validate UI and localization), `rea
 
 The generated host projects in `native/ios` and `native/android` are yours: open them in Xcode / Android Studio and configure signing, capabilities and SDKs as usual. RealNative only writes into `generated/` and refuses to overwrite hand-edited generated files.
 
+## Linux desktop on Wayland
+
+RealNative has experimental desktop targets for **GTK 4** and **Qt 6 Widgets**. Both build the same Rust screen and app logic into a Wayland application with native widgets. Try either target from the Counter example using a CLI built from this checkout:
+
+```sh
+cd examples/counter
+cargo run --manifest-path ../../Cargo.toml -p realnative-cli -- run linux-gtk
+cargo run --manifest-path ../../Cargo.toml -p realnative-cli -- run linux-qt
+```
+
+Build requirements include Rust, CMake 3.16+, and a C++17 compiler. For GTK, install GTK 4.8+ development files with Wayland support and `pkg-config`. For Qt, install Qt 6.2+ development files for Qt Widgets and the Qt Wayland client plugin. Running either app requires a Wayland session.
+
+`realnative generate --platform linux-gtk` or `--platform linux-qt` writes desktop sources under `generated/<target>/`. Use `realnative build <target> [--release]` to produce an executable and its adjacent `librealnative_widgets.so` under `target/realnative/<target>/<profile>/bin/`. Add `--screen <name>` to generate, build, or run a specific screen.
+
+For a larger app, open the Shop example’s **Product catalog**. It searches the same 3,000-product catalog as the mobile app, with category filters, favorites, and a load-more button.
+
+```sh
+cd examples/shop
+cargo run --manifest-path ../../Cargo.toml -p realnative-cli -- run linux-gtk --screen catalog
+# Or run with Qt Widgets
+cargo run --manifest-path ../../Cargo.toml -p realnative-cli -- run linux-qt --screen catalog
+```
+
+The desktop targets support one window with stacks, text, buttons, pressable content, single-line inputs, scroll views, lists, progress indicators, reusable components, conditionals, boolean UI state, and synchronous Rust events. Lists create native row widgets for the rows provided by app logic. They support vertical and horizontal scrolling, headers, footers, separators, and empty states. The generator reports unsupported constructs such as grids, section lists, navigation, and async events.
+
 ## Repository layout
 
 | Path | Contents |
