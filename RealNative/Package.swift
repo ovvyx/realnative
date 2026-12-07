@@ -24,6 +24,7 @@ func module(_ product: String, dir: String, lib: String) -> [Target] {
 let modules: [(product: String, dir: String, lib: String)] = [
     ("AppleSignInUI", "apple_sign_in", "apple_sign_in"),
     ("BarcodeScannerUI", "barcode_scanner", "barcode_scanner"),
+    ("BiometricsUI", "biometrics", "biometrics"),
     ("Clipboard", "clipboard", "clipboard"),
     ("Http", "http", "http"),
     ("LocationUI", "location", "location"),

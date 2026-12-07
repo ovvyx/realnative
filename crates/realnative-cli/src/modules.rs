@@ -130,6 +130,8 @@ pub const PERMISSIONS: &[(&str, Option<&str>, &[&str])] = &[
         &[],
     ),
     ("photo_library", Some("NSPhotoLibraryUsageDescription"), &[]),
+    // Android: USE_BIOMETRIC comes with androidx.biometric (a normal permission, no prompt).
+    ("face_id", Some("NSFaceIDUsageDescription"), &[]),
     // iOS asks without an Info.plist key (`request_permission`).
     (
         "notifications",

@@ -1,0 +1,8 @@
+name = "biometrics"
+# iOS: product of the RealNative Swift package (LocalAuthentication, Keychain, Secure Enclave);
+# Android: Gradle module `:realnative-biometrics` (androidx.biometric, Android Keystore).
+ios_product = "BiometricsUI"
+
+# iOS NSFaceIDUsageDescription (Face ID refuses without it); Android needs no runtime permission.
+[permissions]
+face_id = "Face ID confirms that it is you."

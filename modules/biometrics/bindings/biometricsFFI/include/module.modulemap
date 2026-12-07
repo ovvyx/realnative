@@ -1,0 +1,4 @@
+module biometricsFFI {
+    header "biometricsFFI.h"
+    export *
+}

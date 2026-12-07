@@ -691,6 +691,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "realnative-biometrics"
+version = "0.1.0-alpha.9"
+dependencies = [
+ "async-trait",
+ "pollster",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
 name = "realnative-cards"
 version = "0.1.0-alpha.9"
 dependencies = [
@@ -829,6 +840,7 @@ version = "0.1.0-alpha.9"
 dependencies = [
  "realnative-apple-sign-in",
  "realnative-barcode-scanner",
+ "realnative-biometrics",
  "realnative-clipboard",
  "realnative-firebase-push",
  "realnative-google-sign-in",
