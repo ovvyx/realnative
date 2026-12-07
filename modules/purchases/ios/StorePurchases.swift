@@ -98,6 +98,14 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
             for promo in sub.promotionalOffers {
                 offers.append(offer(promo, tag: "promotional", regular: regular, currency: p.priceFormatStyle.currencyCode))
             }
+            // Win-back offers for former subscribers: only those the App Store says this user can
+            // redeem now, best first (as the renewal info lists them).
+            let ids = await winBackEligible(sub)
+            for id in ids {
+                if let o = sub.winBackOffers.first(where: { $0.id == id }) {
+                    offers.append(offer(o, tag: "winBack", regular: regular, currency: p.priceFormatStyle.currencyCode))
+                }
+            }
             offers.append(SubscriptionOffer(id: "", basePlanId: "", offerToken: "", tags: ["base"], phases: [regular]))
         }
         return StoreProduct(
@@ -115,6 +123,18 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
             groupId: p.subscription?.subscriptionGroupID ?? "",
             familyShareable: p.isFamilyShareable
         )
+    }
+
+    /// The win-back offer ids this user can redeem in the subscription's group (none when the status
+    /// cannot be read: offline, never subscribed).
+    private static func winBackEligible(_ sub: Product.SubscriptionInfo) async -> [String] {
+        guard !sub.winBackOffers.isEmpty, let statuses = try? await sub.status else { return [] }
+        var ids: [String] = []
+        for s in statuses {
+            guard let info = try? s.renewalInfo.payloadValue else { continue }
+            for id in info.eligibleWinBackOfferIDs where !ids.contains(id) { ids.append(id) }
+        }
+        return ids
     }
 
     private static func offer(_ o: Product.SubscriptionOffer, tag: String, regular: PricingPhase, currency: String) -> SubscriptionOffer {
@@ -165,6 +185,12 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
                     throw PurchasesError.Store(code: .developerError, detail: "promotional offer: nonce must be a UUID, signature base64")
                 }
                 options.insert(.promotionalOffer(offerID: o.offerId, keyID: o.keyId, nonce: nonce, signature: signature, timestamp: Int(o.timestamp)))
+            }
+            if !r.winBackOfferId.isEmpty {
+                guard let o = product.subscription?.winBackOffers.first(where: { $0.id == r.winBackOfferId }) else {
+                    throw PurchasesError.Store(code: .developerError, detail: "no win-back offer \(r.winBackOfferId) for \(product.id)")
+                }
+                options.insert(.winBackOffer(o))
             }
         }
         let result: Product.PurchaseResult

@@ -6,9 +6,9 @@ non-consumables, non-renewing subscriptions). UI-scoped: buying shows the store'
 the generated root view installs the adapter.
 
 - `products(ids, query)`: price formatted by the store, period, offers (base plans, trials,
-  introductory and promotional offers), the free trial this user can still get.
+  introductory, promotional and win-back offers), the free trial this user can still get.
 - `purchase(request)`: quantity, account token, Google Play offer and replacement of the active
-  subscription, App Store promotional offers. `Purchased`, `Pending` or `Cancelled`.
+  subscription, App Store promotional and win-back offers. `Purchased`, `Pending` or `Cancelled`.
 - `finish(purchase, consume)`: after your backend accepted it (iOS finishes the transaction; Google
   Play consumes or acknowledges).
 - `owned`, `restore`, `active_subscriptions`, `current_entitlement`, `latest_transaction`, `pending`.

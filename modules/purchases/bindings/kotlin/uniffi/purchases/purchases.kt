@@ -3725,6 +3725,12 @@ data class PurchaseRequest (
      * App Store promotional offer, signed by your server; `None`: no offer.
      */
     var `promotionalOffer`: PromotionalOffer?
+    , 
+    /**
+     * App Store win-back offer: the `id` of an offer tagged "winBack"; empty: none. Google Play's
+     * offers for former subscribers go through `offer_token`.
+     */
+    var `winBackOfferId`: kotlin.String
     
 ){
     
@@ -3750,6 +3756,7 @@ public object FfiConverterTypePurchaseRequest: FfiConverterRustBuffer<PurchaseRe
             FfiConverterString.read(buf),
             FfiConverterTypeReplacementMode.read(buf),
             FfiConverterOptionalTypePromotionalOffer.read(buf),
+            FfiConverterString.read(buf),
         )
     }
 
@@ -3762,7 +3769,8 @@ public object FfiConverterTypePurchaseRequest: FfiConverterRustBuffer<PurchaseRe
             FfiConverterBoolean.allocationSize(value.`personalizedPrice`) +
             FfiConverterString.allocationSize(value.`replaceToken`) +
             FfiConverterTypeReplacementMode.allocationSize(value.`replacement`) +
-            FfiConverterOptionalTypePromotionalOffer.allocationSize(value.`promotionalOffer`)
+            FfiConverterOptionalTypePromotionalOffer.allocationSize(value.`promotionalOffer`) +
+            FfiConverterString.allocationSize(value.`winBackOfferId`)
     )
 
     override fun write(value: PurchaseRequest, buf: ByteBuffer) {
@@ -3775,6 +3783,7 @@ public object FfiConverterTypePurchaseRequest: FfiConverterRustBuffer<PurchaseRe
             FfiConverterString.write(value.`replaceToken`, buf)
             FfiConverterTypeReplacementMode.write(value.`replacement`, buf)
             FfiConverterOptionalTypePromotionalOffer.write(value.`promotionalOffer`, buf)
+            FfiConverterString.write(value.`winBackOfferId`, buf)
     }
 }
 
@@ -3821,7 +3830,7 @@ data class StoreProduct (
     var `offerToken`: kotlin.String
     , 
     /**
-     * Subscriptions: every offer (base plans, trials, introductory and promotional offers).
+     * Subscriptions: every offer (base plans, trials, introductory, promotional and win-back offers).
      */
     var `offers`: List<SubscriptionOffer>
     , 
@@ -4032,13 +4041,13 @@ public object FfiConverterTypeStorePurchase: FfiConverterRustBuffer<StorePurchas
 
 
 /**
- * A subscription offer: Google Play's base plans and offers, the App Store's introductory and
- * promotional offers.
+ * A subscription offer: Google Play's base plans and offers, the App Store's introductory,
+ * promotional and win-back offers.
  */
 data class SubscriptionOffer (
     /**
-     * Google Play: the offer id (empty for a base plan); App Store: the promotional offer id (empty
-     * for the introductory offer).
+     * Google Play: the offer id (empty for a base plan); App Store: the promotional or win-back offer
+     * id (empty for the introductory offer).
      */
     var `id`: kotlin.String
     , 
@@ -4053,7 +4062,8 @@ data class SubscriptionOffer (
     var `offerToken`: kotlin.String
     , 
     /**
-     * App Store: "introductory" / "promotional"; Google Play: the offer's tags.
+     * App Store: "introductory" (only while this user can get it), "promotional", "winBack" (only
+     * the ones this user can get now, best first) or "base"; Google Play: the offer's tags.
      */
     var `tags`: List<kotlin.String>
     , 

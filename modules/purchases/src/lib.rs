@@ -93,18 +93,19 @@ pub struct PricingPhase {
     pub mode: PaymentMode,
 }
 
-/// A subscription offer: Google Play's base plans and offers, the App Store's introductory and
-/// promotional offers.
+/// A subscription offer: Google Play's base plans and offers, the App Store's introductory,
+/// promotional and win-back offers.
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
 pub struct SubscriptionOffer {
-    /// Google Play: the offer id (empty for a base plan); App Store: the promotional offer id (empty
-    /// for the introductory offer).
+    /// Google Play: the offer id (empty for a base plan); App Store: the promotional or win-back offer
+    /// id (empty for the introductory offer).
     pub id: String,
     /// Google Play: the base plan id.
     pub base_plan_id: String,
     /// Google Play: what `purchase` takes. Empty on iOS.
     pub offer_token: String,
-    /// App Store: "introductory" / "promotional"; Google Play: the offer's tags.
+    /// App Store: "introductory" (only while this user can get it), "promotional", "winBack" (only
+    /// the ones this user can get now, best first) or "base"; Google Play: the offer's tags.
     pub tags: Vec<String>,
     /// In order; the last one is the regular price.
     pub phases: Vec<PricingPhase>,
@@ -129,7 +130,7 @@ pub struct StoreProduct {
     /// Google Play: the offer `purchase` takes by default (for a subscription the free trial when this
     /// user can get it, else the auto-renewing base plan). Empty on iOS.
     pub offer_token: String,
-    /// Subscriptions: every offer (base plans, trials, introductory and promotional offers).
+    /// Subscriptions: every offer (base plans, trials, introductory, promotional and win-back offers).
     pub offers: Vec<SubscriptionOffer>,
     /// App Store: the subscription group; Google Play: empty.
     pub group_id: String,
@@ -159,6 +160,9 @@ pub struct PurchaseRequest {
     pub replacement: ReplacementMode,
     /// App Store promotional offer, signed by your server; `None`: no offer.
     pub promotional_offer: Option<PromotionalOffer>,
+    /// App Store win-back offer: the `id` of an offer tagged "winBack"; empty: none. Google Play's
+    /// offers for former subscribers go through `offer_token`.
+    pub win_back_offer_id: String,
 }
 
 /// Google Play's subscription replacement mode.

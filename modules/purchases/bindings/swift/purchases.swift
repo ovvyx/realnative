@@ -2614,6 +2614,11 @@ public struct PurchaseRequest: Equatable, Hashable {
      * App Store promotional offer, signed by your server; `None`: no offer.
      */
     public var promotionalOffer: PromotionalOffer?
+    /**
+     * App Store win-back offer: the `id` of an offer tagged "winBack"; empty: none. Google Play's
+     * offers for former subscribers go through `offer_token`.
+     */
+    public var winBackOfferId: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2642,7 +2647,11 @@ public struct PurchaseRequest: Equatable, Hashable {
          */replaceToken: String, replacement: ReplacementMode, 
         /**
          * App Store promotional offer, signed by your server; `None`: no offer.
-         */promotionalOffer: PromotionalOffer?) {
+         */promotionalOffer: PromotionalOffer?, 
+        /**
+         * App Store win-back offer: the `id` of an offer tagged "winBack"; empty: none. Google Play's
+         * offers for former subscribers go through `offer_token`.
+         */winBackOfferId: String) {
         self.productId = productId
         self.offerToken = offerToken
         self.quantity = quantity
@@ -2652,6 +2661,7 @@ public struct PurchaseRequest: Equatable, Hashable {
         self.replaceToken = replaceToken
         self.replacement = replacement
         self.promotionalOffer = promotionalOffer
+        self.winBackOfferId = winBackOfferId
     }
 
     
@@ -2678,7 +2688,8 @@ public struct FfiConverterTypePurchaseRequest: FfiConverterRustBuffer {
                 personalizedPrice: FfiConverterBool.read(from: &buf), 
                 replaceToken: FfiConverterString.read(from: &buf), 
                 replacement: FfiConverterTypeReplacementMode.read(from: &buf), 
-                promotionalOffer: FfiConverterOptionTypePromotionalOffer.read(from: &buf)
+                promotionalOffer: FfiConverterOptionTypePromotionalOffer.read(from: &buf), 
+                winBackOfferId: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -2692,6 +2703,7 @@ public struct FfiConverterTypePurchaseRequest: FfiConverterRustBuffer {
         FfiConverterString.write(value.replaceToken, into: &buf)
         FfiConverterTypeReplacementMode.write(value.replacement, into: &buf)
         FfiConverterOptionTypePromotionalOffer.write(value.promotionalOffer, into: &buf)
+        FfiConverterString.write(value.winBackOfferId, into: &buf)
     }
 }
 
@@ -2742,7 +2754,7 @@ public struct StoreProduct: Equatable, Hashable {
      */
     public var offerToken: String
     /**
-     * Subscriptions: every offer (base plans, trials, introductory and promotional offers).
+     * Subscriptions: every offer (base plans, trials, introductory, promotional and win-back offers).
      */
     public var offers: [SubscriptionOffer]
     /**
@@ -2771,7 +2783,7 @@ public struct StoreProduct: Equatable, Hashable {
          * user can get it, else the auto-renewing base plan). Empty on iOS.
          */offerToken: String, 
         /**
-         * Subscriptions: every offer (base plans, trials, introductory and promotional offers).
+         * Subscriptions: every offer (base plans, trials, introductory, promotional and win-back offers).
          */offers: [SubscriptionOffer], 
         /**
          * App Store: the subscription group; Google Play: empty.
@@ -3032,13 +3044,13 @@ public func FfiConverterTypeStorePurchase_lower(_ value: StorePurchase) -> RustB
 
 
 /**
- * A subscription offer: Google Play's base plans and offers, the App Store's introductory and
- * promotional offers.
+ * A subscription offer: Google Play's base plans and offers, the App Store's introductory,
+ * promotional and win-back offers.
  */
 public struct SubscriptionOffer: Equatable, Hashable {
     /**
-     * Google Play: the offer id (empty for a base plan); App Store: the promotional offer id (empty
-     * for the introductory offer).
+     * Google Play: the offer id (empty for a base plan); App Store: the promotional or win-back offer
+     * id (empty for the introductory offer).
      */
     public var id: String
     /**
@@ -3050,7 +3062,8 @@ public struct SubscriptionOffer: Equatable, Hashable {
      */
     public var offerToken: String
     /**
-     * App Store: "introductory" / "promotional"; Google Play: the offer's tags.
+     * App Store: "introductory" (only while this user can get it), "promotional", "winBack" (only
+     * the ones this user can get now, best first) or "base"; Google Play: the offer's tags.
      */
     public var tags: [String]
     /**
@@ -3062,8 +3075,8 @@ public struct SubscriptionOffer: Equatable, Hashable {
     // declare one manually.
     public init(
         /**
-         * Google Play: the offer id (empty for a base plan); App Store: the promotional offer id (empty
-         * for the introductory offer).
+         * Google Play: the offer id (empty for a base plan); App Store: the promotional or win-back offer
+         * id (empty for the introductory offer).
          */id: String, 
         /**
          * Google Play: the base plan id.
@@ -3072,7 +3085,8 @@ public struct SubscriptionOffer: Equatable, Hashable {
          * Google Play: what `purchase` takes. Empty on iOS.
          */offerToken: String, 
         /**
-         * App Store: "introductory" / "promotional"; Google Play: the offer's tags.
+         * App Store: "introductory" (only while this user can get it), "promotional", "winBack" (only
+         * the ones this user can get now, best first) or "base"; Google Play: the offer's tags.
          */tags: [String], 
         /**
          * In order; the last one is the regular price.
