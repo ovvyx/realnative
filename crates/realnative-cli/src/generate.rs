@@ -459,8 +459,13 @@ fn xcconfig(app: &App, a: &Analysis) -> String {
         "IPHONEOS_DEPLOYMENT_TARGET = {}\n",
         app.config.ios.min_version
     ));
-    // The Rust library is built for arm64 simulators only (Release builds every architecture by default).
-    o.push_str("EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64\n");
+    // The Rust library is built for the host's simulator architecture only (Release builds every
+    // architecture by default): the other one is excluded, picked by the Mac's NATIVE_ARCH so the
+    // file is the same on Apple silicon and Intel.
+    o.push_str("REALNATIVE_SIMULATOR_EXCLUDED_ARCHS_arm64 = x86_64\n");
+    o.push_str("REALNATIVE_SIMULATOR_EXCLUDED_ARCHS_arm64e = x86_64\n");
+    o.push_str("REALNATIVE_SIMULATOR_EXCLUDED_ARCHS_x86_64 = arm64\n");
+    o.push_str("EXCLUDED_ARCHS[sdk=iphonesimulator*] = $(REALNATIVE_SIMULATOR_EXCLUDED_ARCHS_$(NATIVE_ARCH))\n");
     let mut seen = std::collections::BTreeMap::new();
     for m in a.modules.iter().filter(|m| m.ios) {
         for (perm, text) in &m.permissions {
