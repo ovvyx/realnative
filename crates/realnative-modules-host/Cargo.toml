@@ -31,4 +31,5 @@ sentry = { package = "realnative-sentry", path = "../../modules/sentry" }
 speech = { package = "realnative-speech", path = "../../modules/speech" }
 speech-recognition = { package = "realnative-speech-recognition", path = "../../modules/speech_recognition" }
 storage = { package = "realnative-storage", path = "../../modules/storage" }
+system-format = { package = "realnative-system-format", path = "../../modules/system_format" }
 text-recognition = { package = "realnative-text-recognition", path = "../../modules/text_recognition" }

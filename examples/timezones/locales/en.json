@@ -1,0 +1,20 @@
+{
+  "meeting.title": "Time zones",
+  "meeting.meeting": "Meeting",
+  "meeting.earlier": "1 hour earlier",
+  "meeting.later": "1 hour later",
+  "meeting.system_formats": "System formats",
+  "logic.berlin": "Berlin",
+  "logic.new_york": "New York",
+  "logic.tokyo": "Tokyo",
+  "logic.kolkata": "Kolkata",
+  "logic.sydney": "Sydney",
+  "logic.same_day": "same day",
+  "logic.next_day": "next day",
+  "logic.previous_day": "previous day",
+  "logic.clock_24": "24-hour clock",
+  "logic.clock_12": "12-hour clock",
+  "logic.now": "Now: {time}",
+  "logic.meeting_at": "{date} at {time} in Berlin",
+  "logic.distance": "Berlin to Tokyo: {km} km"
+}

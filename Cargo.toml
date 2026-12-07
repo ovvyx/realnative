@@ -26,3 +26,5 @@ realnative-ir = { path = "crates/realnative-ir", version = "=0.1.0-alpha.9" }
 realnative-macros = { path = "crates/realnative-macros", version = "=0.1.0-alpha.9" }
 realnative-logic = { path = "crates/realnative-logic", version = "=0.1.0-alpha.9" }
 realnative-l10n = { path = "crates/realnative-l10n", version = "=0.1.0-alpha.9" }
+# Modules other modules build on.
+realnative-datetime = { path = "modules/datetime", version = "=0.1.0-alpha.9" }

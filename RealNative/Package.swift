@@ -38,6 +38,7 @@ let modules: [(product: String, dir: String, lib: String)] = [
     ("TextToSpeech", "speech", "speech"),
     ("SpeechRecognitionUI", "speech_recognition", "speech_recognition"),
     ("Storage", "storage", "storage"),
+    ("SystemFormat", "system_format", "system_format"),
     ("TextRecognition", "text_recognition", "text_recognition"),
 ]
 

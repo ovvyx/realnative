@@ -1,0 +1,3 @@
+name = "system_format"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-system-format`.
+ios_product = "SystemFormat"

@@ -1,0 +1,23 @@
+[package]
+name = "realnative-system-format"
+edition.workspace = true
+version.workspace = true
+description = "RealNative module: dates, times, relative times and numbers formatted by the platform with the user's system settings (Foundation on iOS, android.icu on Android)."
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+
+[lib]
+name = "system_format"
+
+[dependencies]
+realnative.workspace = true
+realnative-l10n.workspace = true
+# Only the jiff part: no ICU4X.
+realnative-datetime = { workspace = true, default-features = false }
+uniffi = "=0.32.2"

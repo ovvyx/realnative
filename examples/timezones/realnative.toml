@@ -1,0 +1,17 @@
+# RealNative app configuration (user-owned).
+[app]
+name = "TimeZones"
+bundle_id = "dev.realnative.examples.timezones"
+kotlin_package = "dev.realnative.examples.timezones"
+start_screen = "meeting"
+source_language = "en"
+
+[ios]
+min_version = "18.0"
+
+[android]
+min_sdk = 24
+
+[framework]
+# A local checkout of the RealNative repository (framework development).
+path = "../.."

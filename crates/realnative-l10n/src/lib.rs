@@ -65,6 +65,22 @@ pub fn language() -> Option<String> {
     CHOICE.lock().unwrap().clone()
 }
 
+/// The locale to format dates and numbers in (BCP 47): the app's current language, with the region
+/// of the device's preferred language when that is the same language (`de` → `de-AT` on a device set
+/// to German (Austria)). Without Locon (unit tests): the device's first language, else `en`.
+pub fn format_locale() -> String {
+    let device = DEVICE.lock().unwrap().clone();
+    let Some(app) = global().map(|l| l.locale()) else {
+        return device.first().cloned().unwrap_or_else(|| "en".into());
+    };
+    // The app's locale already names a region (`pt-BR`): keep it.
+    if app.contains(['-', '_']) {
+        return app;
+    }
+    let lang = |tag: &str| tag.split(['-', '_']).next().unwrap_or("").to_ascii_lowercase();
+    device.into_iter().find(|d| lang(d) == lang(&app)).unwrap_or(app)
+}
+
 /// The table handed to the generated UI in one FFI call.
 #[doc(hidden)]
 pub struct Table {

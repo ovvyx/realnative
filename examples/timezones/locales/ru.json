@@ -1,0 +1,20 @@
+{
+  "meeting.title": "Часовые пояса",
+  "meeting.meeting": "Встреча",
+  "meeting.earlier": "На час раньше",
+  "meeting.later": "На час позже",
+  "meeting.system_formats": "Системные форматы",
+  "logic.berlin": "Берлин",
+  "logic.new_york": "Нью-Йорк",
+  "logic.tokyo": "Токио",
+  "logic.kolkata": "Калькутта",
+  "logic.sydney": "Сидней",
+  "logic.same_day": "в тот же день",
+  "logic.next_day": "на следующий день",
+  "logic.previous_day": "накануне",
+  "logic.clock_24": "24-часовой формат",
+  "logic.clock_12": "12-часовой формат",
+  "logic.now": "Сейчас: {time}",
+  "logic.meeting_at": "{date} в {time} по Берлину",
+  "logic.distance": "Берлин — Токио: {km} км"
+}

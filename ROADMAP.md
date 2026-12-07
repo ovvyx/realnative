@@ -14,7 +14,8 @@ are not promised; the order is.
 - Optional modules with the platforms' own SDKs: HTTP, storage, local notifications, push (APNs and
   Firebase Cloud Messaging), Sentry, in-app purchases and subscriptions, rating prompt, sign in with
   Google and Apple (both on iOS and Android), clipboard, photo picker and camera, QR and barcode scanning, biometrics (Face ID / Touch ID / BiometricPrompt, secrets and signing keys behind them), maps (Apple and Google on iOS, Google on Android) and location, text recognition,
-  text to speech, speech recognition.
+  text to speech, speech recognition; dates and times (jiff, formatted in the app's language with
+  ICU4X, or by the platform with the user's system settings).
 - iOS 18+ and Android 7.0+ (API 24); UI tests on both platforms; a fast rebuild-and-verify loop.
 - A production app migrated from JavaScript to RealNative runs on both platforms (first releases on
   the way).
@@ -28,7 +29,6 @@ are not promised; the order is.
 - **Documentation site** with a page per integration, and a reference for coding agents.
 - **Migration tooling**: a report of what an existing app uses and how each part maps to RealNative.
 - **Integrations** (optional modules with the platforms' own SDKs, on both platforms):
-  - Dates and times (a Rust crate plus the platforms' locale-aware formatting)
   - Files: document picker, share sheet, opening files in other apps
   - PDF viewer
   - Audio player (background playback, lock-screen controls)

@@ -17,6 +17,7 @@ CRATES=(
   realnative-speech-recognition realnative-photo-picker realnative-text-recognition realnative-purchases
   realnative-review realnative-push realnative-firebase-push realnative-sentry realnative-google-sign-in
   realnative-apple-sign-in realnative-barcode-scanner realnative-biometrics realnative-location realnative-maps realnative-maps-google realnative-cards
+  realnative-datetime realnative-system-format
 )
 
 # The CLI embeds the framework files: copy them into the crate (git-ignored copies of committed
