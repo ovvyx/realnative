@@ -6,6 +6,16 @@ use camino::Utf8PathBuf;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Whether this Mac has an Intel processor. Simulators and emulators run the host's architecture, so
+/// development builds follow it. Asked of the hardware, so a CLI running under Rosetta still says no.
+pub fn intel_host() -> bool {
+    Command::new("sysctl")
+        .args(["-n", "hw.optional.arm64"])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim() != "1")
+        .unwrap_or(cfg!(target_arch = "x86_64"))
+}
+
 /// The UniFFI version this CLI generates bindings with; the app must use the same one.
 pub const UNIFFI_VERSION: &str = "0.32.2";
 
@@ -142,7 +152,8 @@ fn framework_module_libs(app: &App) -> Vec<String> {
 pub fn build_ios(app: &App, o: &BuildOptions) -> Result<()> {
     let stage = app.root.join("target/realnative/ios");
     let device = o.device || o.release;
-    let mut targets = vec!["aarch64-apple-ios-sim"];
+    // The simulator slice is the host's: arm64 on Apple silicon, x86_64 on an Intel Mac.
+    let mut targets = vec![if intel_host() { "x86_64-apple-ios" } else { "aarch64-apple-ios-sim" }];
     if device {
         targets.push("aarch64-apple-ios");
     }
@@ -289,9 +300,16 @@ pub fn build_android(app: &App, o: &BuildOptions) -> Result<()> {
     c.current_dir(&app.root)
         .env("ANDROID_NDK_HOME", ndk_home(&sdk)?)
         .arg("ndk");
-    // Development builds: the devices and emulators in use (arm64). Release builds: every ABI the
-    // Play Store serves, 32-bit phones (armeabi-v7a, x86) included, since minSdk 24 reaches them.
-    let abis: &[&str] = if o.release { &["armeabi-v7a", "arm64-v8a", "x86", "x86_64"] } else { &["arm64-v8a"] };
+    // Development builds: the devices and emulators in use (arm64; on an Intel Mac the emulator is
+    // x86_64, so that too). Release builds: every ABI the Play Store serves, 32-bit phones
+    // (armeabi-v7a, x86) included, since minSdk 24 reaches them.
+    let abis: &[&str] = if o.release {
+        &["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
+    } else if intel_host() {
+        &["arm64-v8a", "x86_64"]
+    } else {
+        &["arm64-v8a"]
+    };
     for abi in abis {
         c.args(["-t", abi]);
     }
@@ -398,7 +416,7 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
             "Debug",
             "-destination",
         ])
-        .arg(format!("id={udid},arch=arm64"))
+        .arg(format!("id={udid},arch={}", if intel_host() { "x86_64" } else { "arm64" }))
         .arg("-derivedDataPath")
         .arg(&dd)
         // Signed ad hoc ("Sign to Run Locally"): unsigned simulator apps get no Keychain
