@@ -57,7 +57,9 @@ impl View {
         self
     }
 
-    /// Opacity while pressed (default 0.7).
+    /// Opacity while pressed; the view fades back over a quarter second on release, so a quick tap
+    /// shows too. `pressable`: default 0.4. `button`: unset, the platform's own feedback (iOS dims to
+    /// 0.7, Android shows a ripple); set, it dims to this value on both.
     pub fn pressed_opacity(self, value: f64) -> View {
         self
     }

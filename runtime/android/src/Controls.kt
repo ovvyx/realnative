@@ -8,6 +8,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import android.app.Activity
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,24 +68,55 @@ fun RNButton(
     modifier: Modifier = Modifier,
     hitSlop: Float = 0f,
     hitShape: RNHitShape = RNHitShape.Rect,
-    pressedOpacity: Float = 0.7f,
+    /** Unset: the platform's ripple. Set: dims to it instead, then fades back. */
+    pressedOpacity: Float? = null,
     onLongPress: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    var pressed by remember { mutableStateOf(false) }
     val inherited = LocalRNInheritedActions.current
+    val shape = RoundedCornerShape(10.dp)
+    val interactions = remember { MutableInteractionSource() }
+    val dim = rememberRNPressDim(pressedOpacity ?: 1f)
     Box(
         modifier
             .rnPressSemantics(enabled, onClick, onLongPress)
             .then(if (inherited.isEmpty()) Modifier else Modifier.semantics { customActions = inherited })
-            .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
-            .alpha(if (enabled && pressed) pressedOpacity else 1f)
+            .rnTap(enabled, hitSlop, hitShape, dim.onPressedChange, onClick, onLongPress, interactions.takeIf { pressedOpacity == null })
+            .graphicsLayer { alpha = if (enabled) dim.alpha else 1f }
             .heightIn(min = 48.dp)
-            .background(if (enabled) RNColor.primary else RNColor.disabled, RoundedCornerShape(10.dp))
+            .clip(shape)
+            .background(if (enabled) RNColor.primary else RNColor.disabled)
+            .indication(interactions, ripple(color = RNColor.onPrimary))
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         RNText(title, RNTextStyle.BUTTON, if (enabled) RNColor.onPrimary else RNColor.onDisabled)
+    }
+}
+
+/** The pressed look of a `pressable` (and a `button` given `pressed_opacity`): see [rememberRNPressDim]. */
+class RNPressDim internal constructor(private val value: Animatable<Float, *>, val onPressedChange: (Boolean) -> Unit) {
+    val alpha: Float get() = value.value
+}
+
+/**
+ * Dims to [pressedOpacity] on press and fades back over 250 ms on release, so that even a tap too
+ * quick for a frame of the pressed state shows (as a fade from it).
+ */
+@Composable
+fun rememberRNPressDim(pressedOpacity: Float): RNPressDim {
+    val scope = rememberCoroutineScope()
+    val opacity by rememberUpdatedState(pressedOpacity)
+    return remember {
+        val value = Animatable(1f)
+        RNPressDim(value) { pressed ->
+            scope.launch {
+                if (pressed) value.snapTo(opacity) else {
+                    if (value.value == 1f) value.snapTo(opacity)
+                    value.animateTo(1f, tween(250, easing = FastOutSlowInEasing))
+                }
+            }
+        }
     }
 }
 
@@ -93,21 +134,21 @@ fun RNPressable(
     modifier: Modifier = Modifier,
     hitSlop: Float = 0f,
     hitShape: RNHitShape = RNHitShape.Rect,
-    pressedOpacity: Float = 0.7f,
+    pressedOpacity: Float = 0.4f,
     onLongPress: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    var pressed by remember { mutableStateOf(false) }
+    val dim = rememberRNPressDim(pressedOpacity)
     val inherited = LocalRNInheritedActions.current
     Box(
         modifier
             .rnPressSemantics(enabled, onClick, onLongPress)
             .then(if (inherited.isEmpty()) Modifier else Modifier.semantics { customActions = inherited })
-            .rnTap(enabled, hitSlop, hitShape, { pressed = it }, onClick, onLongPress)
+            .rnTap(enabled, hitSlop, hitShape, dim.onPressedChange, onClick, onLongPress)
             // Read while drawing and multiplied into each draw (no offscreen copy): a press neither
             // recomposes the content nor re-renders a big view (a card with a picture blinked).
             .graphicsLayer {
-                alpha = if (!enabled) 0.4f else if (pressed) pressedOpacity else 1f
+                alpha = if (!enabled) 0.4f else dim.alpha
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             },
         propagateMinConstraints = true,

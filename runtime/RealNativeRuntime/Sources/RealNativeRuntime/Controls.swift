@@ -49,7 +49,7 @@ public struct RNPressable<Content: View>: View {
     let action: @MainActor () -> Void
     let content: Content
 
-    public init(enabled: Bool = true, hitSlop: CGFloat = 0, hitShape: RNHitShape = .rect, pressedOpacity: Double = 0.7,
+    public init(enabled: Bool = true, hitSlop: CGFloat = 0, hitShape: RNHitShape = .rect, pressedOpacity: Double = 0.4,
                 longPress: (@MainActor () -> Void)? = nil, container: Bool = false,
                 action: @escaping @MainActor () -> Void, @ViewBuilder content: () -> Content) {
         self.enabled = enabled
@@ -76,9 +76,7 @@ public struct RNPressable<Content: View>: View {
             // A touch area over the content would take the taps of the controls inside it. A tap
             // gesture on the content instead loses to them (the innermost control wins, as in UIKit
             // and Compose), and the controls stay separate accessibility elements.
-            content
-                .contentShape(Rectangle())
-                .onTapGesture { if enabled { action() } }
+            RNTapFlash(opacity: pressedOpacity, enabled: enabled, action: action) { content }
                 .modifier(RNContainerLongPress(enabled: enabled, longPress: longPress))
                 .accessibilityElement(children: .contain)
                 .accessibilityAction { if enabled { action() } }
@@ -89,6 +87,37 @@ public struct RNPressable<Content: View>: View {
                 .compositingGroup()
                 .opacity(enabled ? 1 : 0.4)
         }
+    }
+}
+
+/// A `pressable` with controls inside: a tap gesture on the content (see `RNPressable.body`) that
+/// shows the tap as the touch area does (dims, then fades back).
+private struct RNTapFlash<Content: View>: View {
+    let opacity: Double
+    let enabled: Bool
+    let action: @MainActor () -> Void
+    @ViewBuilder let content: Content
+    @State private var dimmed = false
+    @State private var fade = 0
+
+    var body: some View {
+        content
+            .compositingGroup()
+            .opacity(dimmed ? opacity : 1)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard enabled else { return }
+                fade += 1
+                let mine = fade
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { dimmed = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                    guard fade == mine else { return }
+                    withAnimation(.easeOut(duration: 0.25)) { dimmed = false }
+                }
+                action()
+            }
     }
 }
 

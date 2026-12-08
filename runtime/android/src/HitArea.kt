@@ -4,7 +4,10 @@
 package dev.realnative.runtime
 
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -66,7 +69,9 @@ internal fun Modifier.rnTap(
     onPressedChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
-): Modifier = this.then(TapElement(enabled, slop, shape, onPressedChange, onClick, onLongPress))
+    /** Gets the press as interactions too, for an `indication` (a ripple from the touch point). */
+    interactions: MutableInteractionSource? = null,
+): Modifier = this.then(TapElement(enabled, slop, shape, onPressedChange, onClick, onLongPress, interactions))
 
 private data class TapElement(
     val enabled: Boolean,
@@ -75,11 +80,13 @@ private data class TapElement(
     val onPressedChange: (Boolean) -> Unit,
     val onClick: () -> Unit,
     val onLongPress: (() -> Unit)?,
+    val interactions: MutableInteractionSource?,
 ) : ModifierNodeElement<TapNode>() {
-    override fun create() = TapNode(enabled, slop, shape, onPressedChange, onClick, onLongPress)
+    override fun create() = TapNode(enabled, slop, shape, onPressedChange, onClick, onLongPress, interactions)
     override fun update(node: TapNode) {
         node.enabled = enabled; node.slop = slop; node.shape = shape
         node.onPressedChange = onPressedChange; node.onClick = onClick; node.onLongPress = onLongPress
+        node.interactions = interactions
     }
 }
 
@@ -90,7 +97,27 @@ private class TapNode(
     var onPressedChange: (Boolean) -> Unit,
     var onClick: () -> Unit,
     var onLongPress: (() -> Unit)?,
+    var interactions: MutableInteractionSource?,
 ) : Modifier.Node(), PointerInputModifierNode {
+    private var press: PressInteraction.Press? = null
+
+    private fun pressed(at: Offset) {
+        onPressedChange(true)
+        val source = interactions ?: return
+        val p = PressInteraction.Press(at)
+        press = p
+        coroutineScope.launch { source.emit(p) }
+    }
+
+    /** The press ends: released (it may click) or cancelled (a scroll took it). */
+    private fun unpressed(cancelled: Boolean) {
+        onPressedChange(false)
+        val p = press ?: return
+        press = null
+        val source = interactions ?: return
+        coroutineScope.launch { source.emit(if (cancelled) PressInteraction.Cancel(p) else PressInteraction.Release(p)) }
+    }
+
     private var down: PointerId? = null
     /// Held for 0.5 s: the long press ran and the release does not click.
     private var longFired = false
@@ -116,19 +143,19 @@ private class TapNode(
                     val inside = rnInHitArea(c.position.x / d, c.position.y / d, bounds.width / d, bounds.height / d, slop, shape)
                     when {
                         down == null && c.changedToDown() && inside -> {
-                            down = c.id; c.consume(); onPressedChange(true)
+                            down = c.id; c.consume(); pressed(c.position)
                             longFired = false
                             val long = onLongPress
                             if (long != null) {
                                 val id = c.id
                                 longJob = coroutineScope.launch {
                                     kotlinx.coroutines.delay(500)
-                                    if (down == id) { longFired = true; onPressedChange(false); long() }
+                                    if (down == id) { longFired = true; unpressed(cancelled = false); long() }
                                 }
                             }
                         }
                         c.id == down && c.changedToUpIgnoreConsumed() -> {
-                            down = null; longJob?.cancel(); onPressedChange(false)
+                            down = null; longJob?.cancel(); unpressed(cancelled = !inside)
                             if (inside && !c.isConsumed && !longFired) { c.consume(); onClick() }
                         }
                     }
@@ -136,7 +163,7 @@ private class TapNode(
                 // A parent consumed the move (it started scrolling): the press is cancelled.
                 PointerEventPass.Final ->
                     if (c.id == down && c.pressed && !c.changedToDownIgnoreConsumed() && c.isConsumed) {
-                        down = null; longJob?.cancel(); onPressedChange(false)
+                        down = null; longJob?.cancel(); unpressed(cancelled = true)
                     }
                 else -> {}
             }
@@ -145,6 +172,6 @@ private class TapNode(
 
     override fun onCancelPointerInput() {
         longJob?.cancel()
-        if (down != null) { down = null; onPressedChange(false) }
+        if (down != null) { down = null; unpressed(cancelled = true) }
     }
 }

@@ -68,8 +68,25 @@ struct RNTouchArea<Label: View>: View {
     /// A long press ran: the press that ends it does not run the action.
     @State private var longFired = false
     @State private var pressed = false
+    /// Dimmed: while pressed, and a moment after (see `release`).
+    @State private var dimmed = false
+    @State private var fade = 0
     @State private var lastTap: CGPoint?
     @Environment(\.isEnabled) private var isEnabled
+
+    /// Shows the press for a few frames, then fades back (the feedback of a quick tap, as with the
+    /// system's buttons): a later press keeps it.
+    private func release() {
+        fade += 1
+        let mine = fade
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { dimmed = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            guard fade == mine, !pressed else { return }
+            withAnimation(.easeOut(duration: 0.25)) { dimmed = false }
+        }
+    }
 
     var body: some View {
         // Until the first measurement, assume the minimum size so the first touch already works.
@@ -81,7 +98,17 @@ struct RNTouchArea<Label: View>: View {
         label
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .compositingGroup()
-            .opacity(pressed && isEnabled ? pressedOpacity : 1)
+            .opacity(dimmed && isEnabled ? pressedOpacity : 1)
+            .onChange(of: pressed) { _, now in
+                if now {
+                    fade += 1
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { dimmed = true }
+                } else {
+                    release()
+                }
+            }
             .padding(EdgeInsets(top: e.dy, leading: e.dx, bottom: e.dy, trailing: e.dx))
             .overlay {
                 // A real `Button` resolves press vs. scroll like any system control (a drag that
@@ -89,6 +116,9 @@ struct RNTouchArea<Label: View>: View {
                 // the action runs only when the tap location, reported by a simultaneous spatial tap,
                 // is inside the touch shape. Both end on the same touch-up; the check runs after both.
                 Button {
+                    // A quick tap in a scroll view can begin and end within one update, so the press
+                    // was never drawn: the tap itself shows it too.
+                    if isEnabled { release() }
                     DispatchQueue.main.async {
                         if longFired {
                             longFired = false
