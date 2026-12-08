@@ -26,6 +26,7 @@ let modules: [(product: String, dir: String, lib: String)] = [
     ("BarcodeScannerUI", "barcode_scanner", "barcode_scanner"),
     ("BiometricsUI", "biometrics", "biometrics"),
     ("Clipboard", "clipboard", "clipboard"),
+    ("FilesUI", "files", "files"),
     ("Http", "http", "http"),
     ("LocationUI", "location", "location"),
     ("MapsUI", "maps", "maps"),

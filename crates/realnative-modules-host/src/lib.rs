@@ -4,6 +4,7 @@ pub use apple_sign_in;
 pub use barcode_scanner;
 pub use biometrics;
 pub use clipboard;
+pub use files;
 pub use firebase_push;
 pub use google_sign_in;
 pub use http;

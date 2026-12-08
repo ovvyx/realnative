@@ -1,0 +1,3 @@
+name = "files"
+# iOS: product of the RealNative Swift package; Android: Gradle module `:realnative-files`.
+ios_product = "FilesUI"

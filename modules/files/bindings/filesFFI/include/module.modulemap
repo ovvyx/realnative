@@ -1,0 +1,4 @@
+module filesFFI {
+    header "filesFFI.h"
+    export *
+}

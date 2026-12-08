@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [barcode, counter, places, scan, shop, showcase, tasks, timezones, vault]
+        example: [barcode, counter, documents, places, scan, shop, showcase, tasks, timezones, vault]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -55,8 +55,12 @@ jobs:
     runs-on: xcode-27
     strategy:
       fail-fast: false
+      # The xcode-27 runners take only two or three jobs of a run at a time; a job left waiting for a
+      # runner for about 20 minutes is cancelled ("not acquired by Runner"). Jobs held back by
+      # max-parallel are not requested yet, so they do not time out.
+      max-parallel: 2
       matrix:
-        example: [barcode, counter, places, scan, shop, showcase, tasks, timezones, vault]
+        example: [barcode, counter, documents, places, scan, shop, showcase, tasks, timezones, vault]
     steps:
       - uses: actions/checkout@v6
         with:

@@ -100,10 +100,11 @@ The generated host projects in `native/ios` and `native/android` are yours: open
 | `RealNative/` | the `RealNative` Swift package (links to the runtime and the modules' iOS sources) |
 | `runtime/` | support code used by generated screens (Swift sources of `RealNativeRuntime`, Android module), flex layout conformance cases, bundled Inter font (OFL) |
 | `templates/app` | template used by `realnative new` |
-| `modules/` | optional framework modules (Rust contract + iOS + Android adapters, shipped UniFFI bindings): `http`, `storage`, `notifications`, `push`, `firebase_push`, `sentry`, `purchases`, `review`, `google_sign_in`, `apple_sign_in`, `clipboard`, `photo_picker`, `barcode_scanner`, `biometrics`, `system_format`, `maps`, `maps_google`, `location`, `text_recognition`, `speech`, `speech_recognition`; view modules (SwiftUI and Compose views, no adapters): `cards`; pure Rust: `datetime` (jiff + ICU4X formatting) |
+| `modules/` | optional framework modules (Rust contract + iOS + Android adapters, shipped UniFFI bindings): `http`, `storage`, `notifications`, `push`, `firebase_push`, `sentry`, `purchases`, `review`, `google_sign_in`, `apple_sign_in`, `clipboard`, `photo_picker`, `barcode_scanner`, `biometrics`, `system_format`, `files`, `maps`, `maps_google`, `location`, `text_recognition`, `speech`, `speech_recognition`; view modules (SwiftUI and Compose views, no adapters): `cards`; pure Rust: `datetime` (jiff + ICU4X formatting) |
 | `examples/counter` | minimal example app |
 | `examples/showcase` | playground for built-in views: a scrolling page with buttons, UI tests on both platforms |
 | `examples/scan` | photo → on-device text recognition → words, with end-to-end UI tests on both platforms |
+| `examples/documents` | files: a note saved as a file, shared, exported, imported back and opened in a viewer; UI tests on both platforms through the system sheets |
 | `examples/vault` | biometrics: an app lock, a note kept as a secret, a signing key verified in Rust; UI tests on both platforms |
 | `examples/timezones` | dates and times: a meeting across five time zones and a clock change, formatted in the app's language (ICU4X) and by the system settings; UI tests on both platforms |
 

@@ -15,7 +15,8 @@ are not promised; the order is.
   Firebase Cloud Messaging), Sentry, in-app purchases and subscriptions, rating prompt, sign in with
   Google and Apple (both on iOS and Android), clipboard, photo picker and camera, QR and barcode scanning, biometrics (Face ID / Touch ID / BiometricPrompt, secrets and signing keys behind them), maps (Apple and Google on iOS, Google on Android) and location, text recognition,
   text to speech, speech recognition; dates and times (jiff, formatted in the app's language with
-  ICU4X, or by the platform with the user's system settings).
+  ICU4X, or by the platform with the user's system settings); files (document picker, saving a copy,
+  share sheet, opening a file in another app).
 - iOS 18+ and Android 7.0+ (API 24); UI tests on both platforms; a fast rebuild-and-verify loop.
 - A production app migrated from JavaScript to RealNative runs on both platforms (first releases on
   the way).
@@ -29,7 +30,10 @@ are not promised; the order is.
 - **Documentation site** with a page per integration, and a reference for coding agents.
 - **Migration tooling**: a report of what an existing app uses and how each part maps to RealNative.
 - **Integrations** (optional modules with the platforms' own SDKs, on both platforms):
-  - Files: document picker, share sheet, opening files in other apps
+  - WebView and in-app browser, haptics, device and network status
+  - BottomSheet
+  - Slider
+  - Form's elements (dropdown, checkboxes, radio buttons, datepicker etc.)
   - PDF viewer
   - Audio player (background playback, lock-screen controls)
   - Video player (full screen, picture in picture)
@@ -71,7 +75,12 @@ library, nothing in between at run time.
 Each one an optional module with the platforms' own SDKs, documented and tested on both platforms:
 
 - WebRTC
-- WebView and in-app browser, haptics, device and network status
+- SVG Image
+- Zoom image
+- QR and Barcode generator
+- Gradients
+- Html renderer
+- Markdown renderer
 - Background location and geofencing
 - Maps without Google services (MapLibre with OpenStreetMap tiles)
 - Also considered: background tasks, calendar and contacts, Firebase

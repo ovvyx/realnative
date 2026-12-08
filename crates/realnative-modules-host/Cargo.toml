@@ -16,6 +16,7 @@ apple-sign-in = { package = "realnative-apple-sign-in", path = "../../modules/ap
 barcode-scanner = { package = "realnative-barcode-scanner", path = "../../modules/barcode_scanner" }
 biometrics = { package = "realnative-biometrics", path = "../../modules/biometrics" }
 clipboard = { package = "realnative-clipboard", path = "../../modules/clipboard" }
+files = { package = "realnative-files", path = "../../modules/files" }
 firebase-push = { package = "realnative-firebase-push", path = "../../modules/firebase_push" }
 google-sign-in = { package = "realnative-google-sign-in", path = "../../modules/google_sign_in" }
 http = { package = "realnative-http", path = "../../modules/http" }

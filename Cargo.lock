@@ -942,6 +942,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "mime"
+version = "0.3.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
+
+[[package]]
+name = "mime_guess"
+version = "2.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f7c44f8e672c00fe5308fa235f821cb4198414e1c77935c1ab6948d3fd78550e"
+dependencies = [
+ "mime",
+ "unicase",
+]
+
+[[package]]
 name = "minimal-lexical"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1184,6 +1200,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "realnative-files"
+version = "0.1.0-alpha.9"
+dependencies = [
+ "async-trait",
+ "mime_guess",
+ "pollster",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
 name = "realnative-firebase-push"
 version = "0.1.0-alpha.9"
 dependencies = [
@@ -1289,6 +1317,7 @@ dependencies = [
  "realnative-barcode-scanner",
  "realnative-biometrics",
  "realnative-clipboard",
+ "realnative-files",
  "realnative-firebase-push",
  "realnative-google-sign-in",
  "realnative-http",
@@ -1756,6 +1785,12 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "unicase"
+version = "2.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "357cc3acc6a036009fd6c973ed009037c732d60d0b4f6c673e9041497482a28f"
 
 [[package]]
 name = "unicode-ident"
