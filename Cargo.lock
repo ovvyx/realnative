@@ -1167,6 +1167,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "realnative-ir",
+ "rustix",
  "serde",
  "serde_json",
  "syn 2.0.119",

@@ -710,7 +710,7 @@ fn assets(app: &App) -> Result<BTreeMap<String, Vec<u8>>> {
     Ok(out)
 }
 
-pub fn generate(app: &App, force: bool) -> Result<Outcome> {
+pub fn checked_analysis(app: &App) -> Result<Analysis> {
     let a = analyze(app)?;
     if !a.diagnostics.is_empty() {
         for d in &a.diagnostics {
@@ -718,12 +718,25 @@ pub fn generate(app: &App, force: bool) -> Result<Outcome> {
         }
         bail!("{} error(s); nothing was generated", a.diagnostics.len());
     }
+    Ok(a)
+}
+
+pub fn generate(app: &App, force: bool) -> Result<Outcome> {
+    let a = checked_analysis(app)?;
     let mut files: BTreeMap<String, Vec<u8>> = render(app, &a)?
         .into_iter()
         .map(|(p, c)| (p, c.into_bytes()))
         .collect();
     files.extend(assets(app)?);
-    let out_dir = app.generated();
+    write_generated(app, &app.generated(), files, force)
+}
+
+pub fn write_generated(
+    app: &App,
+    out_dir: &Path,
+    mut files: BTreeMap<String, Vec<u8>>,
+    force: bool,
+) -> Result<Outcome> {
     let manifest_path = out_dir.join(MANIFEST);
     let old: BTreeMap<String, String> = std::fs::read_to_string(&manifest_path)
         .ok()
@@ -754,9 +767,11 @@ pub fn generate(app: &App, force: bool) -> Result<Outcome> {
         .map(|(p, _)| p)
         .collect();
     if !edited.is_empty() && !force {
+        let relative = out_dir.strip_prefix(&app.root).unwrap_or(out_dir);
         for p in &edited {
             eprintln!(
-                "error: generated/{p}: edited by hand; generated files are owned by realnative"
+                "error: {}: edited by hand; generated files are owned by realnative",
+                relative.join(p).display()
             );
         }
         bail!(

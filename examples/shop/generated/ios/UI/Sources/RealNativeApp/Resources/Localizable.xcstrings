@@ -111,6 +111,50 @@
         }
       }
     },
+    "catalog.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No products match your search."
+          }
+        }
+      }
+    },
+    "catalog.loaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalog loaded"
+          }
+        }
+      }
+    },
+    "catalog.more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load more"
+          }
+        }
+      }
+    },
+    "catalog.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product catalog"
+          }
+        }
+      }
+    },
     "category.audio" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.16)
+project(RealNativeDesktop LANGUAGES CXX)
+
+add_library(realnative_widgets SHARED widgets.cpp)
+target_compile_features(realnative_widgets PRIVATE cxx_std_17)
+set_target_properties(realnative_widgets PROPERTIES LIBRARY_OUTPUT_DIRECTORY "$<1:${RN_OUTPUT}>")
+
+if(RN_TARGET STREQUAL "linux-gtk")
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk4>=4.8 gtk4-wayland)
+    target_link_libraries(realnative_widgets PRIVATE PkgConfig::GTK)
+elseif(RN_TARGET STREQUAL "linux-qt")
+    find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+    target_link_libraries(realnative_widgets PRIVATE Qt6::Widgets)
+else()
+    message(FATAL_ERROR "Select linux-gtk or linux-qt")
+endif()

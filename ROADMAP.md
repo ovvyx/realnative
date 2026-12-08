@@ -20,6 +20,7 @@ are not promised; the order is.
 - iOS 18+ and Android 7.0+ (API 24); UI tests on both platforms; a fast rebuild-and-verify loop.
 - A production app migrated from JavaScript to RealNative runs on both platforms (first releases on
   the way).
+- Experimental Linux desktop targets build single-screen apps with GTK 4 or Qt 6 Widgets on Wayland.
 
 ## Next
 
@@ -68,7 +69,7 @@ library, nothing in between at run time.
 - **macOS**: SwiftUI (shares most of the iOS runtime).
 - **Windows**: WinUI 3.
 - **Web**: generated HTML/CSS with the logic compiled to WebAssembly.
-- Linux and other targets: to be decided.
+- **Linux**: broader UI and platform module coverage for the experimental GTK and Qt targets.
 
 ## Integrations, later
 
