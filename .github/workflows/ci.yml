@@ -55,12 +55,13 @@ jobs:
     runs-on: xcode-27
     strategy:
       fail-fast: false
-      # The xcode-27 runners take only two or three jobs of a run at a time; a job left waiting for a
-      # runner for about 20 minutes is cancelled ("not acquired by Runner"). Jobs held back by
-      # max-parallel are not requested yet, so they do not time out.
-      max-parallel: 2
+      # The xcode-27 runners take only two or three jobs of a run at a time, and a job left waiting
+      # for a runner for about 20 minutes is cancelled ("not acquired by Runner"). Two jobs, each
+      # building its examples one after another, never wait for a runner.
       matrix:
-        example: [barcode, counter, documents, places, scan, shop, showcase, tasks, timezones, vault]
+        examples:
+          - barcode counter documents places scan
+          - shop showcase tasks timezones vault
     steps:
       - uses: actions/checkout@v6
         with:
@@ -70,4 +71,15 @@ jobs:
       - name: Install the CLI
         run: cargo install --path crates/realnative-cli --locked
       - name: Build
-        run: scripts/ci-example.sh ios ${{ matrix.example }}
+        # Every example is built even after one fails; the failed ones are listed at the end.
+        run: |
+          failed=()
+          for e in ${{ matrix.examples }}; do
+            echo "::group::$e"
+            scripts/ci-example.sh ios "$e" || failed+=("$e")
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::iOS build failed: ${failed[*]}"
+            exit 1
+          fi
