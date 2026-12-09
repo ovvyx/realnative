@@ -21,7 +21,7 @@
   "android/ui/src/main/res/values/strings.xml": "d167034a6d8fa9e4",
   "ios/Info.plist": "2d7703e2d1e59d7b",
   "ios/Package.swift": "063d951ea9bee755",
-  "ios/RealNative.xcconfig": "02ca90820e87300f",
+  "ios/RealNative.xcconfig": "f4469b53fc8fc6c1",
   "ios/UI/Sources/RealNativeApp/AddTaskScreen.swift": "473eeda1c77e9221",
   "ios/UI/Sources/RealNativeApp/ProjectDetailScreen.swift": "ca07ecc34b7b8906",
   "ios/UI/Sources/RealNativeApp/ProjectsScreen.swift": "6d106d6c59c4dd65",

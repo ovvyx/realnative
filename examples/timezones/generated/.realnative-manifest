@@ -11,7 +11,7 @@
   "android/ui/src/main/res/values-ru/strings.xml": "986b6103fcd7f892",
   "android/ui/src/main/res/values/strings.xml": "6dca61e122886674",
   "ios/Package.swift": "715dcb9ea130a1ee",
-  "ios/RealNative.xcconfig": "30657d40ed196345",
+  "ios/RealNative.xcconfig": "dcf912ceb3c3a8eb",
   "ios/UI/Sources/RealNativeApp/Components.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/MeetingScreen.swift": "0f634dc36d13394c",

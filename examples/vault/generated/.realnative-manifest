@@ -11,7 +11,7 @@
   "android/ui/src/main/res/values-ru/strings.xml": "2c51d03cab47edaf",
   "android/ui/src/main/res/values/strings.xml": "edb593581b51cf87",
   "ios/Package.swift": "43d3b0aa59d3127d",
-  "ios/RealNative.xcconfig": "a7cf7840caf6b2af",
+  "ios/RealNative.xcconfig": "247eb2f97d15b7dd",
   "ios/UI/Sources/RealNativeApp/Components.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
