@@ -540,14 +540,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-ir"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -556,7 +556,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "include_dir",
  "locon",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-location"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -574,11 +574,11 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-maps"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-maps-google"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -608,7 +608,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-storage"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative",
  "rusqlite",

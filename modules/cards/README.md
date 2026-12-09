@@ -12,7 +12,7 @@ Android. A view module: no adapters to pass, the views are compiled with the app
 
 1. `app-ui/Cargo.toml` (not app-logic: the module has no logic):
    ```toml
-   realnative-cards = "0.1.0-alpha.6"   # or { path = "<framework>/modules/cards" }
+   realnative-cards = "0.1.0-alpha.10"   # or { path = "<framework>/modules/cards" }
    ```
 2. Use the views in a screen:
    ```rust

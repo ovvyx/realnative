@@ -13,7 +13,7 @@ a leading 0, as the system reports it.
 
 1. `app-logic/Cargo.toml` (the contract) and `app-ui/Cargo.toml` (the camera view):
    ```toml
-   barcode-scanner = { package = "realnative-barcode-scanner", version = "0.1.0-alpha.9" }
+   barcode-scanner = { package = "realnative-barcode-scanner", version = "0.1.0-alpha.10" }
    ```
 2. Nothing to pass at startup: the adapter is UI-scoped (created with the UI). The camera
    permission and its text come from the module (`NSCameraUsageDescription`, `CAMERA`).

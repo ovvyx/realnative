@@ -73,7 +73,7 @@ Screens look the same on iOS and Android: layout is a flexbox subset (`gap`, `ju
 Requirements (macOS): Rust (stable, via [rustup](https://rustup.rs)), Xcode 26+, Android Studio with SDK and NDK, and [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) (`cargo install cargo-ndk --locked`). Step by step from a clean Mac: [realnative.dev/docs/getting-started](https://realnative.dev/docs/getting-started).
 
 ```sh
-cargo install realnative-cli --version 0.1.0-alpha.9   # installs the `realnative` command
+cargo install realnative-cli --version 0.1.0-alpha.10   # installs the `realnative` command
 
 realnative new my-app --name MyApp --bundle-id com.example.myapp
 cd my-app

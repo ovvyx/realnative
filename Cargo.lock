@@ -1112,14 +1112,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-apple-sign-in"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1129,7 +1129,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-barcode-scanner"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1139,7 +1139,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-biometrics"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "pollster",
@@ -1150,14 +1150,14 @@ dependencies = [
 
 [[package]]
 name = "realnative-cards"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative",
 ]
 
 [[package]]
 name = "realnative-cli"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "anyhow",
  "camino",
@@ -1177,7 +1177,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-clipboard"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative",
  "uniffi",
@@ -1185,7 +1185,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-datetime"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "fixed_decimal",
  "icu_calendar",
@@ -1201,7 +1201,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-files"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "mime_guess",
@@ -1213,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-firebase-push"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1223,7 +1223,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-google-sign-in"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1233,7 +1233,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-http"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "pollster",
@@ -1246,7 +1246,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-ir"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1255,7 +1255,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "include_dir",
  "locon",
@@ -1263,7 +1263,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-location"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "pollster",
@@ -1274,14 +1274,14 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "futures-lite",
 ]
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1291,7 +1291,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-maps"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1301,7 +1301,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-maps-google"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-modules-host"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative-apple-sign-in",
  "realnative-barcode-scanner",
@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-notifications"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1349,7 +1349,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-photo-picker"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1359,7 +1359,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-purchases"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-push"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1379,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-review"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-sentry"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative",
  "uniffi",
@@ -1397,7 +1397,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-speech"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1407,7 +1407,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-speech-recognition"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1417,7 +1417,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-storage"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative",
  "rusqlite",
@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-system-format"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "realnative",
  "realnative-datetime",
@@ -1440,7 +1440,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-text-recognition"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "async-trait",
  "realnative",

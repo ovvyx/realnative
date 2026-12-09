@@ -9,7 +9,7 @@ address). iOS: **Core Location** and `CLGeocoder`; Android: the system **Locatio
 
 1. `app-logic/Cargo.toml`:
    ```toml
-   location = { package = "realnative-location", version = "0.1.0-alpha.9" }
+   location = { package = "realnative-location", version = "0.1.0-alpha.10" }
    ```
 2. Nothing to pass at startup (UI-scoped). The permission text comes from the module
    (`NSLocationWhenInUseUsageDescription`; Android fine and coarse location).

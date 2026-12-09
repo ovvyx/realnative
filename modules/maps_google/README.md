@@ -10,7 +10,7 @@ Without it (or without a key) the same call draws Apple Maps.
 1. iOS only, in `app-logic/Cargo.toml`:
    ```toml
    [target.'cfg(target_os = "ios")'.dependencies]
-   maps-google = { package = "realnative-maps-google", version = "0.1.0-alpha.9" }
+   maps-google = { package = "realnative-maps-google", version = "0.1.0-alpha.10" }
    ```
 2. A key for the Maps SDK for iOS (separate from the Android one: a key has one kind of app
    restriction):
