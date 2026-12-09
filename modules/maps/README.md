@@ -8,7 +8,7 @@ a map and moves its camera; taps, long presses and the visible region come back 
 
 1. `app-logic/Cargo.toml` (the contract) and `app-ui/Cargo.toml` (the map view):
    ```toml
-   maps = { package = "realnative-maps", version = "0.1.0-alpha.10" }
+   maps = { package = "realnative-maps", version = "0.1.0-alpha.11" }
    ```
 2. Nothing to pass at startup: the adapter is UI-scoped (created with the UI).
 3. Android: a Google Maps API key (below). iOS needs nothing.

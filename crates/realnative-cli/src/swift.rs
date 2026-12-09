@@ -1558,8 +1558,18 @@ impl Gen<'_> {
                     let v = match arg {
                         Arg::View(n) => {
                             let mut body = String::new();
-                            // Slot content keeps its own size (as on Android); the native view places it.
-                            self.node(&mut body, n, d + 3, &Fill::none());
+                            // Slot content keeps its own size; the native view places it. `.flex(n)`
+                            // on its root takes the whole size offered, as on a screen's root (Compose:
+                            // a native view that fills its slot gives it the whole size anyway).
+                            let fill = if root_grows(n) {
+                                Fill {
+                                    h: "true".into(),
+                                    ..Fill::width()
+                                }
+                            } else {
+                                Fill::none()
+                            };
+                            self.node(&mut body, n, d + 3, &fill);
                             format!("{{ RNDeferred {{\n{body}{i}    }} }}")
                         }
                         other => self.arg(other),
