@@ -31,6 +31,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import uniffi.purchases.PaymentMode
 import uniffi.purchases.PricingPhase
 import uniffi.purchases.ProductKind
@@ -72,13 +73,14 @@ private fun Context.activity(): Activity? {
     return null
 }
 
+private const val CONNECT_TIMEOUT_MS = 10_000L
+
 class PlayPurchases internal constructor(private val context: Context) : Purchases, PurchasesUpdatedListener {
     // Main thread only.
     internal var activity: Activity? = null
-    private val client = BillingClient.newBuilder(context)
-        .setListener(this)
-        .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().enablePrepaidPlans().build())
-        .build()
+    // Replaced when Google Play never answers a connection attempt (see `connected`).
+    @Volatile
+    private var client = newClient()
     private val connecting = Mutex()
     private val details = mutableMapOf<String, ProductDetails>()
     private var pending: CompletableDeferred<PurchaseResult>? = null
@@ -91,16 +93,43 @@ class PlayPurchases internal constructor(private val context: Context) : Purchas
 
     // ---- Connection
 
+    private fun newClient() = BillingClient.newBuilder(context)
+        .setListener(this)
+        .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().enablePrepaidPlans().build())
+        // Calls made after Google Play drops the service reconnect first instead of failing.
+        .enableAutoServiceReconnection()
+        .build()
+
     private suspend fun connected() = connecting.withLock {
         if (client.isReady) return@withLock
-        val result = suspendCancellableCoroutine { cont ->
-            client.startConnection(object : BillingClientStateListener {
-                override fun onBillingSetupFinished(result: BillingResult) {
-                    if (cont.isActive) cont.resume(result)
-                }
+        val attempt = client
+        // A Play Store that is stuck (frozen, updating) may never answer the bind: without a limit
+        // every later call would wait behind this one forever.
+        val result = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                attempt.startConnection(object : BillingClientStateListener {
+                    override fun onBillingSetupFinished(result: BillingResult) {
+                        if (cont.isActive) cont.resume(result)
+                    }
 
-                override fun onBillingServiceDisconnected() {}
-            })
+                    override fun onBillingServiceDisconnected() {
+                        if (cont.isActive) {
+                            cont.resume(
+                                BillingResult.newBuilder()
+                                    .setResponseCode(BillingClient.BillingResponseCode.SERVICE_DISCONNECTED)
+                                    .setDebugMessage("the billing service disconnected while connecting")
+                                    .build(),
+                            )
+                        }
+                    }
+                })
+            }
+        }
+        if (result == null) {
+            // The next call binds afresh rather than waiting on the stuck attempt.
+            attempt.endConnection()
+            client = newClient()
+            throw PurchasesException.Unavailable("Google Play billing: no answer in ${CONNECT_TIMEOUT_MS / 1000} s")
         }
         if (result.responseCode != BillingClient.BillingResponseCode.OK) throw error(result)
     }

@@ -2,7 +2,7 @@
 
 Crash and error reports to Sentry for RealNative apps, with Sentry's own SDKs: sentry-cocoa on iOS,
 sentry-android (with the NDK part) on Android. Crashes are reported by the SDKs, also crashes in
-Rust code; Rust panics are reported with their message and backtrace; app logic reports the errors
+Rust code; Rust panics are reported with their message and backtrace (each frame as library + offset, to resolve with the release's unstripped library); app logic reports the errors
 it handled.
 
 ```rust

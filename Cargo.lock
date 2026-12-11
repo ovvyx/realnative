@@ -3,6 +3,21 @@
 version = 4
 
 [[package]]
+name = "addr2line"
+version = "0.25.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b5d307320b3181d6d7954e663bd7c774a838b8220fe0593c86d9fb09f498b4b"
+dependencies = [
+ "gimli",
+]
+
+[[package]]
+name = "adler2"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+
+[[package]]
 name = "anstream"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -127,6 +142,21 @@ name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+
+[[package]]
+name = "backtrace"
+version = "0.3.76"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bb531853791a215d7c62a30daf0dde835f381ab5de4589cfe7c649d2cbe92bd6"
+dependencies = [
+ "addr2line",
+ "cfg-if",
+ "libc",
+ "miniz_oxide",
+ "object",
+ "rustc-demangle",
+ "windows-link",
+]
 
 [[package]]
 name = "basic-toml"
@@ -381,6 +411,12 @@ dependencies = [
  "libc",
  "r-efi",
 ]
+
+[[package]]
+name = "gimli"
+version = "0.32.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e629b9b98ef3dd8afe6ca2bd0f89306cec16d43d907889945bc5d6687f2f13c7"
 
 [[package]]
 name = "glob"
@@ -964,6 +1000,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
+name = "miniz_oxide"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
+dependencies = [
+ "adler2",
+]
+
+[[package]]
 name = "nom"
 version = "7.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1010,6 +1055,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "object"
+version = "0.37.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff76201f031d8863c38aa7f905eca4f53abbfa15f609db4277d44cd8938f33fe"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
@@ -1112,14 +1166,14 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "realnative"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "realnative-macros",
 ]
 
 [[package]]
 name = "realnative-apple-sign-in"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1129,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-barcode-scanner"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1139,7 +1193,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-biometrics"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "pollster",
@@ -1150,14 +1204,14 @@ dependencies = [
 
 [[package]]
 name = "realnative-cards"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "realnative",
 ]
 
 [[package]]
 name = "realnative-cli"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "anyhow",
  "camino",
@@ -1177,7 +1231,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-clipboard"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "realnative",
  "uniffi",
@@ -1185,7 +1239,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-datetime"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "fixed_decimal",
  "icu_calendar",
@@ -1201,7 +1255,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-files"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "mime_guess",
@@ -1213,7 +1267,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-firebase-push"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1223,7 +1277,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-google-sign-in"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1233,7 +1287,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-http"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "pollster",
@@ -1246,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-ir"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1255,7 +1309,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-l10n"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "include_dir",
  "locon",
@@ -1263,7 +1317,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-location"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "pollster",
@@ -1274,14 +1328,14 @@ dependencies = [
 
 [[package]]
 name = "realnative-logic"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "futures-lite",
 ]
 
 [[package]]
 name = "realnative-macros"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1291,7 +1345,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-maps"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1301,7 +1355,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-maps-google"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1311,7 +1365,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-modules-host"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "realnative-apple-sign-in",
  "realnative-barcode-scanner",
@@ -1325,6 +1379,7 @@ dependencies = [
  "realnative-maps",
  "realnative-maps-google",
  "realnative-notifications",
+ "realnative-pdf",
  "realnative-photo-picker",
  "realnative-purchases",
  "realnative-push",
@@ -1339,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-notifications"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1348,8 +1403,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "realnative-pdf"
+version = "0.1.0-alpha.12"
+dependencies = [
+ "async-trait",
+ "pollster",
+ "realnative",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
 name = "realnative-photo-picker"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1359,7 +1425,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-purchases"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1369,7 +1435,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-push"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1379,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-review"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1389,15 +1455,17 @@ dependencies = [
 
 [[package]]
 name = "realnative-sentry"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
+ "backtrace",
+ "libc",
  "realnative",
  "uniffi",
 ]
 
 [[package]]
 name = "realnative-speech"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1407,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-speech-recognition"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1417,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-storage"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "realnative",
  "rusqlite",
@@ -1430,7 +1498,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-system-format"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "realnative",
  "realnative-datetime",
@@ -1440,7 +1508,7 @@ dependencies = [
 
 [[package]]
 name = "realnative-text-recognition"
-version = "0.1.0-alpha.11"
+version = "0.1.0-alpha.12"
 dependencies = [
  "async-trait",
  "realnative",
@@ -1477,6 +1545,12 @@ dependencies = [
  "smallvec",
  "sqlite-wasm-rs",
 ]
+
+[[package]]
+name = "rustc-demangle"
+version = "0.1.28"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
 
 [[package]]
 name = "rustc-hash"

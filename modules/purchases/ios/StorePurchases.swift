@@ -194,8 +194,9 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
             }
         }
         let result: Product.PurchaseResult
+        let scene = await Self.scene()
         do {
-            if let scene = await Self.scene() {
+            if let scene {
                 result = try await product.purchase(confirmIn: scene, options: options)
             } else {
                 result = try await product.purchase(options: options)
@@ -203,7 +204,10 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
         } catch StoreKitError.userCancelled {
             return .cancelled
         } catch {
-            throw Self.storeError(error)
+            // Where it failed and in which window, for the reports: StoreKit's own description
+            // rarely tells a sheet that never came up from a purchase the store refused.
+            let state = await MainActor.run { scene.map { Self.describe($0.activationState) } ?? "none" }
+            throw Self.storeError(error, context: "purchase of \(product.id), scene \(state)")
         }
         switch result {
         case .success(let verification):
@@ -451,7 +455,9 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
     /// A verified transaction as a purchase, kept until it is finished.
     private func keep(_ verification: VerificationResult<Transaction>) async throws -> StorePurchase {
         guard case .verified(let t) = verification else {
-            throw PurchasesError.Store(code: .serviceError, detail: "the App Store could not verify the transaction")
+            var why = ""
+            if case .unverified(let t, let e) = verification { why = " \(t.productID) \(t.id): \(e) [\(Self.codes(e))]" }
+            throw PurchasesError.Store(code: .serviceError, detail: "the App Store could not verify the transaction\(why)")
         }
         lock.withLock { unfinished[t.id] = t }
         var renews = false
@@ -475,9 +481,43 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
         )
     }
 
+    /// The window the purchase sheet is anchored to: the one with the key window (where the user
+    /// tapped), else an active one, else one in the foreground (an iPhone app in an iPad window may
+    /// be inactive while a system sheet is over it), else any.
     @MainActor private static func scene() -> UIWindowScene? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        return scenes.first { $0.activationState == .foregroundActive && $0.windows.contains(where: \.isKeyWindow) }
+            ?? scenes.first { $0.activationState == .foregroundActive }
+            ?? scenes.first { $0.activationState == .foregroundInactive }
+            ?? scenes.first
+    }
+
+    private static func describe(_ s: UIScene.ActivationState) -> String {
+        switch s {
+        case .foregroundActive: "active"
+        case .foregroundInactive: "inactive"
+        case .background: "background"
+        case .unattached: "unattached"
+        @unknown default: "unknown"
+        }
+    }
+
+    /// The error's domain and code, and those of the errors under it.
+    private static func codes(_ error: Error) -> String {
+        var e: NSError? = error as NSError
+        var parts: [String] = []
+        while let n = e, parts.count < 4 {
+            parts.append("\(n.domain) \(n.code)")
+            e = n.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return parts.joined(separator: " < ")
+    }
+
+    private static func storeError(_ error: Error, context: String) -> PurchasesError {
+        switch storeError(error) {
+        case let .Store(code, detail): .Store(code: code, detail: "\(context): \(detail) [\(codes(error))]")
+        case let other: other
+        }
     }
 
     private static func storeError(_ error: Error) -> PurchasesError {

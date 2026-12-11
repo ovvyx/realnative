@@ -86,7 +86,48 @@ fn describe(info: &std::panic::PanicHookInfo<'_>) -> (String, String) {
         .or_else(|| info.payload().downcast_ref::<String>().cloned())
         .unwrap_or_else(|| "panic".into());
     let place = info.location().map(|l| format!(" at {}:{}", l.file(), l.line())).unwrap_or_default();
-    (format!("{text}{place}"), std::backtrace::Backtrace::force_capture().to_string())
+    (format!("{text}{place}"), frames())
+}
+
+/// The panicking thread's frames, one per line: the library and the offset in it
+/// (`libapp_logic.so+0x1a2b3c`), then the name where this process can resolve one. Release apps
+/// rarely can (on Android the library stays inside the APK), so the offsets are what count: with
+/// the same build's unstripped library they resolve on a Mac (`llvm-addr2line -fCe libapp_logic.so
+/// 0x1a2b3b` on Android, `atos` with the dSYM on iOS; return addresses, so one byte less).
+fn frames() -> String {
+    use std::fmt::Write;
+    let mut out = String::new();
+    let mut n = 0;
+    backtrace::trace(|frame| {
+        let ip = frame.ip() as usize;
+        let mut name = None;
+        backtrace::resolve_frame(frame, |s| {
+            name = name.take().or_else(|| s.name().map(|n| n.to_string()));
+        });
+        let _ = writeln!(out, "{n}: {}{}", module_offset(ip), name.map(|n| format!(" {n}")).unwrap_or_default());
+        n += 1;
+        n < 100
+    });
+    out
+}
+
+/// `library+0xoffset` for an address in a loaded library or executable.
+#[cfg(unix)]
+fn module_offset(ip: usize) -> String {
+    // SAFETY: dladdr only reads the loader's tables and fills `info`; the name it points to lives as
+    // long as the library stays loaded, which it does while its code is on this stack.
+    let mut info: libc::Dl_info = unsafe { std::mem::zeroed() };
+    if unsafe { libc::dladdr(ip as *const libc::c_void, &mut info) } == 0 || info.dli_fname.is_null() {
+        return format!("{ip:#x}");
+    }
+    let path = unsafe { std::ffi::CStr::from_ptr(info.dli_fname) }.to_string_lossy();
+    let library = path.rsplit('/').next().unwrap_or(&path);
+    format!("{library}+{:#x}", ip.wrapping_sub(info.dli_fbase as usize))
+}
+
+#[cfg(not(unix))]
+fn module_offset(ip: usize) -> String {
+    format!("{ip:#x}")
 }
 
 #[cfg(test)]
@@ -108,6 +149,8 @@ mod tests {
         fn set_tag(&self, _: String, _: String) {}
         fn capture_panic(&self, message: String, backtrace: String) {
             assert!(!backtrace.is_empty());
+            #[cfg(unix)]
+            assert!(backtrace.lines().any(|l| l.contains("+0x")), "{backtrace}");
             self.0.lock().unwrap().push(format!("panic {message}"));
         }
     }

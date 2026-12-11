@@ -16,5 +16,9 @@ publish.workspace = true
 name = "sentry"
 
 [dependencies]
+backtrace = "0.3"
 realnative.workspace = true
 uniffi = "=0.32.2"
+
+[target."cfg(unix)".dependencies]
+libc = "0.2"
