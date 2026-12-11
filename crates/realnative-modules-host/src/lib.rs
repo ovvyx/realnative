@@ -12,6 +12,7 @@ pub use location;
 pub use maps;
 pub use maps_google;
 pub use notifications;
+pub use pdf;
 pub use photo_picker;
 pub use purchases;
 pub use push;

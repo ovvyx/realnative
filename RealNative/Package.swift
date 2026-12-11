@@ -31,6 +31,7 @@ let modules: [(product: String, dir: String, lib: String)] = [
     ("LocationUI", "location", "location"),
     ("MapsUI", "maps", "maps"),
     ("NotificationsUI", "notifications", "notifications"),
+    ("PdfUI", "pdf", "pdf"),
     ("PhotoPickerUI", "photo_picker", "photo_picker"),
     ("PurchasesUI", "purchases", "purchases"),
     ("PushUI", "push", "push"),

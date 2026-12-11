@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [barcode, counter, documents, places, scan, shop, showcase, tasks, timezones, vault]
+        example: [barcode, counter, documents, places, reader, scan, shop, showcase, tasks, timezones, vault]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -60,7 +60,7 @@ jobs:
       # building its examples one after another, never wait for a runner.
       matrix:
         examples:
-          - barcode counter documents places scan
+          - barcode counter documents places reader scan
           - shop showcase tasks timezones vault
     steps:
       - uses: actions/checkout@v6

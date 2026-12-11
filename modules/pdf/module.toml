@@ -1,0 +1,4 @@
+name = "pdf"
+# iOS: product of the RealNative Swift package (PDFKit); Android: Gradle module `:realnative-pdf` (PDFium
+# through io.legere:pdfiumandroid).
+ios_product = "PdfUI"

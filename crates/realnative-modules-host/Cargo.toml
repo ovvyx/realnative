@@ -24,6 +24,7 @@ location = { package = "realnative-location", path = "../../modules/location" }
 maps = { package = "realnative-maps", path = "../../modules/maps" }
 maps-google = { package = "realnative-maps-google", path = "../../modules/maps_google" }
 notifications = { package = "realnative-notifications", path = "../../modules/notifications" }
+pdf = { package = "realnative-pdf", path = "../../modules/pdf" }
 photo-picker = { package = "realnative-photo-picker", path = "../../modules/photo_picker" }
 purchases = { package = "realnative-purchases", path = "../../modules/purchases" }
 push = { package = "realnative-push", path = "../../modules/push" }

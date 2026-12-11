@@ -16,7 +16,8 @@ are not promised; the order is.
   Google and Apple (both on iOS and Android), clipboard, photo picker and camera, QR and barcode scanning, biometrics (Face ID / Touch ID / BiometricPrompt, secrets and signing keys behind them), maps (Apple and Google on iOS, Google on Android) and location, text recognition,
   text to speech, speech recognition; dates and times (jiff, formatted in the app's language with
   ICU4X, or by the platform with the user's system settings); files (document picker, saving a copy,
-  share sheet, opening a file in another app).
+  share sheet, opening a file in another app); a PDF viewer (PDFKit, PDFium: pages, zoom,
+  links, table of contents, search, passwords).
 - iOS 18+ and Android 7.0+ (API 24); UI tests on both platforms; a fast rebuild-and-verify loop.
 - A production app migrated from JavaScript to RealNative runs on both platforms (first releases on
   the way).
@@ -34,7 +35,6 @@ are not promised; the order is.
   - BottomSheet
   - Slider
   - Form's elements (dropdown, checkboxes, radio buttons, datepicker etc.)
-  - PDF viewer
   - Audio player (background playback, lock-screen controls)
   - Video player (full screen, picture in picture)
   - In-app camera view (live preview, photo and video capture, front/back, flash, zoom) and video
