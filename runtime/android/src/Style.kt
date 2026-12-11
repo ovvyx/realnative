@@ -155,13 +155,15 @@ fun RNText(
     color: Color = RNColor.text,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
+    /** `adjusts_font_size_to_fit`: the smallest fraction of the font size it may shrink to (1: off). */
+    minimumScale: Float = 1f,
     uppercase: Boolean = false,
     letterSpacing: Float = 0f,
     markdown: Boolean = false,
     textAlign: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start,
     underline: Boolean = false,
     strikethrough: Boolean = false,
-) = RNText(text, style.spec, color, modifier, maxLines, uppercase, letterSpacing, markdown, textAlign, underline, strikethrough)
+) = RNText(text, style.spec, color, modifier, maxLines, minimumScale, uppercase, letterSpacing, markdown, textAlign, underline, strikethrough)
 
 /** Text in a theme font. */
 @Composable
@@ -171,6 +173,8 @@ fun RNText(
     color: Color = RNColor.text,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
+    /** `adjusts_font_size_to_fit`: the smallest fraction of the font size it may shrink to (1: off). */
+    minimumScale: Float = 1f,
     uppercase: Boolean = false,
     letterSpacing: Float = 0f,
     markdown: Boolean = false,
@@ -202,8 +206,16 @@ fun RNText(
     }
     val shown = if (uppercase) text.uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale) else text
     val overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-    if (markdown) BasicText(rnMarkdown(shown), modifier, style = ts, maxLines = maxLines, overflow = overflow)
-    else BasicText(shown, modifier, style = ts, maxLines = maxLines, overflow = overflow)
+    // The font steps down (to `minimumScale` of its size) until the text fits its lines and width.
+    val autoSize = if (minimumScale < 1f) with(density) {
+        androidx.compose.foundation.text.TextAutoSize.StepBased(
+            minFontSize = (style.size * k * minimumScale).dp.toSp(),
+            maxFontSize = (style.size * k).dp.toSp(),
+            stepSize = 0.5.dp.toSp(),
+        )
+    } else null
+    if (markdown) BasicText(rnMarkdown(shown), modifier, style = ts, maxLines = maxLines, overflow = overflow, autoSize = autoSize)
+    else BasicText(shown, modifier, style = ts, maxLines = maxLines, overflow = overflow, autoSize = autoSize)
 }
 
 /** Box modifiers in one fixed order: explicit size → background (fills the padded box) → padding. */

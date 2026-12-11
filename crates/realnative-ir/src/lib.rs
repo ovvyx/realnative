@@ -99,6 +99,10 @@ pub struct TextOpts {
     /// A line under / through the text.
     pub underline: bool,
     pub strikethrough: bool,
+    /// `adjusts_font_size_to_fit()`: the font gets smaller (down to `minimum_font_scale`, else 0.1 of
+    /// it) until the text fits its lines and width.
+    pub fit: bool,
+    pub min_font_scale: Option<f64>,
 }
 
 /// How the lines of a text line up in its box.
@@ -313,6 +317,8 @@ pub enum Direction {
 #[derive(Debug, Clone, Default)]
 pub struct Mods {
     pub flex: Option<f64>,
+    /// `flex_shrink(n)`: a share of an overflowing line given up.
+    pub flex_shrink: Option<f64>,
     pub width: Option<f64>,
     pub height: Option<f64>,
     pub padding_h: f64,
@@ -3104,6 +3110,18 @@ impl Ctx {
                 opts.max_lines = Some(n as u32);
                 return Ok(());
             }
+            ("adjusts_font_size_to_fit", Node::Text { opts, .. }, []) => {
+                opts.fit = true;
+                return Ok(());
+            }
+            ("minimum_font_scale", Node::Text { opts, .. }, [a]) => {
+                let v = float(a)?;
+                if !(v > 0.0 && v <= 1.0) {
+                    return err(a, "`minimum_font_scale` is a fraction of the font size, above 0 and at most 1");
+                }
+                opts.min_font_scale = Some(v);
+                return Ok(());
+            }
             ("uppercase", Node::Text { opts, .. }, []) => {
                 opts.uppercase = true;
                 return Ok(());
@@ -3198,6 +3216,13 @@ impl Ctx {
         };
         match (m.as_str(), args.as_slice()) {
             ("flex", [a]) => mods.flex = Some(float(a)?),
+            ("flex_shrink", [a]) => {
+                let v = float(a)?;
+                if v < 0.0 {
+                    return err(a, "`flex_shrink` is a factor, at least 0");
+                }
+                mods.flex_shrink = Some(v);
+            }
             ("width", [a]) => mods.width = Some(float(a)?),
             ("height", [a]) => mods.height = Some(float(a)?),
             ("padding", [a]) => {

@@ -199,6 +199,8 @@ public struct RNText: View {
     let style: RNTextStyle
     let color: Color
     let maxLines: Int?
+    /// `adjusts_font_size_to_fit`: the smallest fraction of the font size it may shrink to (1: off).
+    let minimumScale: CGFloat
     let uppercase: Bool
     let letterSpacing: CGFloat
     let markdown: Bool
@@ -210,7 +212,7 @@ public struct RNText: View {
 
     public init(
         _ text: String, style: RNTextStyle = .body, color: Color = RNColor.text, maxLines: Int? = nil,
-        uppercase: Bool = false, textAlign: TextAlignment = .leading, letterSpacing: CGFloat = 0,
+        minimumScale: CGFloat = 1, uppercase: Bool = false, textAlign: TextAlignment = .leading, letterSpacing: CGFloat = 0,
         markdown: Bool = false, underline: Bool = false, strikethrough: Bool = false
     ) {
         self.textAlign = textAlign
@@ -220,6 +222,7 @@ public struct RNText: View {
         self.style = style
         self.color = color
         self.maxLines = maxLines
+        self.minimumScale = minimumScale
         self.uppercase = uppercase
         self.letterSpacing = letterSpacing
         self.markdown = markdown
@@ -257,6 +260,7 @@ public struct RNText: View {
                 .strikethrough(strikethrough)
                 .lineSpacing(extra)
                 .lineLimit(maxLines)
+                .minimumScaleFactor(minimumScale)
                 .truncationMode(.tail)
                 .foregroundStyle(color)
                 .multilineTextAlignment(textAlign)

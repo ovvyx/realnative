@@ -1012,6 +1012,9 @@ impl Gen<'_> {
                 if let Some(n) = opts.max_lines {
                     extra.push_str(&format!(", maxLines: {n}"));
                 }
+                if opts.fit {
+                    extra.push_str(&format!(", minimumScale: {}", num(opts.min_font_scale.unwrap_or(0.1))));
+                }
                 if opts.uppercase {
                     extra.push_str(", uppercase: true");
                 }
@@ -1794,6 +1797,9 @@ fn modifiers(o: &mut String, i: &str, m: &Mods, fill: &Fill, heading: bool, over
     if let Some(g) = fill.grow {
         let _ = writeln!(o, "{i}    .rnGrow({})", num(g));
     }
+    if let Some(k) = m.flex_shrink {
+        let _ = writeln!(o, "{i}    .rnShrink({})", num(k));
+    }
 }
 
 /// `RNAnim.easeInOut(250)` / `RNAnim.spring(0.4, 0.8)`.
@@ -2234,7 +2240,11 @@ pub(crate) fn inset_args(
 
 /// A screen root with `.flex(n > 0)` takes the whole screen height.
 pub(crate) fn root_grows(n: &Node) -> bool {
-    n.mods().and_then(|m| m.flex).is_some_and(|g| g > 0.0)
+    match n {
+        // `each(..)` places its rows where it stands: a row's own `.flex(n)` counts.
+        Node::List { body, props, .. } if props.each => root_grows(body),
+        _ => n.mods().and_then(|m| m.flex).is_some_and(|g| g > 0.0),
+    }
 }
 
 /// `flex(..)` on a scroll view's content (`flexGrow` of a content container): the content is at least

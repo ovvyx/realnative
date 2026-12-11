@@ -108,6 +108,13 @@ impl View {
         self
     }
 
+    /// Shrink factor along the parent's main axis (`flexShrink`): when the children are longer than
+    /// the stack, this one gives up a share of the overflow (by the factor times its size) and is laid
+    /// out at the smaller size, so a long text wraps or shrinks inside the stack instead of overflowing.
+    pub fn flex_shrink(self, shrink: f64) -> View {
+        self
+    }
+
     pub fn width(self, value: f64) -> View {
         self
     }

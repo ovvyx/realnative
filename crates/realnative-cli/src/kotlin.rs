@@ -792,6 +792,9 @@ impl Gen<'_> {
                 if let Some(n) = opts.max_lines {
                     extra.push_str(&format!(", maxLines = {n}"));
                 }
+                if opts.fit {
+                    extra.push_str(&format!(", minimumScale = {}f", num(opts.min_font_scale.unwrap_or(0.1))));
+                }
                 if opts.uppercase {
                     extra.push_str(", uppercase = true");
                 }
@@ -1582,6 +1585,9 @@ fn modifier_chain(base: &str, m: &Mods, grow: Option<f64>, heading: bool) -> Str
     let mut out = base.to_string();
     if let Some(g) = grow {
         let _ = write!(out, ".rnGrow({})", num_f(g));
+    }
+    if let Some(k) = m.flex_shrink {
+        let _ = write!(out, ".rnShrink({})", num_f(k));
     }
     if let Some(a) = m.align_self {
         let _ = write!(out, ".rnAlignSelf(FlexAlign.{})", align_name(a));

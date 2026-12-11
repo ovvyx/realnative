@@ -22,15 +22,18 @@ public struct FlexStyle: Sendable {
 
 public struct FlexChild {
     public var grow: Double
+    /// `flex_shrink(n)`: when the line is longer than the container, this child gives up a share of
+    /// the overflow (by `n` × its size, as CSS) and is measured again at the smaller size.
+    public var shrink: Double
     /// The child has its own width (`width(..)`), which a stretching column keeps.
     public var fixedWidth: Bool
     /// `align_self(..)`: this child's alignment instead of the container's.
     public var alignSelf: FlexAlign?
     /// (width proposal, height proposal) → (width, height)
     public var measure: (Proposal, Proposal) -> (w: Double, h: Double)
-    public init(grow: Double = 0, fixedWidth: Bool = false, alignSelf: FlexAlign? = nil,
+    public init(grow: Double = 0, shrink: Double = 0, fixedWidth: Bool = false, alignSelf: FlexAlign? = nil,
                 measure: @escaping (Proposal, Proposal) -> (w: Double, h: Double)) {
-        self.grow = grow; self.fixedWidth = fixedWidth; self.alignSelf = alignSelf; self.measure = measure
+        self.grow = grow; self.shrink = shrink; self.fixedWidth = fixedWidth; self.alignSelf = alignSelf; self.measure = measure
     }
 }
 
@@ -81,6 +84,21 @@ public func flexLayout(_ s: FlexStyle, _ children: [FlexChild], width: Proposal,
     for line in lines {
         var used = s.gap * Double(max(0, line.count - 1))
         for i in line where children[i].grow <= 0 { sizes[i] = m(i, atMostMain); used += sizes[i].main }
+        // Too long: shrinking children give up the overflow in proportion to shrink × size (CSS).
+        if let mm = mainMax, used > mm {
+            let shrinking = line.filter { children[$0].grow <= 0 && children[$0].shrink > 0 }
+            let weight = shrinking.reduce(0.0) { $0 + children[$1].shrink * sizes[$1].main }
+            if weight > 0 {
+                let over = used - mm
+                for i in shrinking {
+                    let target = max(0, sizes[i].main - over * children[i].shrink * sizes[i].main / weight)
+                    let r = m(i, .atMost(target))
+                    used -= sizes[i].main
+                    sizes[i] = (min(r.main, target), r.cross)
+                    used += sizes[i].main
+                }
+            }
+        }
         let totalGrow = line.reduce(0.0) { $0 + max(0, children[$1].grow) }
         let free = max(0, (mainMax ?? used) - used)
         for i in line where children[i].grow > 0 {

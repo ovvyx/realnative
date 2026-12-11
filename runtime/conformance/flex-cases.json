@@ -728,5 +728,125 @@
     ]
    ]
   }
+ },
+ {
+  "name": "row-shrink-text-takes-what-is-left",
+  "style": {
+   "direction": "row",
+   "gap": 10
+  },
+  "width": 200,
+  "children": [
+   {
+    "w": 40,
+    "h": 20
+   },
+   {
+    "text": 30,
+    "charW": 10,
+    "lineH": 20,
+    "shrink": 1
+   }
+  ],
+  "expect": {
+   "size": [
+    200,
+    40
+   ],
+   "frames": [
+    [
+     0,
+     0,
+     40,
+     20
+    ],
+    [
+     50,
+     0,
+     150,
+     40
+    ]
+   ]
+  }
+ },
+ {
+  "name": "row-shrink-by-size",
+  "style": {
+   "direction": "row"
+  },
+  "width": 150,
+  "children": [
+   {
+    "text": 20,
+    "charW": 10,
+    "lineH": 10,
+    "shrink": 1
+   },
+   {
+    "text": 10,
+    "charW": 10,
+    "lineH": 10,
+    "shrink": 1
+   }
+  ],
+  "expect": {
+   "size": [
+    150,
+    30
+   ],
+   "frames": [
+    [
+     0,
+     0,
+     90,
+     30
+    ],
+    [
+     90,
+     0,
+     60,
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "name": "row-no-shrink-overflows",
+  "style": {
+   "direction": "row",
+   "gap": 10
+  },
+  "width": 200,
+  "children": [
+   {
+    "w": 40,
+    "h": 20
+   },
+   {
+    "text": 30,
+    "charW": 10,
+    "lineH": 20
+   }
+  ],
+  "expect": {
+   "size": [
+    250,
+    40
+   ],
+   "frames": [
+    [
+     0,
+     0,
+     40,
+     20
+    ],
+    [
+     50,
+     0,
+     200,
+     40
+    ]
+   ]
+  }
  }
 ]

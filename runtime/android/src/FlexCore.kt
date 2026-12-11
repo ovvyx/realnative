@@ -27,6 +27,8 @@ class FlexChild(
     val grow: Double = 0.0,
     val fixedWidth: Boolean = false,
     val alignSelf: FlexAlign? = null,
+    /** `flex_shrink(n)`: when the line is longer than the container, this child gives up a share of the overflow (by `n` × its size, as CSS) and is measured again at the smaller size. */
+    val shrink: Double = 0.0,
     val measure: (Proposal, Proposal) -> Pair<Double, Double>,
 )
 data class FlexFrame(val x: Double, val y: Double, val w: Double, val h: Double)
@@ -72,6 +74,21 @@ fun flexLayout(s: FlexStyle, children: List<FlexChild>, width: Proposal, height:
     for (line in lines) {
         var used = s.gap * maxOf(0, line.size - 1)
         for (i in line) if (children[i].grow <= 0) { sizes[i] = m(i, atMostMain); used += sizes[i].first }
+        // Too long: shrinking children give up the overflow in proportion to shrink × size (CSS).
+        if (mainMax != null && used > mainMax) {
+            val shrinking = line.filter { children[it].grow <= 0 && children[it].shrink > 0 }
+            val weight = shrinking.sumOf { children[it].shrink * sizes[it].first }
+            if (weight > 0) {
+                val over = used - mainMax
+                for (i in shrinking) {
+                    val target = maxOf(0.0, sizes[i].first - over * children[i].shrink * sizes[i].first / weight)
+                    val r = m(i, Proposal.AtMost(target))
+                    used -= sizes[i].first
+                    sizes[i] = Pair(minOf(r.first, target), r.second)
+                    used += sizes[i].first
+                }
+            }
+        }
         val totalGrow = line.sumOf { maxOf(0.0, children[it].grow) }
         val free = maxOf(0.0, (mainMax ?: used) - used)
         for (i in line) if (children[i].grow > 0) {

@@ -19,6 +19,18 @@ impl View {
         self
     }
 
+    /// The font gets smaller until the text fits its width and `max_lines` (`adjustsFontSizeToFit`),
+    /// down to `minimum_font_scale` of its size. Off unless set: a long word on one line,
+    /// `.max_lines(1).adjusts_font_size_to_fit()`.
+    pub fn adjusts_font_size_to_fit(self) -> View {
+        self
+    }
+
+    /// The smallest font `adjusts_font_size_to_fit` goes to, as a fraction of the size (default 0.1).
+    pub fn minimum_font_scale(self, scale: f64) -> View {
+        self
+    }
+
     /// `**bold**` and `*italic*` inside the text are styled (inline emphasis from data).
     pub fn markdown(self) -> View {
         self

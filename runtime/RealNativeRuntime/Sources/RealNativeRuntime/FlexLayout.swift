@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct FlexGrowKey: LayoutValueKey { static let defaultValue: Double = 0 }
+struct FlexShrinkKey: LayoutValueKey { static let defaultValue: Double = 0 }
 struct FlexFixedWidthKey: LayoutValueKey { static let defaultValue = false }
 struct FlexAlignSelfKey: LayoutValueKey { static let defaultValue: FlexAlign? = nil }
 
@@ -34,7 +35,7 @@ public struct FlexLayout: Layout {
     private func run(_ w: Proposal, _ h: Proposal, _ subviews: Subviews) -> FlexResult {
         let column = style.direction == .column
         let children = subviews.map { sv in
-            FlexChild(grow: sv[FlexGrowKey.self], fixedWidth: sv[FlexFixedWidthKey.self], alignSelf: sv[FlexAlignSelfKey.self]) { w, h in
+            FlexChild(grow: sv[FlexGrowKey.self], shrink: sv[FlexShrinkKey.self], fixedWidth: sv[FlexFixedWidthKey.self], alignSelf: sv[FlexAlignSelfKey.self]) { w, h in
                 func c(_ p: Proposal) -> CGFloat? { p.bound.map { CGFloat($0) } }
                 // A column measures its children at their own width when its width is not fixed
                 // ("at most"): children that fill their width (stretch) would otherwise report the
@@ -71,6 +72,9 @@ public struct FlexLayout: Layout {
 public extension View {
     /// `flex(n)` from Rust: grow factor read by the parent `FlexLayout`. Must be the outermost modifier.
     func rnGrow(_ grow: Double) -> some View { layoutValue(key: FlexGrowKey.self, value: grow) }
+    /// `flex_shrink(n)` from Rust: this view's share of an overflowing line, read by the parent
+    /// `FlexLayout`. Must be the outermost modifier.
+    func rnShrink(_ shrink: Double) -> some View { layoutValue(key: FlexShrinkKey.self, value: shrink) }
     /// The view has its own width (`width(..)`): a stretching column keeps it.
     func rnFixedWidth() -> some View { layoutValue(key: FlexFixedWidthKey.self, value: true) }
     /// `align_self(..)`: this view's alignment in its flex container.

@@ -23,6 +23,7 @@ import kotlin.math.roundToInt
 
 private class FlexData(
     var grow: Double = 0.0,
+    var shrink: Double = 0.0,
     var fillWidth: Boolean = false,
     var fillHeight: Boolean = false,
     /** A stack with a growing child along this axis ([rnGrowFill]). */
@@ -68,6 +69,14 @@ private class FlexFillOffer(val width: Boolean, val height: Boolean) : ParentDat
 
 /** `flex(n)` from Rust: grow factor read by the parent [FlexBox]. */
 fun Modifier.rnGrow(grow: Double): Modifier = this.then(FlexGrow(grow))
+
+private class FlexShrink(val shrink: Double) : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any =
+        ((parentData as? FlexData) ?: FlexData()).also { it.shrink = shrink }
+}
+
+/** `flex_shrink(n)` from Rust: this view's share of an overflowing line, read by the parent [FlexBox]. */
+fun Modifier.rnShrink(shrink: Double): Modifier = this.then(FlexShrink(shrink))
 
 /**
  * The view takes the whole size it is offered along these axes when the offer is an upper bound, as
@@ -150,7 +159,7 @@ private class FlexPolicy(
         val row = direction == FlexDirection.ROW
         val children = measurables.map { m ->
             val data = m.parentData as? FlexData
-            FlexChild(data?.grow ?: 0.0, data?.fixedWidth != null, data?.alignSelf) { cw, ch -> measureIntrinsic(m, cw, ch, density, row) }
+            FlexChild(data?.grow ?: 0.0, data?.fixedWidth != null, data?.alignSelf, data?.shrink ?: 0.0) { cw, ch -> measureIntrinsic(m, cw, ch, density, row) }
         }
         return flexLayout(style(), children, w, h)
     }
