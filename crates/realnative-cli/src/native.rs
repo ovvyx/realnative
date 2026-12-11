@@ -19,10 +19,14 @@ pub fn intel_host() -> bool {
 /// The UniFFI version this CLI generates bindings with; the app must use the same one.
 pub const UNIFFI_VERSION: &str = "0.32.2";
 
+#[derive(Default)]
 pub struct BuildOptions {
     pub release: bool,
     /// iOS: also build the device slice (always on for release).
     pub device: bool,
+    /// Android development builds: the ABI of the phone they go to, when it is not arm64 (a 32-bit
+    /// phone); release builds make every ABI anyway.
+    pub android_abi: Option<String>,
 }
 
 /// The app's Xcode project in `native/ios`: its name (`Wortkarten` for `Wortkarten.xcodeproj`), also
@@ -303,14 +307,18 @@ pub fn build_android(app: &App, o: &BuildOptions) -> Result<()> {
     // Development builds: the devices and emulators in use (arm64; on an Intel Mac the emulator is
     // x86_64, so that too). Release builds: every ABI the Play Store serves, 32-bit phones
     // (armeabi-v7a, x86) included, since minSdk 24 reaches them.
-    let abis: &[&str] = if o.release {
-        &["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
+    // A phone with another ABI (a 32-bit one): its own, so the app it runs has its library.
+    let mut abis: Vec<&str> = if o.release {
+        vec!["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
     } else if intel_host() {
-        &["arm64-v8a", "x86_64"]
+        vec!["arm64-v8a", "x86_64"]
     } else {
-        &["arm64-v8a"]
+        vec!["arm64-v8a"]
     };
-    for abi in abis {
+    if let Some(a) = o.android_abi.as_deref().filter(|a| !o.release && !abis.contains(a)) {
+        abis.push(a);
+    }
+    for abi in &abis {
         c.args(["-t", abi]);
     }
     c.args([
@@ -391,10 +399,7 @@ fn pick_simulator(requested: Option<&str>, min: &str) -> Result<(String, bool)> 
 pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Result<()> {
     build_ios(
         app,
-        &BuildOptions {
-            release: false,
-            device: false,
-        },
+        &BuildOptions::default(),
     )?;
     let (udid, booted) = pick_simulator(simulator, &app.config.ios.min_version)?;
     if !booted {
@@ -445,7 +450,21 @@ pub fn run_ios(app: &App, screen: Option<&str>, simulator: Option<&str>) -> Resu
 pub fn run_android(app: &App, screen: Option<&str>, device: Option<&str>, release: bool) -> Result<()> {
     let adb = android_sdk()?.join("platform-tools/adb");
     let serial = pick_android_device(&adb, device)?;
-    build_android(app, &BuildOptions { release, device: false })?;
+    // A phone's own ABI: a development build otherwise makes arm64 only, which a 32-bit phone
+    // (armeabi-v7a, still sold with Android Go) cannot load.
+    let android_abi = (!release && !serial.starts_with("emulator-"))
+        .then(|| output(Command::new(&adb).args(["-s", &serial, "shell", "getprop", "ro.product.cpu.abi"])).ok())
+        .flatten()
+        .map(|a| a.trim().to_string())
+        .filter(|a| !a.is_empty());
+    build_android(
+        app,
+        &BuildOptions {
+            release,
+            android_abi,
+            ..Default::default()
+        },
+    )?;
     // A freshly started emulator is listed before it can install packages.
     for _ in 0..120 {
         let booted = output(Command::new(&adb).args(["-s", &serial, "shell", "getprop", "sys.boot_completed"]))

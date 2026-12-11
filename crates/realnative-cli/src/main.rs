@@ -216,7 +216,11 @@ fn real_main() -> Result<()> {
             let app = config::App::discover(&here)?;
             let before = native::swift_sources(&app);
             generate::generate(&app, false)?;
-            let o = native::BuildOptions { release, device };
+            let o = native::BuildOptions {
+                release,
+                device,
+                ..Default::default()
+            };
             match platform {
                 Platform::Ios => native::build_ios(&app, &o)?,
                 Platform::Android => native::build_android(&app, &o)?,

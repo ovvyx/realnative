@@ -137,7 +137,10 @@ struct RNRemoteImage<Content: View>: View {
     }
 
     var body: some View {
-        let entry = url.flatMap { u in RNImageMemory.get(u) ?? (loaded?.url == u ? loaded?.entry : nil) }
+        // `loaded` is read on every pass: SwiftUI redraws only for state the body read, and a sharper
+        // decode replacing a smaller cached one (a thumbnail of the same URL) must redraw.
+        let current = loaded
+        let entry = url.flatMap { u in RNImageMemory.get(u) ?? (current?.url == u ? current?.entry : nil) }
         content(entry.map { Image(uiImage: $0.image) })
             .task(id: Key(url: url, px: px)) {
                 let px = px

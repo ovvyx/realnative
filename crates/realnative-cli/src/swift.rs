@@ -980,10 +980,17 @@ impl Gen<'_> {
             Node::Overlay { children, .. } => {
                 let fills = |c: &&Node| absolute(c);
                 let _ = writeln!(o, "{i}ZStack(alignment: .topLeading) {{");
+                // `.flex(n)` on a child: the stack's whole box, as far as the stack itself fills.
+                let grown = Fill {
+                    w: fill.w.clone(),
+                    h: fill.h.clone(),
+                    ..Fill::none()
+                };
+                let own = Fill::none();
                 children
                     .iter()
                     .filter(|c| !fills(c))
-                    .for_each(|c| self.node(o, c, d + 1, &Fill::none()));
+                    .for_each(|c| self.node(o, c, d + 1, if root_grows(c) { &grown } else { &own }));
                 let _ = writeln!(o, "{i}}}");
             }
             Node::Text {
