@@ -13,7 +13,7 @@ For formats that follow the user's system settings (12/24-hour clock, region for
 `app-logic/Cargo.toml`:
 
 ```toml
-datetime = { package = "realnative-datetime", version = "0.1.0-alpha.11" }   # or { path = "<framework>/modules/datetime" }
+datetime = { package = "realnative-datetime", version = "0.1.0-alpha.12" }   # or { path = "<framework>/modules/datetime" }
 ```
 
 ## Features
@@ -25,7 +25,7 @@ datetime = { package = "realnative-datetime", version = "0.1.0-alpha.11" }   # o
 | `relative` (default, implies `format`) | `relative`, `relative_to` ("yesterday", "in 2 weeks"; ICU4X's pre-release `icu_experimental`, pinned) | about +0.27 MB |
 
 ```toml
-datetime = { package = "realnative-datetime", version = "0.1.0-alpha.11", default-features = false, features = ["format"] }
+datetime = { package = "realnative-datetime", version = "0.1.0-alpha.12", default-features = false, features = ["format"] }
 ```
 
 ## Use

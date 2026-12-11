@@ -14,7 +14,7 @@ the functions write plain ISO 8601 text ("2026-03-29 14:05").
 
 1. `app-logic/Cargo.toml`, then `realnative generate`:
    ```toml
-   system-format = { package = "realnative-system-format", version = "0.1.0-alpha.11" }
+   system-format = { package = "realnative-system-format", version = "0.1.0-alpha.12" }
    ```
 2. Pass the adapter when the app starts:
    - iOS (`App.swift`): `RealNative.install(Platform(systemFormat: FoundationSystemFormat()))`
