@@ -1912,6 +1912,7 @@ fn align_name(a: Align) -> &'static str {
         Align::Center => "center",
         Align::End => "end",
         Align::Stretch => "stretch",
+        Align::Baseline => "baseline",
     }
 }
 

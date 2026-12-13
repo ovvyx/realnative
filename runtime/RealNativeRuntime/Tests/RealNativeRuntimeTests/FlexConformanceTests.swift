@@ -19,7 +19,8 @@ final class FlexConformanceTests: XCTestCase {
                                   wrap: (st["wrap"] as? Bool) ?? false)
             let kids = (c["children"] as! [[String: Any]]).map { k -> FlexChild in
                 FlexChild(grow: (k["grow"] as? Double) ?? 0, shrink: (k["shrink"] as? Double) ?? 0, fixedWidth: k["fixed"] as? Bool == true,
-                          alignSelf: (k["alignSelf"] as? String).flatMap(FlexAlign.init(rawValue:))) { wp, hp in
+                          alignSelf: (k["alignSelf"] as? String).flatMap(FlexAlign.init(rawValue:)),
+                          baseline: (k["baseline"] as? Double).map { b in { _, _ in b } }) { wp, hp in
                     if let n = k["text"] as? Double {
                         let ideal = n * (k["charW"] as! Double), lh = k["lineH"] as! Double
                         let w: Double = switch wp { case .ideal: ideal; case .atMost(let x): min(ideal, x); case .exactly(let x): x }

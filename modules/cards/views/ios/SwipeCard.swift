@@ -1,5 +1,6 @@
 import RealNativeRuntime
 import SwiftUI
+import UIKit
 
 /// `swipe_card(..)` of the `cards` module: the card follows the finger, tilting up to ±15° and
 /// shrinking to 80 % across a width; each stamp fades in while it is dragged to its side (fully shown
@@ -73,8 +74,9 @@ struct SwipeCardView<Content: View, Left: View, Right: View>: View {
         .scaleEffect(1 - abs(share) * SwipeCardLimits.shrink)
         .offset(drag)
         // The drag wins once the finger moved: a short drag that springs back is not also a tap on
-        // the card's button. A tap without moving still reaches the button.
-        .highPriorityGesture(dragGesture)
+        // the card's button. A tap without moving still reaches the button. A vertical drag over
+        // text that scrolls (a long back side) is the scroll view's.
+        .gesture(SwipeCardPan(changed: dragChanged, ended: dragEnded))
         .task(id: hint) {
             // Right, back, left, back, 600 ms each, a second after the card appears.
             guard hint, !reduceMotion else { return }
@@ -87,39 +89,85 @@ struct SwipeCardView<Content: View, Left: View, Right: View>: View {
         }
     }
 
-    private var dragGesture: some Gesture {
-        DragGesture(minimumDistance: 8)
-            .onChanged {
-                guard !gone else { return }
-                touched = true
-                drag = $0.translation
+    private func dragChanged(_ translation: CGSize) {
+        guard !gone else { return }
+        touched = true
+        drag = translation
+    }
+
+    private func dragEnded(_ translation: CGSize, _ predicted: CGSize) {
+        guard !gone else { return }
+        let w = translation.width
+        let pw = predicted.width
+        let limit = width * SwipeCardLimits.card
+        let right = w > limit || pw > SwipeCardLimits.fling
+        let left = w < -limit || pw < -SwipeCardLimits.fling
+        guard right || left else {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7)) { drag = .zero }
+            return
+        }
+        gone = true
+        onRelease()
+        // Off screen with a slight vertical drift.
+        let out = CGSize(width: (right ? 1.65 : -1.65) * width, height: right ? -50 : 50)
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { drag = out } completion: {
+            right ? onRight() : onLeft()
+            // Without a new key the same view stays: back in place once the new content is in.
+            DispatchQueue.main.asyncAfter(deadline: .now() + SwipeCardLimits.returnAfter) {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { drag = .zero }
+                gone = false
             }
-            .onEnded { v in
-                guard !gone else { return }
-                let w = v.translation.width
-                let pw = v.predictedEndTranslation.width
-                let limit = width * SwipeCardLimits.card
-                let right = w > limit || pw > SwipeCardLimits.fling
-                let left = w < -limit || pw < -SwipeCardLimits.fling
-                guard right || left else {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7)) { drag = .zero }
-                    return
+        }
+    }
+}
+
+/// The card's drag as a UIKit pan: unlike a SwiftUI `DragGesture` it can decline to start, so a
+/// vertical drag over a scroll view that has more to show scrolls it instead of moving the card.
+private struct SwipeCardPan: UIGestureRecognizerRepresentable {
+    let changed: (CGSize) -> Void
+    /// (translation, where a fling would carry it)
+    let ended: (CGSize, CGSize) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let t = pan.translation(in: pan.view)
+        let size = CGSize(width: t.x, height: t.y)
+        switch pan.state {
+        case .changed: changed(size)
+        case .ended, .cancelled, .failed:
+            // UIScrollView's normal deceleration (0.998 per ms): the distance a fling would travel.
+            let v = pan.velocity(in: pan.view)
+            let k = 0.998 / (1 - 0.998) / 1000
+            ended(size, CGSize(width: t.x + v.x * k, height: t.y + v.y * k))
+        default: break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let pan = g as? UIPanGestureRecognizer, let host = pan.view else { return true }
+            let v = pan.velocity(in: host)
+            guard abs(v.y) > abs(v.x) else { return true }
+            var view = host.hitTest(pan.location(in: host), with: nil)
+            while let current = view, current !== host {
+                if let scroll = current as? UIScrollView, scroll.isScrollEnabled,
+                   scroll.contentSize.height > scroll.bounds.height - scroll.adjustedContentInset.top
+                       - scroll.adjustedContentInset.bottom + 1 {
+                    return false
                 }
-                gone = true
-                onRelease()
-                // Off screen with a slight vertical drift.
-                let out = CGSize(width: (right ? 1.65 : -1.65) * width, height: right ? -50 : 50)
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { drag = out } completion: {
-                    right ? onRight() : onLeft()
-                    // Without a new key the same view stays: back in place once the new content is in.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + SwipeCardLimits.returnAfter) {
-                        var t = Transaction()
-                        t.disablesAnimations = true
-                        withTransaction(t) { drag = .zero }
-                        gone = false
-                    }
-                }
+                view = current.superview
             }
+            return true
+        }
     }
 }
 

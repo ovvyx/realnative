@@ -27,6 +27,7 @@ class FlexConformanceTest {
                     k.optDouble("grow", 0.0), k.optBoolean("fixed"),
                     k.optString("alignSelf").takeIf { it.isNotEmpty() }?.let { FlexAlign.valueOf(it.uppercase()) },
                     shrink = k.optDouble("shrink", 0.0),
+                    baseline = if (k.has("baseline")) { _, _ -> k.getDouble("baseline") } else null,
                 ) { wp, hp ->
                     if (k.has("text")) {
                         val ideal = k.getDouble("text") * k.getDouble("charW"); val lh = k.getDouble("lineH")

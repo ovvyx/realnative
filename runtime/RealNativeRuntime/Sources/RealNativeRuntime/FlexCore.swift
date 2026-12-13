@@ -2,7 +2,7 @@
 // Semantics: ADR-0009; shared conformance cases: runtime/conformance/flex-cases.json.
 public enum FlexDirection: String, Sendable { case row, column }
 public enum FlexJustify: String, Sendable { case start, center, end, spaceBetween = "space-between", spaceAround = "space-around", spaceEvenly = "space-evenly" }
-public enum FlexAlign: String, Sendable { case start, center, end, stretch }
+public enum FlexAlign: String, Sendable { case start, center, end, stretch, baseline }
 
 public enum Proposal: Equatable, Sendable {
     case ideal, atMost(Double), exactly(Double)
@@ -31,9 +31,14 @@ public struct FlexChild {
     public var alignSelf: FlexAlign?
     /// (width proposal, height proposal) → (width, height)
     public var measure: (Proposal, Proposal) -> (w: Double, h: Double)
+    /// (width, height) → the first text baseline from the top, for `Align::Baseline` in a row. None, or
+    /// a view without text: its bottom edge (as CSS).
+    public var baseline: ((Double, Double) -> Double)?
     public init(grow: Double = 0, shrink: Double = 0, fixedWidth: Bool = false, alignSelf: FlexAlign? = nil,
+                baseline: ((Double, Double) -> Double)? = nil,
                 measure: @escaping (Proposal, Proposal) -> (w: Double, h: Double)) {
-        self.grow = grow; self.shrink = shrink; self.fixedWidth = fixedWidth; self.alignSelf = alignSelf; self.measure = measure
+        self.grow = grow; self.shrink = shrink; self.fixedWidth = fixedWidth; self.alignSelf = alignSelf
+        self.baseline = baseline; self.measure = measure
     }
 }
 
@@ -112,6 +117,23 @@ public func flexLayout(_ s: FlexStyle, _ children: [FlexChild], width: Proposal,
         lineCross.append(line.map { sizes[$0].cross }.max() ?? 0)
     }
 
+    // Baselines (rows only; a column treats `baseline` as `start`, as CSS): the line is at least as
+    // tall as the highest baseline plus the deepest part below one.
+    var baselines = Array(repeating: 0.0, count: children.count)
+    if isRow {
+        for (li, line) in lines.enumerated() {
+            var above = 0.0, below = 0.0
+            for i in line where align(i) == .baseline {
+                baselines[i] = children[i].baseline?(sizes[i].main, sizes[i].cross) ?? sizes[i].cross
+                above = max(above, baselines[i]); below = max(below, sizes[i].cross - baselines[i])
+            }
+            lineCross[li] = max(lineCross[li], above + below)
+        }
+    }
+    func lineBaseline(_ line: [Int]) -> Double {
+        line.filter { isRow && align($0) == .baseline }.map { baselines[$0] }.max() ?? 0
+    }
+
     // 3. container size
     let content = lineMain.max() ?? 0
     let containerMain: Double = {
@@ -129,6 +151,7 @@ public func flexLayout(_ s: FlexStyle, _ children: [FlexChild], width: Proposal,
     var crossPos = 0.0
     for (li, line) in lines.enumerated() {
         let free = max(0, containerMain - lineMain[li])
+        let base = lineBaseline(line)
         let n = Double(line.count)
         var pos: Double; var between = s.gap
         switch s.justify {
@@ -148,6 +171,7 @@ public func flexLayout(_ s: FlexStyle, _ children: [FlexChild], width: Proposal,
             case .start, .stretch: 0
             case .center: (lineCross[li] - crossSize) / 2
             case .end: lineCross[li] - crossSize
+            case .baseline: isRow ? base - baselines[i] : 0
             }
             frames[i] = isRow
                 ? FlexFrame(x: pos, y: crossPos + off, w: mainSize, h: crossSize)

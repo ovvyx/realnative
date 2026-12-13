@@ -192,6 +192,15 @@ struct LineHeightSnap: Layout {
         subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY + (bounds.height - s.height) / 2),
                           anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: s.height))
     }
+    /// The text's baselines where it is drawn (centred in the snapped box): a text shrunk to fit sits
+    /// in a box of the full line height, and a row aligned by baseline must find its glyphs.
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? {
+        guard guide == .firstTextBaseline || guide == .lastTextBaseline else { return nil }
+        let s = subviews[0].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+        let d = subviews[0].dimensions(in: ProposedViewSize(width: bounds.width, height: s.height))
+        return bounds.minY + (bounds.height - s.height) / 2 + d[guide]
+    }
 }
 
 public struct RNText: View {

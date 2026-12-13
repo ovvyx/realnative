@@ -4,7 +4,7 @@ package dev.realnative.runtime
 
 enum class FlexDirection { ROW, COLUMN }
 enum class FlexJustify { START, CENTER, END, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY }
-enum class FlexAlign { START, CENTER, END, STRETCH }
+enum class FlexAlign { START, CENTER, END, STRETCH, BASELINE }
 
 sealed class Proposal {
     object Ideal : Proposal()
@@ -29,6 +29,8 @@ class FlexChild(
     val alignSelf: FlexAlign? = null,
     /** `flex_shrink(n)`: when the line is longer than the container, this child gives up a share of the overflow (by `n` × its size, as CSS) and is measured again at the smaller size. */
     val shrink: Double = 0.0,
+    /** (width, height) → the first text baseline from the top, for `Align::Baseline` in a row. None, or a view without text: its bottom edge (as CSS). */
+    val baseline: ((Double, Double) -> Double)? = null,
     val measure: (Proposal, Proposal) -> Pair<Double, Double>,
 )
 data class FlexFrame(val x: Double, val y: Double, val w: Double, val h: Double)
@@ -102,6 +104,20 @@ fun flexLayout(s: FlexStyle, children: List<FlexChild>, width: Proposal, height:
         lineCross.add(line.maxOfOrNull { sizes[it].second } ?: 0.0)
     }
 
+    // Baselines (rows only; a column treats `baseline` as `start`, as CSS): the line is at least as
+    // tall as the highest baseline plus the deepest part below one.
+    val baselines = DoubleArray(children.size)
+    if (isRow) lines.forEachIndexed { li, line ->
+        var above = 0.0; var below = 0.0
+        for (i in line) if (align(i) == FlexAlign.BASELINE) {
+            baselines[i] = children[i].baseline?.invoke(sizes[i].first, sizes[i].second) ?: sizes[i].second
+            above = maxOf(above, baselines[i]); below = maxOf(below, sizes[i].second - baselines[i])
+        }
+        lineCross[li] = maxOf(lineCross[li], above + below)
+    }
+    fun lineBaseline(line: List<Int>): Double =
+        line.filter { isRow && align(it) == FlexAlign.BASELINE }.maxOfOrNull { baselines[it] } ?: 0.0
+
     // 3. container size
     val content = lineMain.maxOrNull() ?: 0.0
     val containerMain = mainExact
@@ -115,6 +131,7 @@ fun flexLayout(s: FlexStyle, children: List<FlexChild>, width: Proposal, height:
     var crossPos = 0.0
     lines.forEachIndexed { li, line ->
         val free = maxOf(0.0, containerMain - lineMain[li])
+        val base = lineBaseline(line)
         val n = line.size.toDouble()
         var pos: Double; var between = s.gap
         when (s.justify) {
@@ -134,6 +151,7 @@ fun flexLayout(s: FlexStyle, children: List<FlexChild>, width: Proposal, height:
                 FlexAlign.START, FlexAlign.STRETCH -> 0.0
                 FlexAlign.CENTER -> (lineCross[li] - crossSize) / 2
                 FlexAlign.END -> lineCross[li] - crossSize
+                FlexAlign.BASELINE -> if (isRow) base - baselines[i] else 0.0
             }
             frames[i] = if (isRow) FlexFrame(pos, crossPos + off, mainSize, crossSize)
                         else FlexFrame(crossPos + off, pos, crossSize, mainSize)

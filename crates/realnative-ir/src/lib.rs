@@ -244,6 +244,7 @@ pub enum Align {
     Center,
     End,
     Stretch,
+    Baseline,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2470,6 +2471,7 @@ impl Ctx {
                         ("Center", Align::Center),
                         ("End", Align::End),
                         ("Stretch", Align::Stretch),
+                        ("Baseline", Align::Baseline),
                     ],
                 )?);
                 return Ok(());
@@ -3242,6 +3244,7 @@ impl Ctx {
                         ("Center", Align::Center),
                         ("End", Align::End),
                         ("Stretch", Align::Stretch),
+                        ("Baseline", Align::Baseline),
                     ],
                 )?)
             }

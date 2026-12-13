@@ -20,6 +20,9 @@ pub enum Align {
     Center,
     End,
     Stretch,
+    /// In a row, children line up on their first text baseline (a view without text: its bottom
+    /// edge). In a column, as `Start`.
+    Baseline,
 }
 
 impl View {

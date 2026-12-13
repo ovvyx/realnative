@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -155,11 +157,12 @@ private class FlexPolicy(
 
     private fun Density.style() = FlexStyle(direction, gap.toPx().toDouble(), justify, align, wrap)
 
-    private fun Density.run(measurables: List<IntrinsicMeasurable>, w: Proposal, h: Proposal): FlexResult {
+    /** [baselines]: the children's first baselines once measured (intrinsics have none: bottom edges). */
+    private fun Density.run(measurables: List<IntrinsicMeasurable>, w: Proposal, h: Proposal, baselines: DoubleArray? = null): FlexResult {
         val row = direction == FlexDirection.ROW
-        val children = measurables.map { m ->
+        val children = measurables.mapIndexed { i, m ->
             val data = m.parentData as? FlexData
-            FlexChild(data?.grow ?: 0.0, data?.fixedWidth != null, data?.alignSelf, data?.shrink ?: 0.0) { cw, ch -> measureIntrinsic(m, cw, ch, density, row) }
+            FlexChild(data?.grow ?: 0.0, data?.fixedWidth != null, data?.alignSelf, data?.shrink ?: 0.0, baselines?.let { b -> { _, _ -> b[i] } }) { cw, ch -> measureIntrinsic(m, cw, ch, density, row) }
         }
         return flexLayout(style(), children, w, h)
     }
@@ -204,16 +207,15 @@ private class FlexPolicy(
             else -> Proposal.Ideal
         }
         var r = run(measurables, wP, hP)
+        var finalW = wP; var finalH = hP
         // A minimum larger than the content (a scroll view's `fillViewport`): laid out again in it, so
         // `justify` and growing children use the whole box.
         val growW = !constraints.hasFixedWidth && constraints.minWidth > r.w
         val growH = !constraints.hasFixedHeight && constraints.minHeight > r.h
         if (growW || growH) {
-            r = run(
-                measurables,
-                if (growW) Proposal.Exactly(constraints.minWidth.toDouble()) else wP,
-                if (growH) Proposal.Exactly(constraints.minHeight.toDouble()) else hP,
-            )
+            finalW = if (growW) Proposal.Exactly(constraints.minWidth.toDouble()) else wP
+            finalH = if (growH) Proposal.Exactly(constraints.minHeight.toDouble()) else hP
+            r = run(measurables, finalW, finalH)
         }
         // Edges are rounded to pixels, not sizes: rounding each size separately drifts along a long
         // column (e.g. 54 dp at 2.625x = 141.75 px → 142 px per row), unlike SwiftUI.
@@ -222,6 +224,17 @@ private class FlexPolicy(
             val w = (f.x + f.w).roundToInt() - f.x.roundToInt()
             val h = (f.y + f.h).roundToInt() - f.y.roundToInt()
             m.measure(Constraints.fixed(w.coerceAtLeast(0), h.coerceAtLeast(0)))
+        }
+        // A row aligned by baseline: the sizes stand, the children move to the baselines they report
+        // once measured (and the line grows if they need more room).
+        if (direction == FlexDirection.ROW &&
+            measurables.any { ((it.parentData as? FlexData)?.alignSelf ?: align) == FlexAlign.BASELINE }
+        ) {
+            val b = DoubleArray(placeables.size) { i ->
+                val v = placeables[i][FirstBaseline]
+                if (v == AlignmentLine.Unspecified) placeables[i].height.toDouble() else v.toDouble()
+            }
+            r = run(measurables, finalW, finalH, b)
         }
         return layout(constraints.constrainWidth(r.w.roundToInt()), constraints.constrainHeight(r.h.roundToInt())) {
             placeables.forEachIndexed { i, p -> p.place(r.frames[i].x.roundToInt(), r.frames[i].y.roundToInt()) }

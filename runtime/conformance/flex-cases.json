@@ -848,5 +848,164 @@
     ]
    ]
   }
+ },
+ {
+  "name": "row-baseline",
+  "style": {
+   "direction": "row",
+   "gap": 8,
+   "align": "baseline"
+  },
+  "width": 300,
+  "children": [
+   {
+    "w": 20,
+    "h": 30,
+    "baseline": 24
+   },
+   {
+    "w": 40,
+    "h": 38,
+    "baseline": 28
+   }
+  ],
+  "expect": {
+   "size": [
+    68,
+    38
+   ],
+   "frames": [
+    [
+     0,
+     4,
+     20,
+     30
+    ],
+    [
+     28,
+     0,
+     40,
+     38
+    ]
+   ]
+  }
+ },
+ {
+  "name": "row-baseline-grows-the-line",
+  "style": {
+   "direction": "row",
+   "align": "baseline"
+  },
+  "width": 300,
+  "children": [
+   {
+    "w": 10,
+    "h": 20,
+    "baseline": 5
+   },
+   {
+    "w": 10,
+    "h": 20,
+    "baseline": 15
+   }
+  ],
+  "expect": {
+   "size": [
+    20,
+    30
+   ],
+   "frames": [
+    [
+     0,
+     10,
+     10,
+     20
+    ],
+    [
+     10,
+     0,
+     10,
+     20
+    ]
+   ]
+  }
+ },
+ {
+  "name": "row-baseline-no-text-uses-bottom",
+  "style": {
+   "direction": "row",
+   "align": "baseline"
+  },
+  "width": 300,
+  "children": [
+   {
+    "w": 10,
+    "h": 20
+   },
+   {
+    "w": 10,
+    "h": 30,
+    "baseline": 10
+   }
+  ],
+  "expect": {
+   "size": [
+    20,
+    40
+   ],
+   "frames": [
+    [
+     0,
+     0,
+     10,
+     20
+    ],
+    [
+     10,
+     10,
+     10,
+     30
+    ]
+   ]
+  }
+ },
+ {
+  "name": "column-baseline-is-start",
+  "style": {
+   "direction": "column",
+   "align": "baseline"
+  },
+  "width": 300,
+  "children": [
+   {
+    "w": 20,
+    "h": 10,
+    "baseline": 8
+   },
+   {
+    "w": 40,
+    "h": 10
+   }
+  ],
+  "expect": {
+   "size": [
+    40,
+    20
+   ],
+   "frames": [
+    [
+     0,
+     0,
+     20,
+     10
+    ],
+    [
+     0,
+     10,
+     40,
+     10
+    ]
+   ]
+  }
  }
 ]

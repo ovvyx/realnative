@@ -35,7 +35,8 @@ public struct FlexLayout: Layout {
     private func run(_ w: Proposal, _ h: Proposal, _ subviews: Subviews) -> FlexResult {
         let column = style.direction == .column
         let children = subviews.map { sv in
-            FlexChild(grow: sv[FlexGrowKey.self], shrink: sv[FlexShrinkKey.self], fixedWidth: sv[FlexFixedWidthKey.self], alignSelf: sv[FlexAlignSelfKey.self]) { w, h in
+            FlexChild(grow: sv[FlexGrowKey.self], shrink: sv[FlexShrinkKey.self], fixedWidth: sv[FlexFixedWidthKey.self], alignSelf: sv[FlexAlignSelfKey.self],
+                      baseline: { w, h in Double(sv.dimensions(in: ProposedViewSize(width: w, height: h))[.firstTextBaseline]) }) { w, h in
                 func c(_ p: Proposal) -> CGFloat? { p.bound.map { CGFloat($0) } }
                 // A column measures its children at their own width when its width is not fixed
                 // ("at most"): children that fill their width (stretch) would otherwise report the
@@ -57,6 +58,14 @@ public struct FlexLayout: Layout {
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let r = run(proposal, subviews)
         return CGSize(width: max(CGFloat(r.w), minWidth ?? 0), height: max(CGFloat(r.h), minHeight ?? 0))
+    }
+
+    /// The box's text baseline, for a row around it aligned by baseline: its first child's (as CSS).
+    public func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                                  subviews: Subviews, cache: inout ()) -> CGFloat? {
+        guard guide == .firstTextBaseline, let first = subviews.first else { return nil }
+        let f = run(.exactly(Double(bounds.width)), .exactly(Double(bounds.height)), subviews).frames[0]
+        return bounds.minY + CGFloat(f.y) + first.dimensions(in: ProposedViewSize(width: f.w, height: f.h))[guide]
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
