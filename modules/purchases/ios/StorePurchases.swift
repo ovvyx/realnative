@@ -193,13 +193,27 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
                 options.insert(.winBackOffer(o))
             }
         }
-        let result: Product.PurchaseResult
+        // An unfinished transaction of this product that no longer gives anything (an expired or
+        // refunded subscription the app never finished) is what StoreKit returns instead of buying:
+        // the payment sheet would never come up again. Finished first, so the user can buy anew.
+        await finishStale(product.id)
+        var result: Product.PurchaseResult
         let scene = await Self.scene()
         do {
             if let scene {
                 result = try await product.purchase(confirmIn: scene, options: options)
             } else {
                 result = try await product.purchase(options: options)
+            }
+            // Still such a transaction (one that arrived meanwhile): finished, and bought once more.
+            if case .success(.verified(let t)) = result, Self.stale(t) {
+                await t.finish()
+                _ = lock.withLock { unfinished.removeValue(forKey: t.id) }
+                if let scene {
+                    result = try await product.purchase(confirmIn: scene, options: options)
+                } else {
+                    result = try await product.purchase(options: options)
+                }
             }
         } catch StoreKitError.userCancelled {
             return .cancelled
@@ -451,6 +465,23 @@ public final class StorePurchases: Purchases, @unchecked Sendable {
     }
 
     // MARK: Helpers
+
+    /// A transaction that grants nothing any more: a subscription past its expiration, or a refunded
+    /// or revoked purchase.
+    private static func stale(_ t: Transaction) -> Bool {
+        if t.revocationDate != nil { return true }
+        if let end = t.expirationDate, end < Date() { return true }
+        return false
+    }
+
+    /// Finishes the unfinished transactions of a product that grant nothing any more.
+    private func finishStale(_ productId: String) async {
+        for await v in Transaction.unfinished {
+            guard case .verified(let t) = v, t.productID == productId, Self.stale(t) else { continue }
+            await t.finish()
+            _ = lock.withLock { unfinished.removeValue(forKey: t.id) }
+        }
+    }
 
     /// A verified transaction as a purchase, kept until it is finished.
     private func keep(_ verification: VerificationResult<Transaction>) async throws -> StorePurchase {
