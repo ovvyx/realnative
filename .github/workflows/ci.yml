@@ -54,6 +54,25 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           scripts/ci-example.sh android ${{ matrix.example }}
 
+  # A new app built the way a user without a framework checkout builds it: the CLI from its packaged
+  # crate, `[framework] version`. Android only here (the iOS runners are few); the release checklist
+  # runs `scripts/e2e-published.sh both`.
+  no-checkout-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup show
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version 4.1.2 --locked
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          scripts/e2e-published.sh android
+
   example-ios:
     runs-on: xcode-27
     strategy:

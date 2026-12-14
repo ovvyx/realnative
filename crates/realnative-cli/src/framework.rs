@@ -70,6 +70,30 @@ pub fn unpacked() -> Result<PathBuf> {
     Ok(dir)
 }
 
+/// The app's link to the framework it builds with (`[framework] version`), relative to the app
+/// root; git-ignored. Generated files reach the framework through it.
+pub const APP_LINK: &str = ".realnative/framework";
+
+/// Points `<app>/.realnative/framework` at `framework` (made again when it points elsewhere: another
+/// version, another machine's copy); returns the link.
+pub fn link_into_app(app_root: &Path, framework: &Path) -> Result<PathBuf> {
+    let link = app_root.join(APP_LINK);
+    if std::fs::read_link(&link).is_ok_and(|t| t == framework) {
+        return Ok(link);
+    }
+    if let Some(dir) = link.parent() {
+        std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+    }
+    if link.symlink_metadata().is_ok() {
+        std::fs::remove_file(&link).with_context(|| format!("replacing {}", link.display()))?;
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(framework, &link).with_context(|| format!("linking {}", link.display()))?;
+    #[cfg(not(unix))]
+    bail!("building iOS and Android apps needs macOS or Linux");
+    Ok(link)
+}
+
 fn write_dir(d: &Dir, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to)?;
     for f in d.files() {

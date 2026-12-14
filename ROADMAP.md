@@ -26,8 +26,9 @@ are not promised; the order is.
 
 - **Releases**: store builds of the pilot app; release checklist (signing, every Android ABI, R8,
   iOS archive); measurements of start-up time, memory and app size.
-- **Publishing**: done for crates.io (`0.1.0-alpha`); `realnative new` works without a framework
-  checkout. Next: the Swift package from git tags and the Android runtime from a Maven repository.
+- **Publishing**: done. Everything ships through crates.io: the crates, and in the `realnative`
+  command the iOS package, the Android runtime and the platform modules' Swift and Kotlin code (one
+  version for all of them). Apps build without a framework checkout; CI builds a new app that way.
 - **Documentation site** with a page per integration, and a reference for coding agents.
 - **Migration tooling**: a report of what an existing app uses and how each part maps to RealNative.
 - **Integrations** (optional modules with the platforms' own SDKs, on both platforms):
@@ -46,8 +47,7 @@ Reached when all of these hold:
 
 - The pilot app, built with RealNative, is live in the App Store and Google Play.
 - The API apps use is stable: a breaking change comes with a version bump and a migration note.
-- Apps build without a framework checkout: the Swift package from git tags, the Android runtime
-  from a Maven repository, the crates from crates.io.
+- Apps build without a framework checkout, everything from crates.io (done).
 - Every release passes the full test matrix: iOS 18 and the latest iOS, Android 7.0 (API 24) and the
   latest Android.
 - The site shows the architecture in one diagram: what the developer writes (Rust logic, Rust UI,

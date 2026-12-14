@@ -1,4 +1,6 @@
 /target/
+# The framework this app builds with (a link made by `realnative generate`).
+/.realnative/
 /generated/ios/AppLogic/AppLogicFFI.xcframework/
 /generated/ios/AppLogic/Sources/
 /generated/android/logic/src/main/jniLibs/

@@ -137,7 +137,9 @@ impl App {
                         let f = dir.join(p);
                         f.canonicalize().unwrap_or(f)
                     }
-                    (None, Some(v)) if v == crate::framework::VERSION => crate::framework::unpacked()?,
+                    (None, Some(v)) if v == crate::framework::VERSION => {
+                        crate::framework::link_into_app(&dir, &crate::framework::unpacked()?)?
+                    }
                     (None, Some(v)) => bail!(
                         "this app uses RealNative {v}, the `realnative` command is {}: `cargo install realnative-cli --version {v}` (or change `[framework] version` and the realnative crate versions in app-logic and app-ui)",
                         crate::framework::VERSION
@@ -169,16 +171,16 @@ impl App {
         self.framework.clone()
     }
     /// The framework's root as written into generated files read from `from` (a directory inside
-    /// the app): relative for a checkout (the app and the checkout move together), absolute for the
-    /// unpacked framework.
+    /// the app), always relative: a checkout's `[framework] path` (the app and the checkout move
+    /// together), or `.realnative/framework`, the app's link to the unpacked framework. Generated
+    /// files are committed; they hold no path of one machine.
     pub fn framework_rel_from(&self, from_inside_app: &str) -> String {
-        match &self.config.framework.path {
-            Some(p) => {
-                let depth = from_inside_app.split('/').filter(|s| !s.is_empty()).count();
-                format!("{}{}", "../".repeat(depth), p)
-            }
-            None => self.framework.display().to_string(),
-        }
+        let depth = from_inside_app.split('/').filter(|s| !s.is_empty()).count();
+        let root = match &self.config.framework.path {
+            Some(p) => p.trim_end_matches('/').to_string(),
+            None => crate::framework::APP_LINK.to_string(),
+        };
+        format!("{}{root}", "../".repeat(depth))
     }
     /// Rust library name of `app-logic` (UniFFI namespace), from its Cargo.toml.
     pub fn logic_lib_name(&self) -> Result<String> {
