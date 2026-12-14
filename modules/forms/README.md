@@ -19,7 +19,7 @@ the view model (`Vec<String>`); a choice is reported as the option's text.
 
 1. `app-ui/Cargo.toml` (not app-logic: the module has no logic):
    ```toml
-   realnative-forms = "0.1.0-alpha.12"   # or { path = "<framework>/modules/forms" }
+   realnative-forms = "0.1.0-alpha.13"   # or { path = "<framework>/modules/forms" }
    ```
 2. Events that carry the value, in app-logic:
    ```rust

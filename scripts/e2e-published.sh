@@ -15,7 +15,9 @@ echo "work dir: $WORK"
 # 1. The CLI from its packaged crate, built outside the repository (no checkout to fall back on).
 cd "$REPO"
 cargo run -q -p realnative-cli -- dev package-assets >/dev/null
-cargo package -q -p realnative-cli --allow-dirty --no-verify
+# Packaged together with realnative-ir: before a release that version is not on crates.io yet, and
+# cargo resolves it from the other package.
+cargo package -q -p realnative-ir -p realnative-cli --allow-dirty --no-verify
 VERSION=$(cargo metadata --no-deps --format-version 1 \
   | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "realnative-cli"))')
 tar -xzf "target/package/realnative-cli-$VERSION.crate" -C "$WORK"
@@ -27,6 +29,8 @@ realnative-ir = { path = "$REPO/crates/realnative-ir" }
 EOF
 cargo install -q --path "$WORK/realnative-cli-$VERSION" --root "$WORK/cli" --target-dir "$REPO/target/e2e-cli"
 RN="$WORK/cli/bin/realnative"
+# Xcode's build phase and Gradle run `realnative` from the PATH: this one, not an installed one.
+export PATH="$WORK/cli/bin:$PATH"
 
 # 2. A new app.
 cd "$WORK"
