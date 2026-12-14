@@ -7,6 +7,7 @@ public struct DocumentsScreen: View {
     let vm: DocumentsVm
     let busy: Bool
     let sendThen: @MainActor (DocumentsEvent, (@MainActor (DocumentsVm) -> Void)?) -> Void
+    @Environment(RNNav.self) private var nav: RNNav?
 
     public init(vm: DocumentsVm, busy: Bool, send: @escaping @MainActor (DocumentsEvent, (@MainActor (DocumentsVm) -> Void)?) -> Void) {
         self.vm = vm
@@ -85,7 +86,7 @@ public struct DocumentsScreen: View {
                 .rnBox(fillWidth: true)
         }
         .rnScreen(title: RNStrings.shared.t("documents.title"))
-        .onAppear { send(.appeared) }
+        .rnScreenVisibility(covered: nav?.sheet != nil, appear: { send(.appeared) }, disappear: nil)
     }
 }
 

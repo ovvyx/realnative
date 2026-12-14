@@ -105,21 +105,25 @@ public struct RealNativeRoot: View {
             TabView(selection: $tab) {
                 Tab(value: 0) {
                     RNStack(root: RNRoute.shop, linkTab: 0, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 0)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.shop")) } icon: { Image("tab_shop", bundle: .module).renderingMode(.template) }
                 }
                 Tab(value: 1) {
                     RNStack(root: RNRoute.discover, linkTab: 1, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 1)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.discover")) } icon: { Image("tab_discover", bundle: .module).renderingMode(.template) }
                 }
                 Tab(value: 2) {
                     RNStack(root: RNRoute.deals, linkTab: 2, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 2)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.deals")) } icon: { Image("tab_deals", bundle: .module).renderingMode(.template) }
                 }
                 Tab(value: 3) {
                     RNStack(root: RNRoute.cart, linkTab: 3, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 3)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.cart")) } icon: { Image("tab_cart", bundle: .module).renderingMode(.template) }
                 }

@@ -87,10 +87,28 @@ enum RNImageMemory {
         c.totalCostLimit = 100 << 20
         return c
     }()
-    static func get(_ url: URL) -> Entry? { cache.object(forKey: url as NSURL) }
+    /// The same entries, held weakly: `NSCache` is emptied when the app goes to the background or
+    /// memory runs low, while the views on screen still hold their images. Without this, every image
+    /// on screen would blink to its placeholder and load again on return.
+    nonisolated(unsafe) static let alive = NSMapTable<NSURL, Entry>.strongToWeakObjects()
+    static let lock = NSLock()
+
+    static func get(_ url: URL) -> Entry? {
+        if let entry = cache.object(forKey: url as NSURL) { return entry }
+        lock.lock()
+        let entry = alive.object(forKey: url as NSURL)
+        lock.unlock()
+        if let entry { cache.setObject(entry, forKey: url as NSURL, cost: cost(entry)) }
+        return entry
+    }
     static func set(_ url: URL, _ entry: Entry) {
-        let px = (entry.image.cgImage?.width ?? 0) * (entry.image.cgImage?.height ?? 0)
-        cache.setObject(entry, forKey: url as NSURL, cost: px * 4)
+        cache.setObject(entry, forKey: url as NSURL, cost: cost(entry))
+        lock.lock()
+        alive.setObject(entry, forKey: url as NSURL)
+        lock.unlock()
+    }
+    private static func cost(_ entry: Entry) -> Int {
+        (entry.image.cgImage?.width ?? 0) * (entry.image.cgImage?.height ?? 0) * 4
     }
 
     /// Decodes `data` with enough pixels to cover a box of `px` pixels (never more than the image
@@ -145,7 +163,11 @@ struct RNRemoteImage<Content: View>: View {
             .task(id: Key(url: url, px: px)) {
                 let px = px
                 guard let url, px.width > 0, px.height > 0 else { return }
-                if let cached = RNImageMemory.get(url), cached.fills(px) { return }
+                if let cached = RNImageMemory.get(url), cached.fills(px) {
+                    // Held by the view, so it outlives the cache's eviction while it is shown.
+                    if loaded?.entry !== cached { loaded = (url, cached) }
+                    return
+                }
                 guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
                 let decoded = await Task.detached(priority: .userInitiated) { RNImageMemory.decode(data, px: px) }.value
                 guard let decoded, !Task.isCancelled else { return }

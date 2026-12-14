@@ -133,6 +133,9 @@ public struct RNStack<Route: Hashable, Screen: View>: View {
 extension EnvironmentValues {
     /// `true` for the first screen of a stack (it has no back button).
     @Entry public var rnStackRoot = false
+    /// `true` while another tab is selected: the screens of this tab are not seen. (A tab view
+    /// on iOS 18 does not run `onAppear` / `onDisappear` again on later tab switches.)
+    @Entry public var rnTabHidden = false
 }
 
 /// Navigation bar of a screen: the title (inline), or no bar on a stack's first
@@ -202,4 +205,45 @@ extension View {
 /// Opens a link with the system; a malformed URL is ignored.
 @MainActor public func rnOpen(_ openURL: OpenURLAction, _ url: String) {
     if let u = URL(string: url) { openURL(u) }
+}
+
+/// A screen's `ui.on_appear` / `ui.on_disappear`: shown while it is in the hierarchy (pushes take it
+/// out), its tab is selected and no sheet of its stack covers it. Each change runs its handler once.
+struct RNScreenVisibility: ViewModifier {
+    let covered: Bool
+    let appear: (() -> Void)?
+    let disappear: (() -> Void)?
+    @Environment(\.rnTabHidden) private var tabHidden
+    @State private var onScreen = false
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                onScreen = true
+                update(covered: covered)
+            }
+            .onDisappear {
+                // A tab switch is followed by `tabHidden` (the tab view does not run `onAppear`
+                // again when the tab comes back): only a push or a close takes the screen out.
+                if !tabHidden { onScreen = false }
+                update(covered: covered)
+            }
+            .onChange(of: covered) { _, now in update(covered: now) }
+            .onChange(of: tabHidden) { _, now in update(covered: covered, tabHidden: now) }
+    }
+
+    private func update(covered: Bool, tabHidden: Bool? = nil) {
+        let now = onScreen && !covered && !(tabHidden ?? self.tabHidden)
+        guard now != shown else { return }
+        shown = now
+        if now { appear?() } else { disappear?() }
+    }
+}
+
+extension View {
+    /// Generated for a screen with `ui.on_appear` or `ui.on_disappear`.
+    public func rnScreenVisibility(covered: Bool, appear: (() -> Void)?, disappear: (() -> Void)?) -> some View {
+        modifier(RNScreenVisibility(covered: covered, appear: appear, disappear: disappear))
+    }
 }

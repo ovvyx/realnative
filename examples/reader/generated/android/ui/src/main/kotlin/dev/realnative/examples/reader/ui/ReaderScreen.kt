@@ -88,7 +88,7 @@ fun ReaderScreen(vm: ReaderVm, busy: Boolean, sendThen: (ReaderEvent, ((ReaderVm
         }
     }
     }
-    LaunchedEffect(Unit) { send(ReaderEvent.Appeared) }
+    RNScreenVisibility(onAppear = { send(ReaderEvent.Appeared) }, onDisappear = null)
 }
 
 class ReaderModel() : ViewModel() {

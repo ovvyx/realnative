@@ -5,7 +5,7 @@
   "android/ui/build.gradle.kts": "6917ac9b7c6d9a28",
   "android/ui/src/main/AndroidManifest.xml": "4694f0d37bbdc4ad",
   "android/ui/src/main/kotlin/dev/realnative/examples/documents/ui/Assets.kt": "cb02df66954bfa33",
-  "android/ui/src/main/kotlin/dev/realnative/examples/documents/ui/DocumentsScreen.kt": "ede455303d223a9a",
+  "android/ui/src/main/kotlin/dev/realnative/examples/documents/ui/DocumentsScreen.kt": "dc894b725ab7ca66",
   "android/ui/src/main/kotlin/dev/realnative/examples/documents/ui/RealNativeRoot.kt": "e7118deab32a245a",
   "android/ui/src/main/res/values-de/strings.xml": "06a59054d132ee61",
   "android/ui/src/main/res/values-ru/strings.xml": "0c308825a0571a3f",
@@ -14,7 +14,7 @@
   "ios/RealNative.xcconfig": "dcf912ceb3c3a8eb",
   "ios/UI/Sources/RealNativeApp/Components.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "85e51f449949004a",
-  "ios/UI/Sources/RealNativeApp/DocumentsScreen.swift": "ca297b4308d5d49a",
+  "ios/UI/Sources/RealNativeApp/DocumentsScreen.swift": "69686eb6efe6371a",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "23ad06cb632eacac",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "10531300c40660ec"

@@ -71,7 +71,7 @@ fun ExploreScreen(vm: ExploreVm, busy: Boolean, sendThen: (ExploreEvent, ((Explo
         }
     }
     }
-    LaunchedEffect(Unit) { send(ExploreEvent.APPEARED) }
+    RNScreenVisibility(onAppear = { send(ExploreEvent.APPEARED) }, onDisappear = null)
 }
 
 class ExploreModel() : ViewModel() {

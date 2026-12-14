@@ -133,8 +133,16 @@ impl<E> Ui<E> {
         unreachable!("RealNative UI code is never executed")
     }
     /// Runs `handler` each time the screen is shown (first time, and when it is visible again after
-    /// back navigation or a tab switch). A statement before the view: `ui.on_appear(ui.send(Ev::Load));`
+    /// back navigation, a tab switch or the sheet over it closed). A statement before the view:
+    /// `ui.on_appear(ui.send(Ev::Load));`
     pub fn on_appear(&self, handler: Handler) {
+        unreachable!("RealNative UI code is never executed")
+    }
+    /// Runs `handler` each time the screen stops being visible: another screen pushed over it,
+    /// another tab, a sheet presented over it, the screen closed. Pairs with [`Ui::on_appear`]:
+    /// stop what only makes sense while the screen is seen (speech, a timer). A statement before
+    /// the view: `ui.on_disappear(ui.send(Ev::Hidden));`
+    pub fn on_disappear(&self, handler: Handler) {
         unreachable!("RealNative UI code is never executed")
     }
     /// Opens a link with the system: web, `mailto:`, `tel:`, other apps.

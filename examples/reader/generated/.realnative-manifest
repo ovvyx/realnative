@@ -6,7 +6,7 @@
   "android/ui/src/main/AndroidManifest.xml": "4694f0d37bbdc4ad",
   "android/ui/src/main/kotlin/dev/realnative/examples/reader/ui/Assets.kt": "87e951ff6f4e1c9a",
   "android/ui/src/main/kotlin/dev/realnative/examples/reader/ui/Components.kt": "a024a0141e368955",
-  "android/ui/src/main/kotlin/dev/realnative/examples/reader/ui/ReaderScreen.kt": "3ac85bd9a97917e2",
+  "android/ui/src/main/kotlin/dev/realnative/examples/reader/ui/ReaderScreen.kt": "9c25d0d2d3c3cac6",
   "android/ui/src/main/kotlin/dev/realnative/examples/reader/ui/RealNativeRoot.kt": "8f9798279c9459e8",
   "android/ui/src/main/kotlin/dev/realnative/examples/reader/ui/native/realnative-pdf/realnative-pdf-PdfView.kt": "44eb4832f10250c8",
   "android/ui/src/main/res/values-de/strings.xml": "85cdba0d6c21303c",
@@ -16,7 +16,7 @@
   "ios/RealNative.xcconfig": "dcf912ceb3c3a8eb",
   "ios/UI/Sources/RealNativeApp/Components.swift": "a4df94cf54925b65",
   "ios/UI/Sources/RealNativeApp/NativeViews/realnative-pdf/realnative-pdf-PdfView.swift": "e742fecd2a3d5691",
-  "ios/UI/Sources/RealNativeApp/ReaderScreen.swift": "03ea54f56fc1194c",
+  "ios/UI/Sources/RealNativeApp/ReaderScreen.swift": "5484f28275faf48a",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "85a5f27c691133ec",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "7096f1e9ed92b895"

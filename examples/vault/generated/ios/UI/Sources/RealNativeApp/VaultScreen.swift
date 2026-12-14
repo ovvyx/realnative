@@ -7,6 +7,7 @@ public struct VaultScreen: View {
     let vm: VaultVm
     let busy: Bool
     let sendThen: @MainActor (VaultEvent, (@MainActor (VaultVm) -> Void)?) -> Void
+    @Environment(RNNav.self) private var nav: RNNav?
 
     public init(vm: VaultVm, busy: Bool, send: @escaping @MainActor (VaultEvent, (@MainActor (VaultVm) -> Void)?) -> Void) {
         self.vm = vm
@@ -96,7 +97,7 @@ public struct VaultScreen: View {
                 .rnBox(fillWidth: true)
         }
         .rnScreen(title: RNStrings.shared.t("vault.title"))
-        .onAppear { send(.appeared) }
+        .rnScreenVisibility(covered: nav?.sheet != nil, appear: { send(.appeared) }, disappear: nil)
     }
 }
 

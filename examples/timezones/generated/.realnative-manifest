@@ -5,7 +5,7 @@
   "android/ui/build.gradle.kts": "fe1708a1d35e8608",
   "android/ui/src/main/AndroidManifest.xml": "4694f0d37bbdc4ad",
   "android/ui/src/main/kotlin/dev/realnative/examples/timezones/ui/Assets.kt": "3846342cf07e66d5",
-  "android/ui/src/main/kotlin/dev/realnative/examples/timezones/ui/MeetingScreen.kt": "6c395e14577b0fb5",
+  "android/ui/src/main/kotlin/dev/realnative/examples/timezones/ui/MeetingScreen.kt": "b3b1b1451f59c527",
   "android/ui/src/main/kotlin/dev/realnative/examples/timezones/ui/RealNativeRoot.kt": "ba4600e7a6e0960c",
   "android/ui/src/main/res/values-de/strings.xml": "503a3cc863185588",
   "android/ui/src/main/res/values-ru/strings.xml": "986b6103fcd7f892",
@@ -14,7 +14,7 @@
   "ios/RealNative.xcconfig": "dcf912ceb3c3a8eb",
   "ios/UI/Sources/RealNativeApp/Components.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "85e51f449949004a",
-  "ios/UI/Sources/RealNativeApp/MeetingScreen.swift": "0f634dc36d13394c",
+  "ios/UI/Sources/RealNativeApp/MeetingScreen.swift": "cf4aa26b24f62dbc",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "e4c7dd3c33a2ba02",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "e6d6628cb1b624e5"

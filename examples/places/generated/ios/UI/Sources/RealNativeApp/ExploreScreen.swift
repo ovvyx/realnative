@@ -7,6 +7,7 @@ public struct ExploreScreen: View {
     let vm: ExploreVm
     let busy: Bool
     let sendThen: @MainActor (ExploreEvent, (@MainActor (ExploreVm) -> Void)?) -> Void
+    @Environment(RNNav.self) private var nav: RNNav?
 
     public init(vm: ExploreVm, busy: Bool, send: @escaping @MainActor (ExploreEvent, (@MainActor (ExploreVm) -> Void)?) -> Void) {
         self.vm = vm
@@ -93,7 +94,7 @@ public struct ExploreScreen: View {
                 .rnBox(fillWidth: true)
         }
         .rnScreen(title: nil)
-        .onAppear { send(.appeared) }
+        .rnScreenVisibility(covered: nav?.sheet != nil, appear: { send(.appeared) }, disappear: nil)
     }
 }
 

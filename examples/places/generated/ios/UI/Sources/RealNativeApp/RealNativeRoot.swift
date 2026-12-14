@@ -117,11 +117,13 @@ public struct RealNativeRoot: View {
             TabView(selection: $tab) {
                 Tab(value: 0) {
                     RNStack(root: RNRoute.explore, linkTab: 0, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 0)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.map")) } icon: { Image("tab_map", bundle: .module).renderingMode(.template) }
                 }
                 Tab(value: 1) {
                     RNStack(root: RNRoute.saved, linkTab: 1, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 1)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.places")) } icon: { Image("tab_places", bundle: .module).renderingMode(.template) }
                 }

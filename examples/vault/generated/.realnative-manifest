@@ -6,7 +6,7 @@
   "android/ui/src/main/AndroidManifest.xml": "4694f0d37bbdc4ad",
   "android/ui/src/main/kotlin/dev/realnative/examples/vault/ui/Assets.kt": "7a7c3e66ac597f21",
   "android/ui/src/main/kotlin/dev/realnative/examples/vault/ui/RealNativeRoot.kt": "f5ce7384256cb778",
-  "android/ui/src/main/kotlin/dev/realnative/examples/vault/ui/VaultScreen.kt": "b1753f5734503ac2",
+  "android/ui/src/main/kotlin/dev/realnative/examples/vault/ui/VaultScreen.kt": "02b4321cc6726b16",
   "android/ui/src/main/res/values-de/strings.xml": "31b836559f8d7c20",
   "android/ui/src/main/res/values-ru/strings.xml": "2c51d03cab47edaf",
   "android/ui/src/main/res/values/strings.xml": "edb593581b51cf87",
@@ -17,5 +17,5 @@
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
   "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "29522004bc601ea6",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "02ee5fb9865b90c7",
-  "ios/UI/Sources/RealNativeApp/VaultScreen.swift": "f790feedbf0d62e0"
+  "ios/UI/Sources/RealNativeApp/VaultScreen.swift": "07758f2d26710c2c"
 }

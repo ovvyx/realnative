@@ -89,7 +89,7 @@ fun ScannerScreen(vm: ScannerVm, busy: Boolean, sendThen: (ScannerEvent, ((Scann
         }
     }
     }
-    LaunchedEffect(Unit) { send(ScannerEvent.APPEARED) }
+    RNScreenVisibility(onAppear = { send(ScannerEvent.APPEARED) }, onDisappear = null)
 }
 
 class ScannerModel() : ViewModel() {

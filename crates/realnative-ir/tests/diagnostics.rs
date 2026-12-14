@@ -705,6 +705,21 @@ fn on_appear_statement() {
 }
 
 #[test]
+fn on_disappear_statement() {
+    let s = screens("#[rn::screen(logic = C)]\npub fn c(vm: &Vm, ui: &Ui<Ev>) -> View {\n    ui.on_appear(ui.send(Ev::Shown));\n    ui.on_disappear(ui.send(Ev::Hidden));\n    empty()\n}")
+        .pop()
+        .unwrap()
+        .unwrap();
+    assert!(matches!(&s.on_appear, Some(Handler::Send { variant, .. }) if variant == "Shown"));
+    assert!(matches!(&s.on_disappear, Some(Handler::Send { variant, .. }) if variant == "Hidden"));
+    let e = screens("#[rn::screen(logic = C)]\npub fn c(vm: &Vm, ui: &Ui<Ev>) -> View {\n    ui.on_disappear(ui.send(Ev::A));\n    ui.on_disappear(ui.send(Ev::B));\n    empty()\n}")
+        .pop()
+        .unwrap()
+        .unwrap_err();
+    assert!(e.to_string().contains("one `ui.on_disappear"));
+}
+
+#[test]
 fn theme_tokens_and_styles() {
     let file: syn::File = syn::parse_str(
         r#"

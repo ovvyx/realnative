@@ -153,9 +153,15 @@ pub fn screen(
             id = c.id
         );
     }
-    if let Some(h) = &s.on_appear {
-        // Runs when the screen enters composition: first show and when it is shown again.
-        let _ = writeln!(o, "    LaunchedEffect(Unit) {{ {} }}", g.handler(h));
+    if s.on_appear.is_some() || s.on_disappear.is_some() {
+        // Shown and hidden: entering and leaving composition, and a sheet over the screen.
+        let opt = |h: &Option<realnative_ir::Handler>| h.as_ref().map_or("null".to_string(), |h| format!("{{ {} }}", g.handler(h)));
+        let _ = writeln!(
+            o,
+            "    RNScreenVisibility(onAppear = {}, onDisappear = {})",
+            opt(&s.on_appear),
+            opt(&s.on_disappear)
+        );
     }
     for a in &s.alerts {
         let _ = writeln!(

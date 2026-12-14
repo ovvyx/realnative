@@ -71,7 +71,7 @@ fun VaultScreen(vm: VaultVm, busy: Boolean, sendThen: (VaultEvent, ((VaultVm) ->
         }
     }
     }
-    LaunchedEffect(Unit) { send(VaultEvent.Appeared) }
+    RNScreenVisibility(onAppear = { send(VaultEvent.Appeared) }, onDisappear = null)
 }
 
 class VaultModel() : ViewModel() {

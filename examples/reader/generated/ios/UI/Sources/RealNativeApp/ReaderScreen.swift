@@ -7,6 +7,7 @@ public struct ReaderScreen: View {
     let vm: ReaderVm
     let busy: Bool
     let sendThen: @MainActor (ReaderEvent, (@MainActor (ReaderVm) -> Void)?) -> Void
+    @Environment(RNNav.self) private var nav: RNNav?
 
     public init(vm: ReaderVm, busy: Bool, send: @escaping @MainActor (ReaderEvent, (@MainActor (ReaderVm) -> Void)?) -> Void) {
         self.vm = vm
@@ -133,7 +134,7 @@ public struct ReaderScreen: View {
                 .rnBox(fillWidth: true)
         }
         .rnScreen(title: RNStrings.shared.t("reader.title"))
-        .onAppear { send(.appeared) }
+        .rnScreenVisibility(covered: nav?.sheet != nil, appear: { send(.appeared) }, disappear: nil)
     }
 }
 

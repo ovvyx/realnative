@@ -35,7 +35,8 @@ pub fn screen(s: &Screen, types: &realnative_ir::LogicTypes, comps: &Components)
         "    let sendThen: @MainActor ({}, (@MainActor ({}) -> Void)?) -> Void",
         s.event_type, s.vm_type
     );
-    if uses_nav(&s.body) {
+    let visibility = s.on_appear.is_some() || s.on_disappear.is_some();
+    if uses_nav(&s.body) || visibility {
         o.push_str("    @Environment(RNNav.self) private var nav: RNNav?\n");
     }
     let confirms = s.confirms();
@@ -115,8 +116,15 @@ pub fn screen(s: &Screen, types: &realnative_ir::LogicTypes, comps: &Components)
     for c in confirms.iter().filter(|c| !in_modals.contains(&c.id)) {
         confirm_alert(&mut o, c, "        ");
     }
-    if let Some(h) = &s.on_appear {
-        let _ = writeln!(o, "        .onAppear {{ {} }}", handler(h));
+    if visibility {
+        // Shown and hidden: pushes, tabs and a sheet over the screen (`nav.sheet`).
+        let opt = |h: &Option<Handler>| h.as_ref().map_or("nil".to_string(), |h| format!("{{ {} }}", handler(h)));
+        let _ = writeln!(
+            o,
+            "        .rnScreenVisibility(covered: nav?.sheet != nil, appear: {}, disappear: {})",
+            opt(&s.on_appear),
+            opt(&s.on_disappear)
+        );
     }
     for a in &s.alerts {
         let _ = writeln!(
@@ -756,7 +764,7 @@ pub fn root(
             for (i, t) in tabs.iter().enumerate() {
                 let _ = writeln!(
                     o,
-                    "                Tab(value: {i}) {{\n                    RNStack(root: RNRoute.{}, linkTab: {i}, destination: rnDestination)\n                }} label: {{\n                    {}\n                }}",
+                    "                Tab(value: {i}) {{\n                    RNStack(root: RNRoute.{}, linkTab: {i}, destination: rnDestination)\n                        .environment(\\.rnTabHidden, tab != {i})\n                }} label: {{\n                    {}\n                }}",
                     camel(&t.screen),
                     match &t.icon {
                         Some(icon) => format!(

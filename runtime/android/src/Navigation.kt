@@ -20,6 +20,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -315,5 +317,31 @@ internal object RNIcons {
                 moveTo(10f, 6f); lineTo(4f, 12f); lineTo(10f, 18f)
             }
         }.build()
+    }
+}
+
+/**
+ * A screen's `ui.on_appear` / `ui.on_disappear`: shown while it is composed (pushes and tabs take it
+ * out) and no sheet of its stack covers it. Each change runs its handler once.
+ */
+@Composable
+fun RNScreenVisibility(onAppear: (() -> Unit)?, onDisappear: (() -> Unit)?) {
+    val covered = LocalRNNav.current?.sheet != null
+    val appear by rememberUpdatedState(onAppear)
+    val disappear by rememberUpdatedState(onDisappear)
+    val shown = remember { booleanArrayOf(false) }
+    LaunchedEffect(covered) {
+        if (covered == shown[0]) {
+            shown[0] = !covered
+            if (covered) disappear?.invoke() else appear?.invoke()
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (shown[0]) {
+                shown[0] = false
+                disappear?.invoke()
+            }
+        }
     }
 }

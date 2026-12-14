@@ -120,11 +120,13 @@ public struct RealNativeRoot: View {
             TabView(selection: $tab) {
                 Tab(value: 0) {
                     RNStack(root: RNRoute.scanner, linkTab: 0, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 0)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.scan")) } icon: { Image("tab_scan", bundle: .module).renderingMode(.template) }
                 }
                 Tab(value: 1) {
                     RNStack(root: RNRoute.history, linkTab: 1, destination: rnDestination)
+                        .environment(\.rnTabHidden, tab != 1)
                 } label: {
                     Label { Text(RNStrings.shared.t("tabs.history")) } icon: { Image("tab_history", bundle: .module).renderingMode(.template) }
                 }

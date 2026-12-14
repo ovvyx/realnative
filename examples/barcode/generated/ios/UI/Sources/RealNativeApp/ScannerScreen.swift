@@ -7,6 +7,7 @@ public struct ScannerScreen: View {
     let vm: ScannerVm
     let busy: Bool
     let sendThen: @MainActor (ScannerEvent, (@MainActor (ScannerVm) -> Void)?) -> Void
+    @Environment(RNNav.self) private var nav: RNNav?
     @Environment(\.openURL) private var openURL
 
     public init(vm: ScannerVm, busy: Bool, send: @escaping @MainActor (ScannerEvent, (@MainActor (ScannerVm) -> Void)?) -> Void) {
@@ -123,7 +124,7 @@ public struct ScannerScreen: View {
                 .rnBox(fillWidth: true, background: 0x000000)
         }
         .rnScreen(title: nil)
-        .onAppear { send(.appeared) }
+        .rnScreenVisibility(covered: nav?.sheet != nil, appear: { send(.appeared) }, disappear: nil)
     }
 }
 

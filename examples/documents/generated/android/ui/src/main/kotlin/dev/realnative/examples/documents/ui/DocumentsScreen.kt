@@ -60,7 +60,7 @@ fun DocumentsScreen(vm: DocumentsVm, busy: Boolean, sendThen: (DocumentsEvent, (
         }
     }
     }
-    LaunchedEffect(Unit) { send(DocumentsEvent.Appeared) }
+    RNScreenVisibility(onAppear = { send(DocumentsEvent.Appeared) }, onDisappear = null)
 }
 
 class DocumentsModel() : ViewModel() {

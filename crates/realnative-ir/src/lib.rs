@@ -38,8 +38,11 @@ pub struct Screen {
     /// `ui.alert(..);` statements.
     pub alerts: Vec<Alert>,
     /// `ui.on_appear(handler);`: runs each time the screen is shown (first time and when it is
-    /// visible again: back navigation, tab switch).
+    /// visible again: back navigation, tab switch, the sheet over it closed).
     pub on_appear: Option<Handler>,
+    /// `ui.on_disappear(handler);`: runs each time the screen stops being visible (another screen
+    /// pushed over it, another tab, a sheet presented over it, closed).
+    pub on_disappear: Option<Handler>,
     pub body: Node,
 }
 
@@ -1378,7 +1381,7 @@ pub fn parse_fragment(f: &ItemFn) -> syn::Result<Fragment> {
         _ => {
             return err(
                 &f.block,
-                "a fragment body is exactly one view expression; `ui.title`, `ui.alert`, `ui.on_appear` stay on the screen",
+                "a fragment body is exactly one view expression; `ui.title`, `ui.alert`, `ui.on_appear`, `ui.on_disappear` stay on the screen",
             );
         }
     };
@@ -1896,6 +1899,7 @@ pub fn parse_screen(logic: &str, f: &ItemFn) -> syn::Result<Screen> {
     };
     let mut alerts = vec![];
     let mut on_appear = None;
+    let mut on_disappear = None;
     let mut hides_tab_bar = false;
     let mut no_back_swipe = false;
     let mut background_image = None;
@@ -1967,6 +1971,16 @@ pub fn parse_screen(logic: &str, f: &ItemFn) -> syn::Result<Screen> {
             continue;
         }
         if let Stmt::Expr(Expr::MethodCall(mc), Some(_)) = stmt
+            && mc.method == "on_disappear"
+            && is_ident(&mc.receiver, "ui")
+        {
+            if mc.args.len() != 1 || on_disappear.is_some() {
+                return err(mc, "expected one `ui.on_disappear(handler);` per screen");
+            }
+            on_disappear = Some(ctx.handler(&mc.args[0])?);
+            continue;
+        }
+        if let Stmt::Expr(Expr::MethodCall(mc), Some(_)) = stmt
             && mc.method == "title"
             && is_ident(&mc.receiver, "ui")
         {
@@ -2022,6 +2036,7 @@ pub fn parse_screen(logic: &str, f: &ItemFn) -> syn::Result<Screen> {
         background_color,
         alerts,
         on_appear,
+        on_disappear,
         body,
     })
 }

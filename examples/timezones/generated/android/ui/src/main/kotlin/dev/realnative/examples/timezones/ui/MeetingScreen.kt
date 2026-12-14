@@ -58,7 +58,7 @@ fun MeetingScreen(vm: MeetingVm, busy: Boolean, sendThen: (MeetingEvent, ((Meeti
         }
     }
     }
-    LaunchedEffect(Unit) { send(MeetingEvent.REFRESH) }
+    RNScreenVisibility(onAppear = { send(MeetingEvent.REFRESH) }, onDisappear = null)
 }
 
 class MeetingModel() : ViewModel() {
