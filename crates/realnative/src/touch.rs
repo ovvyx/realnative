@@ -22,6 +22,8 @@ pub enum HitShape {
 }
 
 impl View {
+    /// `false`: a button or pressable takes no taps; on any other view the controls inside (switches,
+    /// pickers, native views) take no input and look disabled.
     pub fn enabled(self, value: bool) -> View {
         self
     }

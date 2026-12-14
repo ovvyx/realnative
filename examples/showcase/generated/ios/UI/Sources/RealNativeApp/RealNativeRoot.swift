@@ -37,6 +37,7 @@ public enum RealNative {
 /// Every screen of the app as a navigation value (ADR-0013).
 public enum RNRoute: Hashable {
     case cardDeck
+    case formDemo
     case layoutLab
     case showcase
 }
@@ -47,6 +48,7 @@ public typealias RNNav = RNNavigator<RNRoute>
 func rnDestination(_ route: RNRoute) -> some View {
     switch route {
     case .cardDeck: CardDeckRoute()
+    case .formDemo: FormDemoRoute()
     case .layoutLab: LayoutLabRoute()
     case .showcase: ShowcaseRoute()
     }
@@ -65,6 +67,7 @@ public struct RealNativeRoot: View {
         if let i = args.firstIndex(of: "-rn-screen"), i + 1 < args.count {
             switch args[i + 1] {
             case "card_deck": screen = .cardDeck
+            case "form_demo": screen = .formDemo
             case "layout_lab": screen = .layoutLab
             case "showcase": screen = .showcase
             default: break

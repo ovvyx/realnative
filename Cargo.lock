@@ -1276,6 +1276,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "realnative-forms"
+version = "0.1.0-alpha.12"
+dependencies = [
+ "realnative",
+]
+
+[[package]]
 name = "realnative-google-sign-in"
 version = "0.1.0-alpha.12"
 dependencies = [

@@ -350,6 +350,7 @@ pub fn analyze(app: &App) -> Result<Analysis> {
             diagnostics.push(diag(app, f, proc_macro2::Span::call_site(), msg));
         }
         let text_events = input_change_events(body);
+        let value_events = native_value_events(body, &components);
         for h in realnative_ir::handlers(body) {
             if let realnative_ir::Handler::SendWith {
                 enum_name,
@@ -357,16 +358,23 @@ pub fn analyze(app: &App) -> Result<Analysis> {
                 span,
             } = &h
             {
-                if text_events.contains(&(enum_name.clone(), variant.clone())) {
-                    let payload = types
-                        .variants
-                        .get(enum_name)
-                        .and_then(|v| v.get(variant))
-                        .cloned()
-                        .flatten();
+                let payload = types
+                    .variants
+                    .get(enum_name)
+                    .and_then(|v| v.get(variant))
+                    .cloned()
+                    .flatten();
+                let key = (enum_name.clone(), variant.clone());
+                if text_events.contains(&key) {
                     if payload.as_deref() != Some("String") {
                         diagnostics.push(diag(app, f, *span, format!(
                             "`{enum_name}::{variant}` gets the text of the field: declare it as `{variant}(String)`"
+                        )));
+                    }
+                } else if let Some((view, t)) = value_events.iter().find(|(k, ..)| *k == key).map(|(_, v, t)| (v, t)) {
+                    if payload.as_deref() != Some(t.rust()) {
+                        diagnostics.push(diag(app, f, *span, format!(
+                            "`{view}` reports a `{0}`: declare `{enum_name}::{variant}({0})`", t.rust()
                         )));
                     }
                 } else if let Err(msg) = types.payload_record(enum_name, variant) {
@@ -422,7 +430,13 @@ pub fn analyze(app: &App) -> Result<Analysis> {
                 ))),
                 Some(c) => {
                     for (p, a) in c.params.iter().zip(&args) {
-                        if let Some(want) = arg_mismatch(p.kind, a) {
+                        if matches!(a, realnative_ir::Arg::Handler(realnative_ir::Handler::SendWith { .. }))
+                            && !matches!(p.kind, realnative_ir::ParamKind::ValueHandler(_))
+                        {
+                            diagnostics.push(diag(app, f, span, format!(
+                                "`{name}`: `{}` runs a handler without a value; use `ui.send(..)` (`ui.send_with(..)` is for views that report one)", p.name
+                            )));
+                        } else if let Some(want) = arg_mismatch(p.kind, a) {
                             diagnostics.push(diag(app, f, span, format!("`{name}`: `{}` takes {want}", p.name)));
                         }
                     }
@@ -934,6 +948,28 @@ fn input_change_events(body: &realnative_ir::Node) -> Vec<(String, String)> {
     v.0
 }
 
+/// `(enum, variant)` of every `ui.send_with(E::V)` given to a native view's value handler, with the
+/// view and the type it reports.
+fn native_value_events(
+    body: &realnative_ir::Node,
+    components: &crate::swift::Components,
+) -> Vec<((String, String), String, realnative_ir::ValueType)> {
+    let mut out = vec![];
+    for (name, args, _) in component_calls(body) {
+        let Some(c) = components.get(&name).filter(|c| c.native) else { continue };
+        for (p, a) in c.params.iter().zip(&args) {
+            if let (
+                realnative_ir::ParamKind::ValueHandler(t),
+                realnative_ir::Arg::Handler(realnative_ir::Handler::SendWith { enum_name, variant, .. }),
+            ) = (p.kind, a)
+            {
+                out.push(((enum_name.clone(), variant.clone()), name.clone(), t));
+            }
+        }
+    }
+    out
+}
+
 fn find_screen<'a>(screens: &'a [Screen], name: &str) -> Option<&'a Screen> {
     screens.iter().find(|s| s.name == name)
 }
@@ -1265,7 +1301,11 @@ fn arg_mismatch(kind: realnative_ir::ParamKind, a: &realnative_ir::Arg) -> Optio
     let view = matches!(a, Arg::View(_));
     let colors = matches!(a, Arg::Colors(_));
     let color = matches!(a, Arg::Color(_));
+    let handler = matches!(a, Arg::Handler(_) | Arg::Param(_));
+    let field = matches!(a, Arg::Field(_) | Arg::Param(_));
     match kind {
+        K::ValueHandler(_) if !handler => Some("a handler (`ui.send_with(Ev::Changed)` or `ui.send(..)`)"),
+        K::Strs if !field => Some("a list of texts from the view model (`&vm.options`)"),
         K::View if !view => Some("a view (`vstack![..]`, `text(..)`, a component call)"),
         K::Colors if !colors => Some("a list of colors (`&[theme::A, theme::B]`)"),
         K::Color if !color => Some("a color (`theme::X` or `rgb(..)`)"),

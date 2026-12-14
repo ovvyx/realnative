@@ -26,8 +26,9 @@ dependencies {
     api(platform("androidx.compose:compose-bom:2026.09.00"))
     api("androidx.compose.ui:ui")
     api("androidx.compose.foundation:foundation")
-    // Pull to refresh: Material's indicator (the Android system look).
-    implementation("androidx.compose.material3:material3")
+    // Material's controls (the Android system look): pull to refresh, dialogs, and the `forms`
+    // module's switches, checkboxes and pickers compiled with the app's UI.
+    api("androidx.compose.material3:material3")
     implementation("androidx.core:core:1.19.1")
     implementation("androidx.activity:activity:1.13.0") // enableEdgeToEdge (same version as the app template)
     // Navigation (ADR-0013): Navigation 3 back stacks; one ViewModelStore per screen on the stack.

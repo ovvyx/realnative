@@ -544,6 +544,7 @@ fn param_type(p: &Param) -> &'static str {
         ParamKind::Color => "Color",
         ParamKind::Colors => "[Color]",
         ParamKind::View => "AnyView",
+        ParamKind::ValueHandler(_) | ParamKind::Strs => unreachable!("only native views take these"),
     }
 }
 
@@ -1590,6 +1591,16 @@ impl Gen<'_> {
                             self.node(&mut body, n, d + 3, &fill);
                             format!("{{ RNDeferred {{\n{body}{i}    }} }}")
                         }
+                        // The view reports a value: an event that carries it, or a handler that
+                        // ignores it.
+                        Arg::Handler(realnative_ir::Handler::SendWith { variant, .. })
+                            if matches!(p.kind, ParamKind::ValueHandler(_)) =>
+                        {
+                            format!("{{ value in send(.{}(value)) }}", case_name(variant))
+                        }
+                        Arg::Handler(h) if matches!(p.kind, ParamKind::ValueHandler(_)) => {
+                            format!("{{ _ in {} }}", handler(h))
+                        }
                         other => self.arg(other),
                     };
                     a.push(format!("{}: {v}", param_label(&p.name)));
@@ -1756,6 +1767,13 @@ fn modifiers(o: &mut String, i: &str, m: &Mods, fill: &Fill, heading: bool, over
     }
     if let Some(t) = &m.test_id {
         let _ = writeln!(o, "{i}    .rnTestId({})", string(t));
+    }
+    // The controls inside read them from the environment (SwiftUI's own controls too).
+    if let Some(c) = &m.enabled {
+        let _ = writeln!(o, "{i}    .disabled(!({}))", boolean(c));
+    }
+    if let Some(c) = m.tint {
+        let _ = writeln!(o, "{i}    .tint(Color(rgb: 0x{c:06X}))");
     }
     transform_swift(o, i, m);
     if let Some((c, s, t)) = &m.pulse {

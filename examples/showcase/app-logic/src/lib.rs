@@ -409,3 +409,133 @@ mod deck_tests {
         assert_eq!(d.handle(DeckEvent::Restart).front, "France");
     }
 }
+
+/// The form controls demo (`form_demo` screen, `forms` module): settings that each control shows and
+/// changes, with a summary line of what the logic holds.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct FormsVm {
+    pub notify: bool,
+    /// Only while `notify` is on.
+    pub digest: bool,
+    pub terms: bool,
+    pub sizes: Vec<String>,
+    pub size: String,
+    pub units: Vec<String>,
+    pub unit: String,
+    pub countries: Vec<String>,
+    /// Empty until one is chosen.
+    pub country: String,
+    /// "notify on · digest off · terms off · Medium · Metric · none".
+    pub summary: String,
+}
+
+#[derive(uniffi::Enum, Clone, Debug)]
+pub enum FormsEvent {
+    Notify(bool),
+    Digest(bool),
+    Terms(bool),
+    Size(String),
+    Unit(String),
+    Country(String),
+}
+
+const SIZES: [&str; 3] = ["Small", "Medium", "Large"];
+const UNITS: [&str; 2] = ["Metric", "Imperial"];
+const COUNTRIES: [&str; 4] = ["Canada", "Japan", "Kenya", "Peru"];
+
+struct FormsState {
+    notify: bool,
+    digest: bool,
+    terms: bool,
+    size: String,
+    unit: String,
+    country: String,
+}
+
+#[derive(uniffi::Object)]
+pub struct Forms {
+    state: Mutex<FormsState>,
+}
+
+#[uniffi::export]
+impl Forms {
+    #[uniffi::constructor]
+    pub fn new() -> Self {
+        Self {
+            state: Mutex::new(FormsState {
+                notify: true,
+                digest: false,
+                terms: false,
+                size: "Medium".into(),
+                unit: "Metric".into(),
+                country: String::new(),
+            }),
+        }
+    }
+
+    pub fn view(&self) -> FormsVm {
+        let s = self.state.lock().unwrap();
+        let on = |b: bool| if b { "on" } else { "off" };
+        let list = |l: &[&str]| l.iter().map(|x| x.to_string()).collect();
+        FormsVm {
+            notify: s.notify,
+            digest: s.digest,
+            terms: s.terms,
+            sizes: list(&SIZES),
+            size: s.size.clone(),
+            units: list(&UNITS),
+            unit: s.unit.clone(),
+            countries: list(&COUNTRIES),
+            country: s.country.clone(),
+            summary: format!(
+                "notify {} · digest {} · terms {} · {} · {} · {}",
+                on(s.notify),
+                on(s.digest),
+                on(s.terms),
+                s.size,
+                s.unit,
+                if s.country.is_empty() { "none" } else { &s.country }
+            ),
+        }
+    }
+
+    pub fn handle(&self, event: FormsEvent) -> FormsVm {
+        {
+            let mut s = self.state.lock().unwrap();
+            match event {
+                FormsEvent::Notify(v) => {
+                    s.notify = v;
+                    if !v {
+                        s.digest = false;
+                    }
+                }
+                // The control is disabled while notifications are off; the logic holds the rule too.
+                FormsEvent::Digest(v) => s.digest = v && s.notify,
+                FormsEvent::Terms(v) => s.terms = v,
+                FormsEvent::Size(v) if SIZES.contains(&v.as_str()) => s.size = v,
+                FormsEvent::Unit(v) if UNITS.contains(&v.as_str()) => s.unit = v,
+                FormsEvent::Country(v) if COUNTRIES.contains(&v.as_str()) => s.country = v,
+                FormsEvent::Size(_) | FormsEvent::Unit(_) | FormsEvent::Country(_) => {}
+            }
+        }
+        self.view()
+    }
+}
+
+#[cfg(test)]
+mod forms_tests {
+    use super::*;
+
+    #[test]
+    fn controls_change_the_settings() {
+        let f = Forms::new();
+        assert_eq!(f.view().summary, "notify on · digest off · terms off · Medium · Metric · none");
+        assert!(f.handle(FormsEvent::Digest(true)).digest);
+        let v = f.handle(FormsEvent::Notify(false));
+        assert!(!v.notify && !v.digest);
+        assert!(!f.handle(FormsEvent::Digest(true)).digest, "digest needs notifications");
+        assert_eq!(f.handle(FormsEvent::Size("Huge".into())).size, "Medium");
+        let v = f.handle(FormsEvent::Country("Peru".into()));
+        assert_eq!(v.summary, "notify off · digest off · terms off · Medium · Metric · Peru");
+    }
+}

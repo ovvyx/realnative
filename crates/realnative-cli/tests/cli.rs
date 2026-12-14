@@ -1723,6 +1723,74 @@ fn a_native_view_argument_of_the_wrong_kind_is_reported() {
     assert!(err.contains("`sparkle`: `content` takes a view"), "{err}");
 }
 
+/// An app with a native view `flag(value, on_change: BoolHandler)` sending `CounterEvent::<payload>`.
+fn app_with_value_view(dir: &Path, payload: &str, call: &str) -> PathBuf {
+    let app = new_app(dir);
+    let logic = app.join("app-logic/src/lib.rs");
+    std::fs::write(&logic, read(&logic).replace("    Increment,", &format!("    Increment,\n    Flagged({payload}),"))).unwrap();
+    let src = read(&logic);
+    // The new variant is handled like a reset (the test only looks at the generated UI).
+    std::fs::write(&logic, src.replacen("CounterEvent::Increment =>", "CounterEvent::Flagged(_) => {}\n            CounterEvent::Increment =>", 1)).unwrap();
+    let ui = app.join("app-ui/src/lib.rs");
+    std::fs::write(
+        &ui,
+        read(&ui).replace("if details.get() { note(&vm.details) } else { empty() },", call)
+            + "\n#[rn::native_view]\npub fn flag(value: bool, on_change: BoolHandler) -> View;\n",
+    )
+    .unwrap();
+    std::fs::create_dir_all(app.join("native/ios/Views")).unwrap();
+    std::fs::write(app.join("native/ios/Views/Flag.swift"), "import SwiftUI\nstruct FlagView: View {\n    var body: some View { EmptyView() }\n}\n").unwrap();
+    std::fs::create_dir_all(app.join("native/android/views")).unwrap();
+    std::fs::write(app.join("native/android/views/Flag.kt"), "package com.example.demo.ui\n@androidx.compose.runtime.Composable\nfun FlagView() {}\n").unwrap();
+    app
+}
+
+#[test]
+fn a_native_view_reports_its_value_to_an_event() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = app_with_value_view(
+        tmp.path(),
+        "bool",
+        "flag(vm.can_reset, ui.send_with(CounterEvent::Flagged)).enabled(vm.can_reset).tint(rgb(0x2E7D32)),",
+    );
+    let out = rn(&app, &["generate"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let swift = read(&app.join("generated/ios/UI/Sources/RealNativeApp/CounterScreen.swift"));
+    for part in ["onChange: { value in send(.flagged(value)) }", ".disabled(!(vm.canReset))", ".tint(Color(rgb: 0x2E7D32))"] {
+        assert!(swift.contains(part), "{part}\n{swift}");
+    }
+    let kt = read(&app.join("generated/android/ui/src/main/kotlin/com/example/demo/ui/CounterScreen.kt"));
+    for part in [
+        "onChange = { value -> send(CounterEvent.Flagged(value)) }",
+        "LocalRNEnabled provides (LocalRNEnabled.current && (vm.canReset))",
+        "LocalRNTint provides rnColor(0x2E7D32)",
+    ] {
+        assert!(kt.contains(part), "{part}\n{kt}");
+    }
+}
+
+#[test]
+fn a_native_view_value_of_another_type_is_reported() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = app_with_value_view(tmp.path(), "String", "flag(vm.can_reset, ui.send_with(CounterEvent::Flagged)),");
+    let out = rn(&app, &["check"]);
+    assert!(!out.status.success());
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("`flag` reports a `bool`: declare `CounterEvent::Flagged(bool)`"), "{err}");
+}
+
+#[test]
+fn send_with_to_a_plain_handler_is_reported() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = app_with_native_view(tmp.path(), Some(SPARKLE_SWIFT), Some(SPARKLE_KOTLIN));
+    let ui = app.join("app-ui/src/lib.rs");
+    std::fs::write(&ui, read(&ui).replace("ui.send(CounterEvent::Reset)).height", "ui.send_with(CounterEvent::Reset)).height")).unwrap();
+    let out = rn(&app, &["check"]);
+    assert!(!out.status.success());
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("`sparkle`: `on_done` runs a handler without a value; use `ui.send(..)`"), "{err}");
+}
+
 #[test]
 fn an_absolute_fill_child_covers_the_zstack_without_sizing_it() {
     let tmp = tempfile::tempdir().unwrap();

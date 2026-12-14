@@ -215,6 +215,30 @@ pub enum ParamKind {
     Color,
     Colors,
     View,
+    /// Native views only: a handler given the value the view reports (`BoolHandler`,
+    /// `TextHandler`, `NumHandler`).
+    ValueHandler(ValueType),
+    /// Native views only: texts from the view model (`&[String]`: options of a picker).
+    Strs,
+}
+
+/// What a native view reports to a value handler.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValueType {
+    Bool,
+    Text,
+    Num,
+}
+
+impl ValueType {
+    /// The Rust type of the event's payload.
+    pub fn rust(self) -> &'static str {
+        match self {
+            ValueType::Bool => "bool",
+            ValueType::Text => "String",
+            ValueType::Num => "f64",
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -379,6 +403,12 @@ pub struct Mods {
     pub double_tap: Option<Handler>,
     /// `.on_swipe(Swipe::Left, handler)`: a quick drag in that direction.
     pub swipes: Vec<(Swipe, Handler)>,
+    /// `.enabled(cond)` on a view other than a button: the controls inside (native views) take no
+    /// input while it is false, and look disabled.
+    pub enabled: Option<BoolExpr>,
+    /// `.tint(color)` on a view other than an image, a progress bar or a spinner: the accent color
+    /// of the controls inside (native views: a switch's track, a checkbox, a picker).
+    pub tint: Option<u32>,
 }
 
 /// A swipe direction (`Swipe::Left` = the finger moves to the left).
@@ -1455,7 +1485,8 @@ pub fn components_in_file(file: &syn::File) -> Vec<(syn::Result<Component>, Span
 }
 
 /// Parameter types of a `#[rn::native_view]`.
-pub const NATIVE_PARAM_TYPES: &str = "`Str`, `bool`, `f64`, `Handler`, `Color`, `&[Color]` or `View`";
+pub const NATIVE_PARAM_TYPES: &str =
+    "`Str`, `bool`, `f64`, `Handler`, `BoolHandler`, `TextHandler`, `NumHandler`, `Color`, `&[Color]`, `&[String]` or `View`";
 
 /// `#[rn::native_view] pub fn confetti(active: bool, colors: &[Color]) -> View;`: a view the app
 /// draws natively (`ConfettiView` in Swift and Kotlin), called from the DSL like a component.
@@ -1474,8 +1505,12 @@ pub fn parse_native_view(sig: &syn::Signature) -> syn::Result<Component> {
             "bool" => ParamKind::Bool,
             "f64" => ParamKind::Num,
             "Handler" => ParamKind::Handler,
+            "BoolHandler" => ParamKind::ValueHandler(ValueType::Bool),
+            "TextHandler" => ParamKind::ValueHandler(ValueType::Text),
+            "NumHandler" => ParamKind::ValueHandler(ValueType::Num),
             "Color" => ParamKind::Color,
             "&[Color]" => ParamKind::Colors,
+            "&[String]" => ParamKind::Strs,
             "View" => ParamKind::View,
             _ => return err(ty, format!("native view parameters must be {NATIVE_PARAM_TYPES}")),
         };
@@ -3249,6 +3284,8 @@ impl Ctx {
             ("padding_h", [a]) => mods.padding_h = float(a)?,
             ("padding_v", [a]) => mods.padding_v = float(a)?,
             ("background", [a]) => mods.background = Some(rgb(a)?),
+            ("enabled", [a]) => mods.enabled = Some(self.bool_expr(a)?),
+            ("tint", [a]) => mods.tint = Some(rgb(a)?),
             ("corner_radius", [a]) => mods.corner_radius = Some(float(a)?),
             ("align_self", [a]) => {
                 mods.align_self = Some(enum_arg(
@@ -3905,14 +3942,8 @@ impl Ctx {
                 .iter()
                 .any(|m| mc.method == m) =>
             {
-                let h = self.handler(e)?;
-                if matches!(h, Handler::SendWith { .. }) {
-                    return err(
-                        e,
-                        "`ui.send_with(..)` cannot be passed to a component; put the scroll event on the screen's `scroll(..)`",
-                    );
-                }
-                Ok(Arg::Handler(h))
+                // `ui.send_with(..)` only fits a native view's value handler (`realnative check`).
+                Ok(Arg::Handler(self.handler(e)?))
             }
             _ => Ok(Arg::Bool(self.bool_expr(e)?)),
         }

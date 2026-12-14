@@ -319,3 +319,9 @@ fun rnMarkdown(text: String): androidx.compose.ui.text.AnnotatedString =
             }
         }
     }
+
+/** `.enabled(..)` on a view: the controls inside take input (`false` inside a disabled view). */
+val LocalRNEnabled = androidx.compose.runtime.compositionLocalOf { true }
+
+/** `.tint(..)` on a view: the accent color of the controls inside; `null`: the theme's primary. */
+val LocalRNTint = androidx.compose.runtime.compositionLocalOf<Color?> { null }

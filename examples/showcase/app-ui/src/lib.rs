@@ -1,5 +1,6 @@
-use app_logic::{DeckEvent, DeckVm, LabEvent, LabVm, ShowcaseEvent, ShowcaseVm};
+use app_logic::{DeckEvent, DeckVm, FormsEvent, FormsVm, LabEvent, LabVm, ShowcaseEvent, ShowcaseVm};
 use cards::{flip_card, swipe_card};
+use forms::{checkbox, radio_group, segmented, select, switch};
 use realnative::prelude::*;
 
 /// A long page: a fixed header and a scroll view that takes the rest of the screen. Inside it:
@@ -502,4 +503,34 @@ pub fn card_deck(vm: &DeckVm, ui: &Ui<DeckEvent>) -> View {
     ]
     .gap(12.0)
     .padding(16.0)
+}
+
+/// The `forms` module: each control shows a setting from the logic and changes it; the summary
+/// line shows what the logic holds. Open it with `realnative run <platform> --screen form_demo`.
+#[rn::screen(logic = Forms)]
+pub fn form_demo(vm: &FormsVm, ui: &Ui<FormsEvent>) -> View {
+    ui.title("Forms");
+    scroll(
+        vstack![
+            text(&vm.summary).test_id("summary"),
+            hstack![
+                text("Notifications").flex(1.0),
+                switch(vm.notify, ui.send_with(FormsEvent::Notify))
+                    .accessibility_label("Notifications")
+                    .test_id("notify"),
+            ]
+            .align(Align::Center),
+            checkbox(vm.digest, "Weekly digest", ui.send_with(FormsEvent::Digest)).enabled(vm.notify),
+            checkbox(vm.terms, "I accept the terms", ui.send_with(FormsEvent::Terms))
+                .tint(rgb(0x2E7D32)),
+            text("Size"),
+            radio_group(&vm.sizes, &vm.size, ui.send_with(FormsEvent::Size)),
+            text("Units"),
+            segmented(&vm.units, &vm.unit, ui.send_with(FormsEvent::Unit)),
+            text("Country"),
+            select(&vm.countries, &vm.country, "Choose a country", ui.send_with(FormsEvent::Country)),
+        ]
+        .gap(16.0)
+        .padding(16.0),
+    )
 }

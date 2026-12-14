@@ -9,3 +9,4 @@ publish.workspace = true
 realnative = { path = "../../../crates/realnative" }
 app-logic = { path = "../app-logic" }
 realnative-cards = { path = "../../../modules/cards" }
+realnative-forms = { path = "../../../modules/forms" }

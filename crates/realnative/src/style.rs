@@ -53,7 +53,9 @@ impl View {
         self
     }
 
-    /// Draws an image in one color, keeping its alpha: icons.
+    /// On an image, a progress bar or a spinner: draws it in one color (an image keeps its alpha:
+    /// icons). On any other view: the accent color of the controls inside (a switch's track, a
+    /// checkbox, a picker of the `forms` module).
     pub fn tint(self, color: Color) -> View {
         self
     }

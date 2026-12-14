@@ -680,7 +680,11 @@ pub fn components(comps: &Components, t: &LogicTypes, pkg: &str) -> String {
                     ParamKind::Bool => "Boolean",
                     ParamKind::Num => "Double",
                     ParamKind::Handler => "() -> Unit",
-                    ParamKind::Color | ParamKind::Colors | ParamKind::View => {
+                    ParamKind::Color
+                    | ParamKind::Colors
+                    | ParamKind::View
+                    | ParamKind::ValueHandler(_)
+                    | ParamKind::Strs => {
                         unreachable!("only native views take colors and views")
                     }
                 };
@@ -717,6 +721,27 @@ impl Gen<'_> {
             let mut inner = n.clone();
             if let Some(m) = inner.mods_mut() {
                 m.key = None;
+            }
+            self.node(o, &inner, d + 1, base, grow);
+            let _ = writeln!(o, "{i}}}");
+            return;
+        }
+        // `.enabled(..)` / `.tint(..)`: read by the controls inside (`LocalRNEnabled`, `LocalRNTint`).
+        if let Some(m) = n.mods().filter(|m| m.enabled.is_some() || m.tint.is_some()) {
+            let i = ind(d);
+            let mut provides = vec![];
+            if let Some(c) = &m.enabled {
+                // Inside a disabled view everything stays disabled (as SwiftUI's `.disabled`).
+                provides.push(format!("LocalRNEnabled provides (LocalRNEnabled.current && ({}))", boolean(c)));
+            }
+            if let Some(c) = m.tint {
+                provides.push(format!("LocalRNTint provides rnColor(0x{c:06X})"));
+            }
+            let _ = writeln!(o, "{i}androidx.compose.runtime.CompositionLocalProvider({}) {{", provides.join(", "));
+            let mut inner = n.clone();
+            if let Some(m) = inner.mods_mut() {
+                m.enabled = None;
+                m.tint = None;
             }
             self.node(o, &inner, d + 1, base, grow);
             let _ = writeln!(o, "{i}}}");
@@ -1307,6 +1332,16 @@ impl Gen<'_> {
                             let mut body = String::new();
                             self.node(&mut body, n, d + 2, "Modifier", None);
                             format!("{{\n{body}{i}    }}")
+                        }
+                        // The view reports a value: an event that carries it, or a handler that
+                        // ignores it.
+                        Arg::Handler(Handler::SendWith { enum_name, variant, .. })
+                            if matches!(p.kind, ParamKind::ValueHandler(_)) =>
+                        {
+                            format!("{{ value -> send({enum_name}.{variant}(value)) }}")
+                        }
+                        Arg::Handler(h) if matches!(p.kind, ParamKind::ValueHandler(_)) => {
+                            format!("{{ _ -> {} }}", self.handler(h))
                         }
                         other => self.arg(other),
                     };

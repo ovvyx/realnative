@@ -14,6 +14,16 @@ pub struct Str(());
 #[derive(Clone, Copy)]
 pub struct Handler(());
 
+/// A native view's handler given a flag (the new state of a switch): `ui.send_with(Ev::Changed)`
+/// with `Changed(bool)`, or `ui.send(..)` to ignore the value.
+pub type BoolHandler = Handler;
+/// A native view's handler given a text (the chosen option): `ui.send_with(Ev::Changed)` with
+/// `Changed(String)`, or `ui.send(..)` to ignore the value.
+pub type TextHandler = Handler;
+/// A native view's handler given a number (a slider's value): `ui.send_with(Ev::Changed)` with
+/// `Changed(f64)`, or `ui.send(..)` to ignore the value.
+pub type NumHandler = Handler;
+
 impl From<&str> for Str {
     fn from(_: &str) -> Self {
         Str(())

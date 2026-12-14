@@ -35,7 +35,8 @@ are not promised; the order is.
   - WebView and in-app browser, haptics, device and network status
   - BottomSheet
   - Slider
-  - Form's elements (dropdown, checkboxes, radio buttons, datepicker etc.)
+  - Form elements: date and time pickers (switch, checkbox, radio group, segmented control and
+    select ship in `forms`)
   - Audio player (background playback, lock-screen controls)
   - Video player (full screen, picture in picture)
   - In-app camera view (live preview, photo and video capture, front/back, flash, zoom) and video

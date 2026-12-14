@@ -25,6 +25,7 @@ dependencies = [
  "app-logic",
  "realnative",
  "realnative-cards",
+ "realnative-forms",
 ]
 
 [[package]]
@@ -467,6 +468,13 @@ dependencies = [
 
 [[package]]
 name = "realnative-cards"
+version = "0.1.0-alpha.12"
+dependencies = [
+ "realnative",
+]
+
+[[package]]
+name = "realnative-forms"
 version = "0.1.0-alpha.12"
 dependencies = [
  "realnative",

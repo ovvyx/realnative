@@ -88,7 +88,7 @@ pub mod rn {
 
 pub mod prelude {
     pub use crate::{
-        Align, Animation, App, Capitalize, Color, ColorScheme, Deceleration, Edge, Font, Handler,
+        Align, Animation, App, Capitalize, Color, ColorScheme, Deceleration, Edge, Font, Handler, BoolHandler, TextHandler, NumHandler,
         HitShape, Justify, Keyboard, KeyboardDismiss, Resize, ReturnKey, ScrollRef, SnapAlign,
         State, Str, Swipe, Tab, TextAlign, TextStyle, Transition, Ui, View, Weight, asset_image,
         button, each, ease_in, ease_in_out, ease_out, empty, font, hstack, image, input, linear,
