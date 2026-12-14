@@ -70,7 +70,7 @@ public struct RNInput: View {
 
     public var body: some View {
         let k = RNTextScale.factor(typeSize)
-        let font = Font.custom(style.font, fixedSize: style.size * k)
+        let font = style.font(size: style.size * k)
         let prompt = placeholder.map {
             Text(verbatim: $0).foregroundStyle(placeholderColor.map { Color(rgb: $0) } ?? RNColor.placeholder)
         }
@@ -132,7 +132,7 @@ public struct RNInput: View {
     /// The lines that fit the box's `max_height` (the text scrolls beyond them); no limit without one.
     private func maxLines(_ k: CGFloat) -> Int {
         guard let maxHeight else { return Int.max }
-        let line = UIFont(name: style.font, size: style.size * k)?.lineHeight ?? style.size * k * 1.2
+        let line = style.uiFont(size: style.size * k).lineHeight
         let box = plain ? 0 : 24
         return max(1, Int((maxHeight - CGFloat(box)) / line))
     }

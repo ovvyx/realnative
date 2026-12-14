@@ -72,8 +72,8 @@ pub fn progress_bar(value: f64) -> View {
     unreachable!("RealNative UI code is never executed")
 }
 
-/// Font weights (100–900). The bundled Inter has Regular, Semibold and Bold (others map to the
-/// nearest); an app family needs a file for each weight it uses.
+/// Font weights (100–900). The system font has them all; an app family needs a file for each weight
+/// it uses (others map to the nearest).
 #[derive(Clone, Copy)]
 pub enum Weight {
     Thin,
@@ -87,7 +87,7 @@ pub enum Weight {
     Black,
 }
 
-/// Built-in type scale (bundled Inter; size / line height in points = dp). Scales with the
+/// Built-in type scale (system font; size / line height in points = dp). Scales with the
 /// platform text size setting by one shared factor.
 #[derive(Clone, Copy)]
 pub enum TextStyle {

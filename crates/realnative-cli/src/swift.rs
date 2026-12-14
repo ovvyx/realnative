@@ -615,7 +615,7 @@ pub fn root(
     }
     o.push('\n');
     o.push_str("    /// Call once per process, from the `@main` App's `init()`.\n");
-    o.push_str("    @MainActor public static func install(_ platform: Platform) {\n        guard !installed else { return }\n        installed = true\n        RNFonts.register()\n        RNImageCache.install()\n");
+    o.push_str("    @MainActor public static func install(_ platform: Platform) {\n        guard !installed else { return }\n        installed = true\n        RNImageCache.install()\n");
     o.push_str(&fonts_install_swift(fonts));
     if changes {
         // `realnative_logic::notify_ui()`: data changed outside an event; screens read their models again.

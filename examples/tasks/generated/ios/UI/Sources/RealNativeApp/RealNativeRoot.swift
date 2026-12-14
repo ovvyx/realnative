@@ -28,7 +28,6 @@ public enum RealNative {
     @MainActor public static func install(_ platform: Platform) {
         guard !installed else { return }
         installed = true
-        RNFonts.register()
         RNImageCache.install()
         RNFonts.register(app: .module, fonts: [(family: "NotoSerif", weight: 400, file: "NotoSerif-Regular.ttf"), (family: "NotoSerif", weight: 700, file: "NotoSerif-Bold.ttf")])
         Task { @MainActor in

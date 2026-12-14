@@ -52,8 +52,7 @@ let package = Package(
     targets: [
         .target(
             name: "RealNativeRuntime",
-            path: "runtime/Sources/RealNativeRuntime",
-            resources: [.process("Resources")]
+            path: "runtime/Sources/RealNativeRuntime"
         ),
         .testTarget(
             name: "RealNativeRuntimeTests",

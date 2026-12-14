@@ -18,7 +18,6 @@ public enum RealNative {
     @MainActor public static func install(_ platform: Platform) {
         guard !installed else { return }
         installed = true
-        RNFonts.register()
         RNImageCache.install()
         Task { @MainActor in
             var revision: UInt64 = 0

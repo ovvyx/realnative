@@ -79,8 +79,8 @@ impl Color {
     }
 }
 
-/// A theme font: size and line height in points (= dp), `font(15.0, 22.0)`; Inter, regular by
-/// default. `.family("Lora")` uses `assets/fonts/Lora-<Weight>.ttf|otf`.
+/// A theme font: size and line height in points (= dp), `font(15.0, 22.0)`; the system font (SF Pro,
+/// Roboto), regular by default. `.family("Lora")` uses `assets/fonts/Lora-<Weight>.ttf|otf`.
 #[derive(Clone, Copy)]
 pub struct Font(());
 

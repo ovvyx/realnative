@@ -21,7 +21,6 @@ public enum RealNative {
     @MainActor public static func install(_ platform: Platform) {
         guard !installed else { return }
         installed = true
-        RNFonts.register()
         RNImageCache.install()
         rnLoconApply(rnLoconStart(preferred: Locale.preferredLanguages, saved: RNStrings.savedLanguage))
         installTextRecognizer(implementation: platform.textRecognizer)

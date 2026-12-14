@@ -15,7 +15,7 @@
   "ios/UI/Sources/RealNativeApp/Components.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/CounterScreen.swift": "85e51f449949004a",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
-  "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "29522004bc601ea6",
+  "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "d5f0cce7bdb8ba64",
   "ios/UI/Sources/RealNativeApp/Resources/Localizable.xcstrings": "02ee5fb9865b90c7",
   "ios/UI/Sources/RealNativeApp/VaultScreen.swift": "07758f2d26710c2c"
 }

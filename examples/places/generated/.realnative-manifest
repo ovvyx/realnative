@@ -23,7 +23,7 @@
   "ios/UI/Sources/RealNativeApp/ExploreScreen.swift": "4607ff78564e9534",
   "ios/UI/Sources/RealNativeApp/NativeViews/realnative-maps/realnative-maps-MapView.swift": "d8a8028af83b1530",
   "ios/UI/Sources/RealNativeApp/RealNativeBuild.swift": "f19193fd26d98489",
-  "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "1bbb9682a2dca7d0",
+  "ios/UI/Sources/RealNativeApp/RealNativeRoot.swift": "c58a8ca914f537f8",
   "ios/UI/Sources/RealNativeApp/Resources/Assets.xcassets/Contents.json": "5a2e13e8f8afdb64",
   "ios/UI/Sources/RealNativeApp/Resources/Assets.xcassets/tab_map.imageset/Contents.json": "231fec602a4e4092",
   "ios/UI/Sources/RealNativeApp/Resources/Assets.xcassets/tab_map.imageset/tab_map.png": "d4b99fea7fb22b65",

@@ -115,7 +115,7 @@ public struct RNGradient: Sendable {
 }
 
 /// A font: size and line height in points, weight 100–900, family from `assets/fonts` (`nil`: the
-/// bundled Inter, which has 400 / 600 / 700).
+/// system font, SF Pro).
 public struct RNFontSpec: Sendable, Hashable {
     public let size: CGFloat
     public let lineHeight: CGFloat
@@ -127,9 +127,32 @@ public struct RNFontSpec: Sendable, Hashable {
         self.weight = weight
         self.family = family
     }
-    var fontName: String {
-        if let family, let name = RNFonts.postScriptName(family: family, weight: weight) { return name }
-        switch weight { case 700...: return "Inter-Bold"; case 600..<700: return "Inter-SemiBold"; default: return "Inter-Regular" }
+    /// The app font's face for the weight, `nil` for the system font.
+    private var fontName: String? {
+        family.flatMap { RNFonts.postScriptName(family: $0, weight: weight) }
+    }
+    /// The CSS weight as a system font weight.
+    private var systemWeight: UIFont.Weight {
+        switch weight {
+        case ..<150: .ultraLight
+        case ..<250: .thin
+        case ..<350: .light
+        case ..<450: .regular
+        case ..<550: .medium
+        case ..<650: .semibold
+        case ..<750: .bold
+        case ..<850: .heavy
+        default: .black
+        }
+    }
+    /// At `size` points, not scaled again by Dynamic Type (the shared text scale is applied before).
+    func font(size: CGFloat) -> Font {
+        if let fontName { return .custom(fontName, fixedSize: size) }
+        return Font(uiFont(size: size))
+    }
+    func uiFont(size: CGFloat) -> UIFont {
+        if let fontName, let f = UIFont(name: fontName, size: size) { return f }
+        return .systemFont(ofSize: size, weight: systemWeight)
     }
 }
 
@@ -149,7 +172,8 @@ public enum RNTextStyle: Sendable, Hashable {
         case let .custom(s): return s
         }
     }
-    var font: String { spec.fontName }
+    func font(size: CGFloat) -> Font { spec.font(size: size) }
+    func uiFont(size: CGFloat) -> UIFont { spec.uiFont(size: size) }
     var size: CGFloat { spec.size }
     var lineHeight: CGFloat { spec.lineHeight }
 }
@@ -260,10 +284,10 @@ public struct RNText: View {
         let k = RNTextScale.factor(typeSize)
         let size = style.size * k
         let lineHeight = (style.lineHeight * k).rounded()
-        let extra = lineHeight - (UIFont(name: style.font, size: size)?.lineHeight ?? size * 1.21)
+        let extra = lineHeight - style.uiFont(size: size).lineHeight
         LineHeightSnap(lineHeight: lineHeight, extra: extra) {
             shown
-                .font(.custom(style.font, fixedSize: size))
+                .font(style.font(size: size))
                 .tracking(letterSpacing)
                 .underline(underline)
                 .strikethrough(strikethrough)
@@ -455,18 +479,6 @@ public enum RNFonts {
     static func postScriptName(family: String, weight: Int) -> String? {
         guard let faces = families[family] else { return nil }
         return faces.min { abs($0.key - weight) < abs($1.key - weight) || (abs($0.key - weight) == abs($1.key - weight) && $0.key > $1.key) }?.value
-    }
-
-    nonisolated(unsafe) private static var registered = false
-    /// Registers the bundled fonts for this process (no `UIAppFonts` needed). Idempotent.
-    public static func register() {
-        guard !registered else { return }
-        registered = true
-        for name in ["inter_400", "inter_600", "inter_700"] {
-            if let url = Bundle.module.url(forResource: name, withExtension: "ttf") {
-                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-            }
-        }
     }
 }
 

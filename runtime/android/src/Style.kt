@@ -106,10 +106,10 @@ object RNColor {
 
 /**
  * A font: size and line height in dp (= points), weight 100–900, family from `assets/fonts`
- * (`null`: the bundled Inter, which has 400 / 600 / 700).
+ * (`null`: the system font, Roboto).
  */
 data class RNFontSpec(val size: Float, val lineHeight: Float, val weight: Int, val family: String? = null) {
-    val fontFamily: FontFamily get() = family?.let { RNFonts.families[it] } ?: Inter
+    val fontFamily: FontFamily get() = family?.let { RNFonts.families[it] } ?: FontFamily.Default
 }
 
 /** The app's font families (`assets/fonts`), installed at start by the generated code. */
@@ -121,13 +121,6 @@ object RNFonts {
         families[family] = FontFamily(files.map { (w, res) -> Font(res, FontWeight(w)) })
     }
 }
-
-/** Bundled Inter (OFL, runtime/LICENSE-Inter-OFL.txt). */
-val Inter = FontFamily(
-    Font(R.font.inter_400, FontWeight.W400),
-    Font(R.font.inter_600, FontWeight.W600),
-    Font(R.font.inter_700, FontWeight.W700),
-)
 
 /** Built-in text styles (redefinable by the theme). Size and line height in dp (= points on iOS). */
 enum class RNTextStyle(private val default: RNFontSpec) {

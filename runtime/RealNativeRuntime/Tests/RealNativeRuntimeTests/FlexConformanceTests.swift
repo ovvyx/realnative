@@ -45,11 +45,4 @@ final class FlexConformanceTests: XCTestCase {
             XCTAssertEqual(r.frames.map { [$0.x, $0.y, $0.w, $0.h] }, e["frames"] as! [[Double]], "\(c["name"]!) frames")
         }
     }
-
-    func testBundledFontsRegister() {
-        RNFonts.register()
-        XCTAssertNotNil(UIFont(name: "Inter-Regular", size: 15))
-        XCTAssertNotNil(UIFont(name: "Inter-SemiBold", size: 15))
-        XCTAssertNotNil(UIFont(name: "Inter-Bold", size: 15))
-    }
 }

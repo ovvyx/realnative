@@ -98,7 +98,7 @@ The generated host projects in `native/ios` and `native/android` are yours: open
 | `crates/realnative-ir` | UI parser/validator shared by the macros and the CLI |
 | `crates/realnative-cli` | the `realnative` command and the SwiftUI/Compose generators |
 | `RealNative/` | the `RealNative` Swift package (links to the runtime and the modules' iOS sources) |
-| `runtime/` | support code used by generated screens (Swift sources of `RealNativeRuntime`, Android module), flex layout conformance cases, bundled Inter font (OFL) |
+| `runtime/` | support code used by generated screens (Swift sources of `RealNativeRuntime`, Android module), flex layout conformance cases |
 | `templates/app` | template used by `realnative new` |
 | `modules/` | optional framework modules (Rust contract + iOS + Android adapters, shipped UniFFI bindings): `http`, `storage`, `notifications`, `push`, `firebase_push`, `sentry`, `purchases`, `review`, `google_sign_in`, `apple_sign_in`, `clipboard`, `photo_picker`, `barcode_scanner`, `biometrics`, `system_format`, `files`, `maps`, `maps_google`, `location`, `text_recognition`, `speech`, `speech_recognition`; view modules (SwiftUI and Compose views, no adapters): `cards`; a view with an adapter: `pdf` (PDFKit, PDFium); pure Rust: `datetime` (jiff + ICU4X formatting) |
 | `examples/counter` | minimal example app |

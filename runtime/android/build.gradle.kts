@@ -1,4 +1,4 @@
-// RealNative runtime for Android: FlexLayout, text model, built-in controls, bundled fonts.
+// RealNative runtime for Android: FlexLayout, text model, built-in controls.
 // Included into apps by the generated realnative-settings.gradle.kts as :realnative-runtime.
 plugins {
     id("com.android.library")
@@ -20,8 +20,6 @@ android {
 extensions.configure<com.android.build.api.dsl.LibraryExtension> {
     sourceSets.getByName("main").kotlin.srcDir("src")
     sourceSets.getByName("main").manifest.srcFile("AndroidManifest.xml")
-    // One copy of the fonts for both platforms: the Swift package's Resources/font directory.
-    sourceSets.getByName("main").res.srcDir("../RealNativeRuntime/Sources/RealNativeRuntime/Resources")
     sourceSets.getByName("test").kotlin.srcDir("test")
 }
 dependencies {
