@@ -46,6 +46,9 @@ jobs:
         run: |
           cargo install cargo-ndk --version 4.1.2 --locked
           cargo install --path crates/realnative-cli --locked
+      # Gradle's caches (dependencies, wrapper) from earlier runs: eleven jobs at once otherwise
+      # download everything again, and a repository that does not answer for a moment fails them.
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
